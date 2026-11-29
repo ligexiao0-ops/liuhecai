@@ -29,17 +29,34 @@ function buttons(pool,game,label,action='track',context=null){
   (game==='z3'?'<button data-practical="exclude-combination" title="排除复式：该范围最多中2个正码"'+attr+'>🚫复式</button>':'')+'</span>';
 }
 // Timeline controls share the existing handler and bind source plus target metadata.
-function excludeButtons(pool,label,context){
+function excludeButtons(pool,label,context,{allowNormalPool=false}={}){
  const reason=contextError(context)||(!pool?.length?'缺少完整同刻映射，暂不可排除':'');
  const disabled=reason?' disabled aria-disabled="true"':'',c=reason?{...context,blockedReason:reason}:context;
  const title=context.referenceMode==='retrospective'?'作为第'+context.targetPeriod+'期人工参考':'应用到第'+context.targetPeriod+'期';
- return '<div class="practical-exclude135"><div class="practical-target135">'+esc(title)+'</div>'+[['z3','排除正码'],['te','排除特码']].map(([game,text])=>'<span class="practical-actions" data-action-payload="'+payload(pool||[],game,label,'exclude',c)+'"><button type="button" class="practical-exclude-button135" data-practical="exclude"'+disabled+'>'+text+'</button></span>').join(' ')+'<small data-practical-result139 role="status" style="display:block;min-height:1.4em;line-height:1.4;white-space:nowrap;overflow-x:auto">'+esc(reason)+'</small></div>';
+ const controls=[['z3','排除正码','exclude'],['te','排除特码','exclude']];
+ if(allowNormalPool)controls.unshift(['z3','加入三中三号码池','pick']);
+ return '<div class="practical-exclude135"><div class="practical-target135">'+esc(title)+'</div>'+controls.map(([game,text,operation])=>'<span class="practical-actions" data-action-payload="'+payload(pool||[],game,label,operation==='pick'?'track':operation,c)+'"><button type="button" class="'+(operation==='exclude'?'practical-exclude-button135':'')+'" data-practical="'+operation+'"'+disabled+'>'+text+'</button></span>').join(' ')+'<small data-practical-result139 role="status" style="display:block;min-height:1.4em;line-height:1.4;white-space:nowrap;overflow-x:auto">'+esc(reason)+'</small></div>';
+}
+function mergeNormalPool(pool){
+ const previous=[...new Set((UP.zm3_pick_pool||[]).map(Number))].filter(n=>Number.isInteger(n)&&n>=1&&n<=49);
+ const requested=[...new Set(pool)].filter(n=>Number.isInteger(n)&&n>=1&&n<=49);
+ const allowed=typeof getPracticeContext==='function'?getPracticeContext()?.z3PoolAllowed:null;
+ if(!allowed)return {error:'请先载入开奖记录和正码筛选条件'};
+ const selected=requested.filter(allowed),added=selected.filter(n=>!previous.includes(n)),rejected=requested.length-selected.length;
+ const next=previous.concat(added);
+ let note=added.length?'新增 '+added.length+' 码，三中三池共 '+next.length+' 码':selected.length?'已在三中三号码池，共 '+next.length+' 码':'本组暂无可加入号码';
+ if(rejected)note+=' · '+rejected+' 码受当前筛选条件限制';
+ return {previous,added,next,note};
 }
 function refreshExclusions(root=document){
  for(const el of root.querySelectorAll('[data-bet-exclusions139]')){
   const normal=(UP.zm3_excl_nums||[]).slice().sort((a,b)=>a-b),special=(UP.te_excl_nums||[]).slice().sort((a,b)=>a-b);
   const show=list=>list.map(n=>String(n).padStart(2,'0')).join('、')||'未设置';
   el.textContent='已排正码 '+normal.length+' 个 · '+show(normal)+' ｜ 已排特码 '+special.length+' 个 · '+show(special);
+ }
+ for(const el of root.querySelectorAll('[data-bet-normal-pool140]')){
+  const pool=(UP.zm3_pick_pool||[]).slice().sort((a,b)=>a-b);
+  el.textContent='三中三号码池 '+pool.length+' 码 · '+(pool.map(n=>String(n).padStart(2,'0')).join('、')||'未设置');
  }
 }
 // A redraw can replace the whole betting page. Preserve open panels and nested grids too.
@@ -89,6 +106,15 @@ document.addEventListener('click',function(e){
   const max=ComboLimits.save(UP,x.game,x.pool);UP.practical_actions=UP.practical_actions||[];UP.practical_actions.push(record({arm:'manual',label:x.label+' · 排除整组',action:'exclude-combination',maxHits:max}));saveData();redraw();showClickFeedback('已排除整组：最多包含其中'+max+'项，不逐个排除');return;
  }
  const exclude=b.dataset.practical==='exclude',key=x.game==='z2'?(exclude?'z2_excl_nums':'z2_pick_pool'):x.game==='pt'?(exclude?'pt_excl_zods':'pt_force_zods'):x.game==='lx'?(exclude?'lx_excl_zods':'lx_force_zods'):['z3','z3in2','normal'].includes(x.game)?(exclude?'zm3_excl_nums':'zm3_pick_pool'):(exclude?'te_excl_nums':'te_pick_pool');
+ if(!exclude&&key==='zm3_pick_pool'){
+  const merge=mergeNormalPool(x.pool),note=merge.error||merge.note,feedback=b.closest('.practical-exclude135')?.querySelector('[data-practical-result139]');
+  if(feedback)feedback.textContent=note;
+  if(merge.added?.length){
+   UP.practical_actions=UP.practical_actions||[];UP.practical_actions.push(record({action:'track',pool:merge.next,key,previous:merge.previous}));
+   UP[key]=merge.next;saveData({preferencesOnly:true});redraw();
+  }
+  showClickFeedback(note);return;
+ }
  const old=(UP[key]||[]).slice();let ns=x.pool.slice();
  if(!exclude&&x.game!=='lx'&&x.game!=='pt'){
   const allowed=getPracticeContext()[x.game==='te'?'teAllowed':'z3Allowed'];if(!simulation)ns=ns.filter(allowed);if(!ns.length){alert('此集合与你的排除条件冲突，没有可选号码。');return;}
@@ -109,6 +135,6 @@ document.addEventListener('click',function(e){
  redraw();showClickFeedback(note);
 });
 function upload(){const box=document.getElementById('tabContent');if(!box||document.getElementById('direct-image-upload'))return;const el=document.createElement('div');el.id='direct-image-upload';el.innerHTML='<button type="button" id="visible-image-upload">📝 人工录入资料／网址交集</button><small> 核对彩种、期数、玩法后保存集合或应用。</small>';el.querySelector('button').onclick=()=>{activeTab='img';render();};box.prepend(el);}
-window.PracticalActions={buttons,excludeButtons,captureView,restoreView,refreshExclusions};
+window.PracticalActions={buttons,excludeButtons,captureView,restoreView,refreshExclusions,mergeNormalPool};
 document.addEventListener('DOMContentLoaded',()=>{const base=window.render;window.render=function(){const r=base.apply(this,arguments);upload();return r;};upload();});
 })();

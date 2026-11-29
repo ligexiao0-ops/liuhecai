@@ -3,5 +3,22 @@ function format(lot,game,pool,action){return lotName(lot)+'，'+pool.map(fmt).jo
 function score(r,draw,zod){if(!draw)return null;if(r.game==='tc'){const normalHits=draw.n.filter(n=>(r.normalPool||[]).includes(n)),specialHits=(r.specialPool||[]).includes(draw.t)?[draw.t]:[];return {hits:[...normalHits,...specialHits],normalHits,specialHits,success:normalHits.length>=2&&specialHits.length>=1};}const hits=r.game==='te'?(r.pool.includes(draw.t)?[draw.t]:[]):['z3','z2','z3in2','normal'].includes(r.game)?draw.n.filter(n=>r.pool.includes(n)):r.game==='pt'?[...new Set(draw.n.map(zod))].filter(z=>r.pool.includes(z)):[...new Set(draw.n.concat(draw.t).map(zod))].filter(z=>r.pool.includes(z));const success=r.action==='range-combination'?hits.length>=(r.minHits??0)&&hits.length<=(r.maxHits??r.pool.length):r.action==='exclude-combination'?hits.length<=(r.maxHits??(r.game==='lx'?r.pool.length-1:2)):r.action==='exclude'?hits.length===0:r.game==='te'?hits.length===1:['z2','z3in2'].includes(r.game)?hits.length>=2:r.game==='normal'?hits.length>=1:r.game==='z3'?hits.length>=3:r.game==='pt'?hits.length>=1:hits.length>=Math.min(5,r.pool.length);return {hits,success,normalReference:r.game==='te'?draw.n.filter(n=>r.pool.includes(n)):undefined};}
 
 function unique(records){const seen=new Set();return records.filter(r=>{const k=[r.lot,r.targetPeriod,r.modelVersion||'legacy',r.game,r.arm||'manual',r.strategy||r.label||r.source,r.action||'track',r.pool.slice().sort().join(','),['range-combination','exclude-combination'].includes(r.action)?(r.minHits??0)+'~'+(r.maxHits??(r.game==='lx'?r.pool.length-1:2)):''].join('|');if(seen.has(k))return false;seen.add(k);return true;});}
-function expand(records){const out=[];for(const r of records){out.push(r);if(r.game!=='z3'||/ · (大范围|复式6码|主三码第)/.test(r.label||''))continue;for(const [suffix,pool] of [['大范围',r.broad],['复式6码',r.core],...(r.triples||[]).map((ns,i)=>['主三码第'+(i+1)+'组',ns])])if(pool?.length)out.push({...r,recordId:(r.recordId||'')+':'+suffix,strategy:(r.strategy||'')+':'+suffix,label:(r.label||'')+' · '+suffix,pool:pool.slice(),broad:undefined,core:undefined,triples:undefined});}return out;}
+function expand(records){
+ const out=[];
+ for(const r of records){
+  const linkedGroups=r.game==='lx'&&Array.isArray(r.groups)?r.groups.filter(g=>Array.isArray(g)&&g.length>=2&&g.length<=5&&new Set(g).size===g.length):[];
+  if(linkedGroups.length){
+   linkedGroups.forEach((pool,i)=>out.push({...r,recordId:(r.recordId||'')+':lx:'+i,groups:undefined,pool:pool.slice(),label:(r.label||'')+' · 连肖原组第'+(i+1)+'组'}));
+   continue;
+  }
+  const isTriple=r.game==='z3'&&!/ · (大范围|复式6码|主三码第)/.test(r.label||'');
+  const triples=isTriple&&Array.isArray(r.triples)?r.triples:[];
+  out.push(triples.length&&r.pool.length>3?{...r,label:(r.label||'')+' · 号码池覆盖'}:r);
+  if(!isTriple)continue;
+  for(const [suffix,pool] of [['大范围',r.broad],['复式6码',r.core],...triples.map((ns,i)=>['主三码第'+(i+1)+'组',ns])]){
+   if(pool?.length)out.push({...r,recordId:(r.recordId||'')+':'+suffix,strategy:(r.strategy||'')+':'+suffix,label:(r.label||'')+' · '+suffix,pool:pool.slice(),broad:undefined,core:undefined,triples:undefined});
+  }
+ }
+ return out;
+}
 root.PredictionReview={format,score,unique,expand};if(typeof module!=='undefined')module.exports=root.PredictionReview;})(typeof self!=='undefined'?self:globalThis);
