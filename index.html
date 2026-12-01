@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.41">
+<meta name="app-version" content="10.1011.42">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -8176,7 +8176,7 @@ function renderTeFullColumns(){
 
 function renderTeAnalysis(){
   const TM=calcTmOm(),T100b=calcT100();
-  let h='<div class="sec-title">📊 特码分析表（全'+DR.length+'期）</div>';
+  let h=Accuracy142.panel('tea')+'<div class="sec-title">📊 特码分析表（全'+DR.length+'期）</div>';
 
   h+=renderTeFullColumns();
 
@@ -9578,7 +9578,7 @@ function renderPosAttr(){
   const lbls={sz:"大小",par:"单双",he:"合数",fam:"家野",wx:"五行",wv:"波色"};
   const keys=Object.keys(fns);
   const cur6=LAST.n.slice(0,6).sort(function(a,b){return a-b;});
-  let h='<div class="sec-title">🔗 第N正码属性→下期特码关联</div>'+
+  let h=Accuracy142.panel('pa')+'<div class="sec-title">🔗 第N正码属性→下期特码关联</div>'+
     '<div class="card" style="background:#e8f4ff;font-size:10px;line-height:2">'+
     '<b>📖 读法说明：</b><br>'+
     '1. <b>"同:XX%"</b>：历史上第N正码某属性与下期特码相同属性的概率。如第1正码五行=火，出现过的次数中，下期特码五行同为火的概率。<br>'+
@@ -10371,7 +10371,7 @@ var VF_KILL_ZOD_FORMULAS=[
   {id:7,desc:'(上期平码最大-上期平码最小)÷2=杀肖数→对应生肖',fn:function(prev){var maxN=Math.max.apply(null,prev.n),minN=Math.min.apply(null,prev.n);var n=Math.floor((maxN-minN)/2)%12;return n===0?12:n;}},
   {id:8,desc:'(上期期数+上期特码生肖年龄)÷2=杀肖数→对应生肖',fn:function(prev){var age=ZOD_AGE[gz(prev.t)];var n=Math.floor((prev.p+age)/2)%12;return n===0?12:n;}},
   {id:9,desc:'上期特码+上期平码总和尾数=杀肖数→对应生肖',fn:function(prev){var sum=prev.n.reduce(function(a,b){return a+b;},0);var n=((prev.t+sum)%10)%12;return n===0?12:n;}},
-  {id:10,desc:'上期开奖日农历日数=杀肖数→对应生肖',fn:function(prev){if(!prev.lunarDay)return null;var n=prev.lunarDay%12;return n===0?12:n;}}
+  {id:10,desc:'上期开奖日农历日数=杀肖数→对应生肖',fn:function(prev){var day=window.Accuracy142?.lunarDay(prev);if(!day)return null;var n=day%12;return n===0?12:n;}}
 ];
 // ZOD_AGE: 生肖年龄对照表（用于杀肖公式计算）
 var ZOD_AGE={'马':1,'蛇':2,'龙':3,'兔':4,'虎':5,'牛':6,'鼠':7,'猪':8,'狗':9,'鸡':10,'猴':11,'羊':12};
@@ -10614,7 +10614,7 @@ function buildVerifiedFormulaBlock(){
     h+='</div>';
   }
   h+='<div style="font-size:9px;color:#aaa;margin-top:4px">数据来源：新奥32期+老奥29期+港彩14期=76期回测</div>';
-  if(typeof FormulaSignals!=='undefined')h=FormulaSignals.panel()+(typeof FormulaAudit!=='undefined'?FormulaAudit.panel():'')+'<details><summary>其他人工公式与详细验证（展开）</summary>';
+  if(typeof FormulaSignals!=='undefined')h=Accuracy142.panel('te')+FormulaSignals.panel()+(typeof FormulaAudit!=='undefined'?FormulaAudit.panel():'')+'<details><summary>其他人工公式与详细验证（展开）</summary>';
   // ===== 落球顺序公式验证 =====
   var dropVF=verifyDropOrderFormulas();
   if(dropVF){
@@ -10874,220 +10874,6 @@ function buildVerifiedFormulaBlock(){
       h+='</div>';
     }
   }
-  // ===== 9. 十大杀肖公式（仅针对特码生肖）=====
-  var killZodVF=verifyKillZodFormulas();
-  // 上期准否检测
-  var lastKillHit=null;
-  if(DR.length>=2){
-    var prevPrev=DR[DR.length-2];
-    var prevLatest=DR[DR.length-1];
-    if(prevPrev&&prevLatest&&prevPrev.t&&prevLatest.t){
-      var prevKillZods=[];
-      VF_KILL_ZOD_FORMULAS.forEach(function(kf){
-        try{
-          var kzNum=kf.fn(prevPrev);
-          if(kzNum!==null&&kzNum!==undefined){
-            var kz=ZOD_ORDER[(kzNum-1)%12];
-            if(prevKillZods.indexOf(kz)<0)prevKillZods.push(kz);
-          }
-        }catch(e){}
-      });
-      var prevTeZod=gz(prevLatest.t);
-      lastKillHit={zods:prevKillZods,teZod:prevTeZod,ok:prevKillZods.indexOf(prevTeZod)<0};
-    }
-  }
-  if(killZodVF&&killZodVF.length>0){
-    // 筛选高命中率（≥70%）或当前期推荐的杀肖
-    var highKill=killZodVF.filter(function(k){return k.rate>=70;});
-    var currentKill=[]; // 对当前上期运算得到的杀肖
-    killZodVF.forEach(function(k){
-      try{
-        var kf=VF_KILL_ZOD_FORMULAS.find(function(f){return f.id===k.id;});
-        if(kf){
-          var kzNum=kf.fn(LAST);
-          if(kzNum!==null&&kzNum!==undefined){
-            var kz=ZOD_ORDER[(kzNum-1)%12];
-            currentKill.push({id:k.id,desc:k.desc,zod:kz,rate:k.rate});
-          }
-        }
-      }catch(e){}
-    });
-    if(highKill.length>0||currentKill.length>0){
-      h+='<div style="margin-top:8px;padding:8px;border-radius:6px;background:#fce4ec;border:1px solid #e91e63">';
-      h+='<b style="font-size:12px;color:#c2185b">🗡️ 十大杀肖公式</b> <span style="font-size:10px;color:#888">（仅针对特码生肖）</span>';
-      // 上期准否标注
-      if(lastKillHit){
-        var lkhBg=lastKillHit.ok?'#d4edda':'#f8d7da';
-        var lkhIcon=lastKillHit.ok?'✅ 上期命中':'❌ 上期未命中';
-        var lkhColor=lastKillHit.ok?'#27ae60':'#c0392b';
-        h+=' <span style="font-size:10px;background:'+lkhBg+';color:'+lkhColor+';padding:2px 6px;border-radius:4px;font-weight:bold">'+lkhIcon+' (杀:'+lastKillHit.zods.join('/')+' → 特肖:'+lastKillHit.teZod+')</span>';
-      }
-      // 整体命中率
-      var overallRate=killZodVF.reduce(function(s,k){return s+k.hit;},0)/Math.max(1,killZodVF.reduce(function(s,k){return s+k.total;},0))*100;
-      h+=' <span style="font-size:10px;color:#666">整体命中率 '+overallRate.toFixed(0)+'%</span>';
-      // 当前上期应用
-      if(currentKill.length>0){
-        h+='<div style="margin-top:4px;font-size:10px">';
-        var killZodsAll=[];
-        currentKill.forEach(function(k){
-          h+='<div style="margin-bottom:2px">公式#'+k.id+': '+k.desc+' → 杀<b style="color:#c2185b">'+k.zod+'</b> <span style="color:#888">[历史率'+k.rate+'%]</span></div>';
-          if(killZodsAll.indexOf(k.zod)<0)killZodsAll.push(k.zod);
-        });
-        // 按出现次数最多的杀肖推荐
-        var killZodCount={};
-        killZodsAll.forEach(function(z){killZodCount[z]=(killZodCount[z]||0)+1;});
-        var topKill=Object.keys(killZodCount).sort(function(a,b){return killZodCount[b]-killZodCount[a];});
-        h+='<br><b style="color:#c2185b">综合建议排除特码生肖: '+topKill.join('、')+'</b>';
-        h+='<br><div style="margin-top:4px">'+vfZodBtnGroup(topKill,lotLabel()+'十大杀肖 建议排除生肖 '+topKill.join(' '))+'</div>';
-        h+='</div>';
-      }
-      // 高命中率公式一览（可折叠）
-      h+='<details style="margin-top:6px;font-size:10px"><summary style="cursor:pointer;color:#999">📋 全部杀肖公式命中率一览</summary>';
-      h+='<div style="max-height:150px;overflow-y:auto;margin-top:4px">';
-      h+='<table style="width:100%;font-size:10px;border-collapse:collapse">';
-      h+='<tr style="background:#f5f5f5"><th style="padding:2px 4px;border:1px solid #ddd">#</th><th style="padding:2px 4px;border:1px solid #ddd">公式</th><th style="padding:2px 4px;border:1px solid #ddd">命中/总</th><th style="padding:2px 4px;border:1px solid #ddd">率</th><th style="padding:2px 4px;border:1px solid #ddd">上期</th></tr>';
-      killZodVF.forEach(function(k){
-        var kc=k.rate>=70?'#27ae60':k.rate>=50?'#f39c12':'#c0392b';
-        // 上期准否
-        var lastStatus='-';
-        if(lastKillHit&&lastKillHit.zods){
-          var kf2=VF_KILL_ZOD_FORMULAS.find(function(f){return f.id===k.id;});
-          if(kf2&&prevPrev){
-            try{
-              var lkzNum=kf2.fn(prevPrev);
-              if(lkzNum!==null&&lkzNum!==undefined){
-                var lkz=ZOD_ORDER[(lkzNum-1)%12];
-                var lkhit2=(gz(prevLatest.t)!==lkz);
-                lastStatus=lkhit2?'✅':'❌';
-              }
-            }catch(e){}
-          }
-        }
-        h+='<tr><td style="padding:2px 4px;border:1px solid #eee">'+k.id+'</td><td style="padding:2px 4px;border:1px solid #eee;font-size:9px">'+k.desc+'</td><td style="padding:2px 4px;border:1px solid #eee">'+k.hit+'/'+k.total+'</td><td style="padding:2px 4px;border:1px solid #eee;color:'+kc+'"><b>'+k.rate+'%</b></td><td style="padding:2px 4px;border:1px solid #eee">'+lastStatus+'</td></tr>';
-      });
-      h+='</table></div></details>';
-      h+='</div>';
-    }
-  }
-  // ===== 10. 尾数/生肖运算公式 =====
-  var mathVF=verifyMathFormulas();
-  if(mathVF&&mathVF.length>0){
-    // 筛选高命中率（≥60%）或当前期触发
-    var highMath=mathVF.filter(function(m){return m.rate>=60;});
-    var currentMath=[], currentPingTail=[];
-    VF_MATH_FORMULAS.forEach(function(mf){
-      if(mf.needsHistory&&DR.length<mf.needsHistory)return;
-      try{
-        var predVal=mf.fn(LAST,DR.slice());
-        if(predVal===null||predVal===undefined)return;
-        var vfRec=mathVF.find(function(m){return m.id===mf.id;});
-        var item={id:mf.id,desc:mf.desc,cat:mf.cat,predict:mf.predict,value:predVal,rate:vfRec?vfRec.rate:null};
-        if(mf.predict==='ping_tail')currentPingTail.push(item);
-        else currentMath.push(item);
-      }catch(e){}
-    });
-    if(currentMath.length>0){
-      // 上期准否检测
-      var mathLastHit=null;
-      if(DR.length>=2){
-        var mPrev=DR[DR.length-2], mLatest=DR[DR.length-1];
-        if(mPrev&&mLatest&&mPrev.t&&mLatest.t&&mPrev.n){
-          var mlhItems=[];
-          VF_MATH_FORMULAS.forEach(function(mf){
-            if(mf.needsHistory&&DR.length<mf.needsHistory)return;
-            try{
-              var mpv=mf.fn(mPrev,DR.slice(0,-1));
-              if(mpv===null||mpv===undefined)return;
-              var mav;
-              if(mf.predict==='tail')mav=mLatest.t%10;
-              else if(mf.predict==='zodiac')mav=gz(mLatest.t);
-              else if(mf.predict==='family')mav=gfam(mLatest.t);
-              else if(mf.predict==='he')mav=ghe(mLatest.t);
-              else if(mf.predict==='head')mav=Math.floor(mLatest.t/10);
-              else if(mf.predict==='ping_tail'){mav=mLatest.n.some(function(nn){return nn%10===mpv;})?mpv:-1;}
-              if(mav!==undefined){var pok=mpv===mav;if(mf.predict==='ping_tail')pok=mav>=0;mlhItems.push({id:mf.id,pred:mpv,actual:mav,ok:pok,cat:mf.cat,predict:mf.predict});}
-            }catch(e){}
-          });
-          if(mlhItems.length>0){
-            var mlhOk=mlhItems.filter(function(x){return x.ok;}).length;
-            mathLastHit={total:mlhItems.length,ok:mlhOk,rate:Math.round(mlhOk/mlhItems.length*100)};
-          }
-        }
-      }
-      // === 特码运算公式（仅tail/head/zodiac，ping_tail已移到正码区） ===
-      h+='<details style="margin-top:8px;padding:6px 8px;border-radius:6px;background:#e8eaf6;border:1px solid #3f51b5">';
-      h+='<summary style="cursor:pointer;font-size:12px;font-weight:bold;color:#1a237e">🧮 特码运算公式（折叠）</summary>';
-      if(mathLastHit){
-        var mlhBg=mathLastHit.rate>=60?'#d4edda':mathLastHit.rate>=40?'#fff3cd':'#f8d7da';
-        var mlhColor=mathLastHit.rate>=60?'#27ae60':mathLastHit.rate>=40?'#f39c12':'#c0392b';
-        h+=' <span style="font-size:10px;background:'+mlhBg+';color:'+mlhColor+';padding:2px 6px;border-radius:4px;font-weight:bold">上期命中 '+mathLastHit.ok+'/'+mathLastHit.total+'='+mathLastHit.rate+'%</span>';
-      }
-      h+='<div style="margin-top:4px;font-size:10px">';
-      // 按类别分组
-      var catGroups={};
-      currentMath.forEach(function(m){
-        if(!catGroups[m.cat])catGroups[m.cat]=[];
-        catGroups[m.cat].push(m);
-      });
-      for(var cat in catGroups){
-        h+='<div style="margin-bottom:4px"><b style="color:#3f51b5">'+cat+'类:</b></div>';
-        catGroups[cat].forEach(function(m){
-          var rateStr=m.rate!==null?' [历史率'+m.rate+'%]':'';
-          var valueStr=m.predict==='zodiac'?m.value:'尾'+m.value;
-          h+='<div style="margin-bottom:2px;padding:2px 6px;background:#fff;border-radius:3px">';
-          h+=m.desc+' → 预测<b style="color:'+(m.rate!==null&&m.rate>=60?'#27ae60':m.rate!==null&&m.rate>=40?'#f39c12':'#c0392b')+'">'+valueStr+'</b>'+rateStr;
-          if(m.predict==='tail'){
-            var tailNums=[];
-            for(var tn=1;tn<=49;tn++){if(tn%10===m.value)tailNums.push(tn);}
-            h+='<br><span style="font-size:9px;color:#888">对应号码: '+tailNums.map(function(n){return String(n).padStart(2,'0');}).join(' ')+'</span>';
-            h+='<br><div style="margin-top:3px">'+vfBtnGroup(tailNums,'运算#'+m.id+'('+cat+')',lotLabel()+'运算公式#'+m.id+' '+tailNums.map(function(n){return String(n).padStart(2,'0');}).join(' '),'font-size:8px;padding:1px 4px')+'</div>';
-          }
-          if(m.predict==='zodiac'){
-            var zodNums=ZM[m.value]||[];
-            if(zodNums.length>0){
-              h+='<br><span style="font-size:9px;color:#888">对应号码('+zodNums.length+'码): '+zodNums.map(function(n){return String(n).padStart(2,'0');}).join(' ')+'</span>';
-              h+='<br><div style="margin-top:3px">'+vfBtnGroup(zodNums,'运算#'+m.id+'('+cat+')',lotLabel()+'运算公式#'+m.id+' '+zodNums.map(function(n){return String(n).padStart(2,'0');}).join(' '),'font-size:8px;padding:1px 4px')+'</div>';
-            }
-          }
-          h+='</div>';
-        });
-      }
-      h+='</div>';
-      // 全部公式命中率一览
-      h+='<details style="margin-top:6px;font-size:10px"><summary style="cursor:pointer;color:#999">📋 全部运算公式命中率一览</summary>';
-      h+='<div style="max-height:200px;overflow-y:auto;margin-top:4px">';
-      h+='<table style="width:100%;font-size:10px;border-collapse:collapse">';
-      h+='<tr style="background:#f5f5f5"><th style="padding:2px 4px;border:1px solid #ddd">ID</th><th style="padding:2px 4px;border:1px solid #ddd">类别</th><th style="padding:2px 4px;border:1px solid #ddd">公式</th><th style="padding:2px 4px;border:1px solid #ddd">命中/总</th><th style="padding:2px 4px;border:1px solid #ddd">率</th><th style="padding:2px 4px;border:1px solid #ddd">上期</th></tr>';
-      mathVF.forEach(function(m){
-        var mc=m.rate>=60?'#27ae60':m.rate>=40?'#f39c12':'#c0392b';
-        var mLast='-';
-        if(mathLastHit&&DR.length>=2){
-          var mPrev2=DR[DR.length-2], mLatest2=DR[DR.length-1];
-          var mf2=VF_MATH_FORMULAS.find(function(x){return x.id===m.id;});
-          if(mf2&&!mf2.needsHistory&&mPrev2&&mLatest2&&mPrev2.t&&mLatest2.t){
-            try{
-              var mpv2=mf2.fn(mPrev2);
-              if(mpv2!==null&&mpv2!==undefined){
-                var mav2;
-                if(mf2.predict==='tail')mav2=mLatest2.t%10;
-                else if(mf2.predict==='zodiac')mav2=gz(mLatest2.t);
-                else if(mf2.predict==='family')mav2=gfam(mLatest2.t);
-                else if(mf2.predict==='he')mav2=ghe(mLatest2.t);
-                else if(mf2.predict==='head')mav2=Math.floor(mLatest2.t/10);
-                else if(mf2.predict==='ping_tail'){mav2=mLatest2.n.some(function(nn){return nn%10===mpv2;})?mpv2:-1;}
-                if(mav2!==undefined){if(mf2.predict==='ping_tail')mLast=mav2>=0?'✅':'❌';else mLast=(mpv2===mav2)?'✅':'❌';}
-              }
-            }catch(e){}
-          }
-        }
-        h+='<tr><td style="padding:2px 4px;border:1px solid #eee">'+m.id+'</td><td style="padding:2px 4px;border:1px solid #eee">'+m.cat+'</td><td style="padding:2px 4px;border:1px solid #eee;font-size:9px">'+m.desc+'</td><td style="padding:2px 4px;border:1px solid #eee">'+m.hit+'/'+m.total+'</td><td style="padding:2px 4px;border:1px solid #eee;color:'+mc+'"><b>'+m.rate+'%</b></td><td style="padding:2px 4px;border:1px solid #eee">'+mLast+'</td></tr>';
-      });
-      h+='</table></div></details>';
-      h+='</details>'; // 特码公式折叠结束
-    }
-  }
-  // === 正码平码尾数预测（在特码预测区底部展示结果，不占特码栏） ===
-  h+='</div>';
   if(typeof FormulaSignals!=='undefined')h+='</details>';
   return h.replace(/上期(准|错|命中|未命中|未准|未触发)/g,'核对第'+LAST.p+'期：$1');
 }
@@ -11425,48 +11211,16 @@ function backtestAllFormulas(newDraw){
   bt.totalTests+=killZodSection.total;
   bt.totalHits+=killZodSection.hit;
 
-  // === 12. 尾数/生肖运算公式 (VF_MATH_FORMULAS) ===
+  // Use the target scope of the historical formula panel.
   var mathSection={name:'运算公式(尾数/生肖)',icon:'🧮',type:'math_formulas',items:[],total:0,hit:0};
-  VF_MATH_FORMULAS.forEach(function(mf){
-    try{
-      if(mf.needsHistory&&DR.length<mf.needsHistory)return; // 需要多期历史的公式暂跳过
-      var predVal=mf.fn(prev);
-      if(predVal===null||predVal===undefined)return;
-      var actualVal,isHit=false;
-      if(mf.predict==='tail'){
-        actualVal=latest.t%10;
-        isHit=(actualVal===predVal);
-      }else if(mf.predict==='zodiac'){
-        actualVal=gz(latest.t);
-        isHit=(actualVal===predVal);
-      }else if(mf.predict==='family'){
-        actualVal=gfam(latest.t);
-        isHit=(actualVal===predVal);
-      }else if(mf.predict==='he'){
-        actualVal=ghe(latest.t);
-        isHit=(actualVal===predVal);
-      }else if(mf.predict==='head'){
-        actualVal=Math.floor(latest.t/10);
-        isHit=(actualVal===predVal);
-      }else if(mf.predict==='ping_tail'){
-        // 平码尾数预测：6个平码任一尾数匹配即算命中
-        var hitN=latest.n.find(function(nn){return nn%10===predVal;});
-        actualVal=hitN?'命中尾'+predVal+'(平码'+hitN+')':'无';
-        isHit=!!hitN;
-      }
-      // 区分特码公式和平码公式的展示标签
-      var predLabel=mf.predict==='ping_tail'?'预测平尾=':'预测=';
-      var triggerLabel=mf.desc+(mf.predict==='ping_tail'?' [正码]':'');
-      mathSection.items.push({
-        trigger:triggerLabel,
-        pred:predLabel+predVal,
-        actual:'实际='+actualVal+(isHit?' ✅':' ❌'),
-        hit:isHit,
-        isPing:mf.predict==='ping_tail'
-      });
-      mathSection.total++;if(isHit)mathSection.hit++;
-    }catch(e){}
-  });
+  if(window.FormulaAudit){
+    for(const entry of FormulaAudit.latestMath(latest.p)){
+      const event=entry.event;
+      mathSection.items.push({trigger:entry.label,pred:entry.scope,actual:'开奖号码 '+[event.actual].flat().join('、'),hit:event.success});
+      mathSection.total++;
+      mathSection.hit+=Number(event.success);
+    }
+  }
   bt.sections.push(mathSection);
   bt.totalTests+=mathSection.total;
   bt.totalHits+=mathSection.hit;
@@ -11498,76 +11252,14 @@ function verifyZodToTeZod(){
   return result;
 }
 
-// ===== 验证十大杀肖公式（全历史回测）=====
-function verifyKillZodFormulas(){
-  if(!DR||DR.length<2)return null;
-  var results=[];
-  VF_KILL_ZOD_FORMULAS.forEach(function(kf){
-    var r={id:kf.id,desc:kf.desc,total:0,hit:0};
-    for(var i=0;i<DR.length-1;i++){
-      var cur=DR[i],next=DR[i+1];
-      if(!cur||!next||next.p!==cur.p+1||!cur.t||!next.t)continue;
-      try{
-        var kzNum=kf.fn(cur);
-        if(kzNum===null||kzNum===undefined)continue;
-        var kz=ZOD_ORDER[(kzNum-1)%12];
-        r.total++;
-        if(gz(next.t)!==kz)r.hit++;
-      }catch(e){}
-    }
-    r.rate=r.total>0?Math.round(r.hit/r.total*100):0;
-    results.push(r);
-  });
-  return results;
-}
-
-// ===== 验证尾数/生肖运算公式（全历史回测）=====
-function verifyMathFormulas(){
-  if(!DR||DR.length<2)return null;
-  var results=[];
-  VF_MATH_FORMULAS.forEach(function(mf){
-    if(mf.needsHistory&&DR.length<mf.needsHistory)return;
-    var r={id:mf.id,desc:mf.desc,cat:mf.cat,total:0,hit:0};
-    for(var i=0;i<DR.length-1;i++){
-      var cur=DR[i],next=DR[i+1];
-      if(!cur||!next||next.p!==cur.p+1||!cur.t||!next.t||!cur.n||cur.n.length<6)continue;
-      try{
-        if(mf.needsHistory&&i+1<mf.needsHistory)continue;
-        var predVal=mf.fn(cur,DR.slice(0,i+1));
-        if(predVal===null||predVal===undefined)continue;
-        var actualVal;
-        if(mf.predict==='tail')actualVal=next.t%10;
-        else if(mf.predict==='zodiac')actualVal=gz(next.t);
-        else if(mf.predict==='family')actualVal=gfam(next.t);
-        else if(mf.predict==='he')actualVal=ghe(next.t);
-        else if(mf.predict==='head')actualVal=Math.floor(next.t/10);
-        else if(mf.predict==='ping_tail'){
-          // 平码尾数预测：检查下期6个平码中是否有任一尾数匹配
-          actualVal=null;
-          var ptHit=next.n.some(function(nn){return nn%10===predVal;});
-          if(ptHit)actualVal=predVal;
-          else actualVal=-1; // 不匹配，计为未命中
-        }
-        if(actualVal===undefined)continue;
-        r.total++;
-        if(mf.predict==='ping_tail'){if(actualVal>=0)r.hit++;}
-        else if(actualVal===predVal)r.hit++;
-      }catch(e){}
-    }
-    r.rate=r.total>0?Math.round(r.hit/r.total*100):0;
-    results.push(r);
-  });
-  return results;
-}
-
 function renderBacktestSummary(bt){
  if(!bt)return '';var latest=bt.latest,prev=bt.prev;
  var h='<section class="card formula-summary"><h3>公式 · 当前预测与上期复盘</h3><div class="formula-target">当前依据 <b>'+latest.p+'期 特'+latest.t+' '+gz(latest.t)+'</b> → 预测 <b>'+(latest.p+1)+'期</b></div><p class="muted">下列准错核对 '+prev.p+'→'+latest.p+'期，绝不是'+(latest.p+1)+'期已命中。</p>';
  bt.sections.forEach(function(sec){if(!sec.total)return;var family=typeof FormulaAudit!=='undefined'?FormulaAudit.family(sec.type):null;
- h+='<article class="formula-family"><b>'+sec.icon+' '+sec.name+'</b> <span class="'+(sec.hit===sec.total?'good':sec.hit===0?'bad':'warn')+'">上期 '+sec.hit+'/'+sec.total+'条准</span>';
- if(family&&family.stats.n)h+='<small class="muted"> 历史逐公式 '+family.stats.h+'/'+family.stats.n+' = '+(100*family.stats.h/family.stats.n).toFixed(1)+'%（非整组全中率）</small>';
+ h+='<article class="formula-family"><b>'+sec.icon+' '+sec.name+'</b> <span class="'+(sec.hit===sec.total?'good':'bad')+'">上期整组'+(sec.hit===sec.total?'准':'错')+' · '+sec.hit+'/'+sec.total+'条准</span>';
+ if(family&&family.stats.n)h+='<small class="muted"> 历史逐公式 '+family.stats.h+'/'+family.stats.n+' = '+(100*family.stats.h/family.stats.n).toFixed(1)+'%'+(family.group.n?' · 已触发整组 '+family.group.h+'/'+family.group.n+'期全准':'')+'</small>';
  else h+='<small class="muted"> 本栏仅展示该期核对，不把该期比例当历史准确率</small>';
- if(family&&family.current.length)h+='<details'+(family.current.length<=4?' open':'')+'><summary class="good">'+latest.p+'→'+(latest.p+1)+'期具体候选</summary>'+family.current.map(function(r){return '<div><small>'+r.label+'</small><div>'+(typeof CandidateDisplay!=='undefined'?CandidateDisplay.summary(r.pool):r.pool.join('、'))+'</div>'+PracticalActions.buttons(r.pool,r.game||'te','公式当前·'+r.label,r.action||'track')+'</div>';}).join('')+'</details>';
+ if(family&&family.current.length)h+='<details'+(family.current.length<=4?' open':'')+'><summary class="good">'+latest.p+'→'+(latest.p+1)+'期具体候选</summary>'+family.current.map(function(r){return '<div><small>'+r.label+'</small><div>'+(typeof CandidateDisplay!=='undefined'?CandidateDisplay.summary(r.pool):r.pool.join('、'))+'</div>'+(r.positional?'':PracticalActions.buttons(r.pool,r.game||'te','公式当前·'+r.label,r.action||'track'))+'</div>';}).join('')+'</details>';
  h+='<details><summary>复盘 '+prev.p+'→'+latest.p+'期 · 逐条准错</summary>'+(sec.items||[]).map(function(it){return '<p class="'+(it.hit?'good':'bad')+'">'+(it.hit?'✓ 准':'✗ 错')+' · '+it.trigger+' → '+it.pred+' · '+it.actual+'</p>';}).join('')+'</details></article>';
  });return h+'</section>';
 }
@@ -19910,7 +19602,8 @@ if(_authed){
 <script src="exact-combos.js?v=10101120"></script>
 <script src="evidence-model80.js?v=10101124"></script>
 <script src="practice-engine.js?v=10101124"></script>
-<script src="formula-audit.js?v=10101120"></script>
+<script src="accuracy142.js?v=10101142"></script>
+<script src="formula-audit.js?v=10101142"></script>
 <script src="formula-signals.js?v=10101120"></script>
 <script src="practice-ui.js?v=10101120"></script>
 <script src="discovery-engine.js?v=10101120"></script>
@@ -19946,7 +19639,7 @@ if(_authed){
 <script src="random-control.js?v=10101120"></script>
 <script src="external-material-ui.js?v=10101120"></script>
 <script src="actual-random-ui.js?v=10101140"></script>
-<script src="frequent-combos.js?v=10101120"></script><script src="frequent-combos-ui.js?v=10101120"></script><script src="simulation-draw-actions.js?v=10101120"></script><script src="random-journal-ui.js?v=10101120"></script><script src="source-groups.js?v=10101120"></script><script src="source-journal.js?v=10101120"></script><script src="prediction-sources-ui.js?v=10101120"></script><script src="manual-intersection-ui.js?v=10101120"></script><script src="evidence-overview.js?v=10101120"></script>
+<script src="frequent-combos.js?v=10101120"></script><script src="frequent-combos-ui.js?v=10101120"></script><script src="simulation-draw-actions.js?v=10101120"></script><script src="random-journal-ui.js?v=10101120"></script><script src="source-groups.js?v=10101120"></script><script src="source-journal.js?v=10101120"></script><script src="prediction-sources-ui.js?v=10101142"></script><script src="manual-intersection-ui.js?v=10101120"></script><script src="evidence-overview.js?v=10101120"></script>
 <script src="nine-source-ui.js?v=10101120"></script>
 <script src="candidate-materials-ui.js?v=10101120"></script><script src="image-entry-ui.js?v=10101120"></script>
 <script src="practice-evidence-ui.js?v=10101120"></script>
@@ -19973,7 +19666,7 @@ if(_authed){
 <script src="betting-period94.js?v=10101120"></script>
 <script src="betting-match117.js?v=10101120"></script>
 <script src="betting-review123.js?v=10101139"></script>
-<script src="betting-timeline134.js?v=10101140"></script>
+<script src="betting-timeline134.js?v=10101142"></script>
 <script src="betting-ui71.js?v=10101141"></script>
 <script src="betting-lab133.js?v=10101139"></script>
 <script src="betting-paired141.js?v=10101141"></script>

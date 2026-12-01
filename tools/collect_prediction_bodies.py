@@ -4,7 +4,6 @@ from source_structured import parse_structured
 import requests
 import concurrent.futures
 import subprocess
-from collections import Counter
 import argparse,datetime,hashlib,html,json,re,urllib.request,urllib.parse
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -77,10 +76,23 @@ def parse(s,url,lot,period):
 
 def main():
  a=argparse.ArgumentParser();g=a.add_mutually_exclusive_group(required=True);g.add_argument('--period',type=int);g.add_argument('--today',action='store_true');a.add_argument('--gc-period',type=int);args=a.parse_args();out=[]
- if args.today:args.period=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).timetuple().tm_yday
+ if args.today:
+  now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
+  args.period=now.timetuple().tm_yday
+  if args.gc_period is None:
+   try:
+    status=json.loads((ROOT/'automatic-sync-status.json').read_text('utf-8'))
+    checked=datetime.datetime.fromisoformat(status['checkedAt'])
+    if status['status']=='success' and datetime.timedelta(0)<=now-checked<=datetime.timedelta(days=3):
+     last=status.get('sourceLatestPeriod') or max((int(issue)%1000 for issue in status['drawDates'] if int(issue)//1000==now.year),default=0)
+     if last:args.gc_period=int(last)+1
+   except (OSError,ValueError,TypeError,KeyError):
+    pass
  for name,lot,url in SOURCES:
-  row={'name':name,'lot':lot,'url':url,'period':args.period,'capturedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'entries':[],'errors':[]}
+  target=args.gc_period if lot=='gc' else args.period
+  row={'name':name,'lot':lot,'url':url,'period':target,'capturedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'entries':[],'errors':[]}
   try:
+   if target is None:raise ValueError('缺少近期确认的港彩期号')
    s=read(url);pages={url:s}
    # Same-origin DOM frames contain actual forecast tables on several sources.
    for src in re.findall(r'<iframe\b[^>]*src=[\"\x27]([^\"\x27]+)',s,re.I)[:8]:
@@ -88,19 +100,11 @@ def main():
     if urllib.parse.urlparse(u).netloc==urllib.parse.urlparse(url).netloc:
      try:pages[u]=read(u)
      except Exception as e:row['errors'].append({'url':u,'error':str(e)})
-   target=args.period
-   counts=Counter(int(v) for v in re.findall(r'(\d{1,3})期',plain(s)) if 1<=int(v)<=366)
-   if counts:target=counts.most_common(1)[0][0]
-   if lot=='gc':
-    counts=Counter(int(v) for v in re.findall(r'(\d{1,3})期',plain(s)) if 1<=int(v)<=366)
-    target=args.gc_period or (counts.most_common(1)[0][0] if counts else None)
-    if target is None:raise ValueError('No explicit HK period found')
-   row['period']=target
    links=[];prefix={'xa':'ambbs','la':'lambbs','gc':'xgbbs'}[lot]
    for page_url,page_body in list(pages.items()):
     for href,label in re.findall(r'<a\b[^>]*href=["\x27]([^"\x27]+)["\x27][^>]*>(.*?)</a>',page_body,re.S|re.I):
      u=urllib.parse.urljoin(page_url,html.unescape(href).strip());label=plain(label)
-     if urllib.parse.urlparse(u).netloc!=urllib.parse.urlparse(url).netloc or urllib.parse.urlparse(u).scheme not in ('http','https') or not re.search('码|平特|复式|复试|中|特|肖|杀|尾|头|波|五行|单双|大小|家禽|野兽',label) or str(target)+'期' not in label:continue
+     if urllib.parse.urlparse(u).netloc!=urllib.parse.urlparse(url).netloc or urllib.parse.urlparse(u).scheme not in ('http','https') or not re.search('码|平特|复式|复试|中|特|肖|杀|尾|头|波|五行|单双|大小|家禽|野兽',label) or not re.search(r'(?<!\d)0*'+str(target)+r'\s*期',label):continue
      # Standard three-lottery paths must match the selected source. Other current-period columns are allowed.
      if re.search('/(?:ambbs|lambbs|xgbbs)/',u) and '/'+prefix+'/' not in u:continue
      if lot=='la' and re.search('新澳|新奥',label) or lot=='xa' and re.search('老澳|老奥',label):continue
@@ -123,17 +127,30 @@ def main():
   out.append(row);print(name,row['status'],len(row['entries']),'entries',len(row['errors']),'errors',flush=True)
  dest=ROOT/'prediction-source-cache.json';history=ROOT/'tools/local-collector/data/source-history.jsonl';history.parent.mkdir(parents=True,exist_ok=True)
  old=json.loads(dest.read_text('utf-8')) if dest.exists() else {'sources':[]}
+ stage=dest.with_suffix('.tmp')
+ stage.write_text(json.dumps({'sources':out},ensure_ascii=False),encoding='utf-8')
+ subprocess.run(['node',str(ROOT/'tools/filter-prediction-cache.js'),str(stage)],cwd=ROOT,check=True,timeout=90)
+ out=json.loads(stage.read_text('utf-8'))['sources']
  by={r['url']:r for r in old['sources']}
  for row in out:
-  prior=by.get(row['url']);row['rawHash']=row.get('hash')
+  prior=by.get(row['url'])
+  if row['status']=='read' and not row['entries']:
+   row['status']='failed'
+   row['errors'].append({'url':row['url'],'error':'目标期正文未通过内容核验'})
+  row['rawHash']=row.get('hash')
   if row['status']=='read' and (not prior or prior.get('rawHash',prior.get('hash'))!=row.get('rawHash',row.get('hash')) or prior.get('period')!=row['period']):
    with history.open('a',encoding='utf-8') as f:f.write(json.dumps(row,ensure_ascii=False)+'\n')
   if row['status']=='failed' and prior:
    if prior.get('entries'):
     row['attemptedPeriod']=row['period'];row['period']=prior['period']
-    row.update(status='stale',entries=prior['entries'],lastAttemptAt=row['capturedAt'],capturedAt=prior['capturedAt'],hash=prior.get('hash'))
+    row.update(status='stale',entries=prior['entries'],lastAttemptAt=row['capturedAt'],capturedAt=prior['capturedAt'],hash=prior.get('hash'),rawHash=prior.get('rawHash',prior.get('hash')))
    else:row['previousSnapshot']={k:prior.get(k) for k in ('period','capturedAt','status')} # Never apply a different period.
  out.extend(r for r in old['sources'] if r['url'] not in {x['url'] for x in out})
- dest.write_text(json.dumps({'sources':out},ensure_ascii=False,indent=2),encoding='utf-8')
- subprocess.run(['node',str(ROOT/'tools/filter-prediction-cache.js')],cwd=ROOT,check=True,timeout=90)
+ previous=[]
+ old_snapshots=old['sources']+old.get('previous',[])
+ for row in out:
+  archive=[r for r in old_snapshots if r['url']==row['url'] and r.get('entries') and r['period']!=row['period']]
+  if archive:previous.append(max(archive,key=lambda r:r.get('capturedAt') or ''))
+ stage.write_text(json.dumps({'sources':out,'previous':previous},ensure_ascii=False,indent=2),encoding='utf-8')
+ stage.replace(dest)
 if __name__=='__main__':main()
