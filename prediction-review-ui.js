@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-let page=0,target='all',gameFilter='all',originFilter='all';
+let page=0,target='all',gameFilter='all',originFilter='all',actionFilter='all';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>typeof n==='number'?String(n).padStart(2,'0'):n;
 const games={te:'特码',z3:'三中三',z3in2:'三中二',normal:'正码范围',z2:'二中二',tc:'特串',lx:'连肖',pt:'平特肖'};
@@ -34,12 +34,15 @@ function option(value,name,selected){
  return '<option value="'+esc(value)+'"'+(String(value)===selected?' selected':'')+'>'+esc(name)+'</option>';
 }
 function rowHtml(r,g){
+ const exclusion=r.exclusionResult;
  const result=r.result,kind=r.game==='lx'?(r.pool.length<=5?r.pool.length+'连肖':r.pool.length+'肖范围'):games[r.game];
- const label=r.action==='exclude-combination'?'整组最多 '+(r.maxHits??(r.game==='lx'?r.pool.length-1:2))+' 项':r.action==='exclude'?'排除':'原组';
+ const label=r.action==='exclude-combination'?'整组最多 '+(r.maxHits??(r.game==='lx'?r.pool.length-1:2))+' 项':r.action==='exclude'?'逐个排除':'原组';
  const mark=result?(result.success?'🟢 准':'🔴 错')+(r.game==='te'?'':' · 中'+result.hits.length+(r.game==='lx'||r.game==='pt'?'肖':'个')):r.conflictingDraw?'开奖记录冲突，待核实':'🟠 待录入开奖';
  return '<article style="border-top:1px solid #ddd;padding:8px"><b>第'+r.targetPeriod+'期 · '+esc(origins[r.origin]+' · '+friendly(r.label||r.strategy||'保存方案'))+'</b> <strong style="color:'+(result?(result.success?'#18733e':'#bb2525'):'#a76c00')+'">'+mark+'</strong>'
   +' <small>同类准 '+g.h+'/'+g.n+'</small><p>'+esc(kind+' · '+label)+' '+CandidateDisplay.summary(r.pool)+'</p>'
-  +(result?'<p>命中 <b style="color:#18733e">'+(result.hits.map(fmt).join('、')||'无')+'</b> · 未中 <span style="color:#bb2525">'+(r.pool.filter(x=>!result.hits.includes(x)).map(fmt).join('、')||'无')+'</span></p>':'')
+  +(result?'<p>'+(r.action==='exclude'?'实际误排':'命中')+' <b style="color:'+(r.action==='exclude'?'#bb2525':'#18733e')+'">'+(result.hits.map(fmt).join('、')||'无')+'</b> · 未中 <span style="color:#bb2525">'+(r.pool.filter(x=>!result.hits.includes(x)).map(fmt).join('、')||'无')+'</span></p>':'')
+  +(r.exclusionPool?.length?'<p>当时累计排除并集 '+r.exclusionPool.length+' 码 · '+esc(r.exclusionPool.map(fmt).join('、'))+
+   (exclusion?'<br>累计误排 '+exclusion.hits.length+' 个正码【'+esc(exclusion.hits.map(fmt).join('、')||'无')+'】':'')+'</p>':'')
   +(result?.normalReference?'<p>特码候选在正码另出现 '+result.normalReference.length+' 个 · '+result.normalReference.map(fmt).join('、')+'</p>':'')
   +(r.savedAt?'<small>保存于 '+esc(new Date(r.savedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}))+'</small>':'')+'</article>';
 }
@@ -51,8 +54,9 @@ function show(){
  const full=typeof __DR_FULL!=='undefined'&&__DR_FULL?__DR_FULL:DR;
  const draws=typeof AppliedResearch137!=='undefined'?AppliedResearch137.drawMap(full):{map:new Map(full.map(r=>[Number(r.p),r])),conflicts:new Set()};
  const records=PredictionReview.unique(PredictionReview.expand(eligible));
- const graded=records.filter(r=>(gameFilter==='all'||r.game===gameFilter)&&(originFilter==='all'||origin(r)===originFilter)).map(r=>({
-  ...r,origin:origin(r),conflictingDraw:draws.conflicts.has(Number(r.targetPeriod)),result:PredictionReview.score(r,draws.map.get(Number(r.targetPeriod)),gz)
+ const graded=records.filter(r=>(gameFilter==='all'||r.game===gameFilter)&&(originFilter==='all'||origin(r)===originFilter)&&(actionFilter==='all'||(r.action||'track')===actionFilter)).map(r=>({
+  ...r,origin:origin(r),conflictingDraw:draws.conflicts.has(Number(r.targetPeriod)),result:PredictionReview.score(r,draws.map.get(Number(r.targetPeriod)),gz),
+  exclusionResult:r.exclusionPool?.length?PredictionReview.score({...r,pool:r.exclusionPool},draws.map.get(Number(r.targetPeriod)),gz):null
  }));
  const groupKey=r=>JSON.stringify([r.game,origins[r.origin],r.action||'track',r.pool.length,r.modelVersion||'旧版',r.strategy||String(r.label||'自选').replace(/第?\d+[期组]/g,'')]);
  const groups=new Map();
@@ -69,6 +73,7 @@ function show(){
  const filters=[
   ['review-game','玩法',gameFilter,Object.entries(games)],
   ['review-origin','来源',originFilter,Object.entries(origins)],
+  ['review-action','操作',actionFilter,[['track','选用／保存'],['exclude','逐个排除'],['exclude-combination','整组排除'],['range-combination','范围限制']]],
   ['review-target','期数',shown,periods.map(p=>[p,'第'+p+'期（'+graded.filter(r=>Number(r.targetPeriod)===p).length+'组）'])]
  ].map(([id,title,value,options])=>'<label>'+title+' <select id="'+id+'">'+option('all','全部',value)+options.map(([v,t])=>option(v,t,value)).join('')+'</select></label>').join('　');
  const html='<section id="prediction-review" class="card" style="border:2px solid #176c52"><h3>原组复盘 · 真实开奖</h3><p>按留档时的目标期核对。三中三使用六个正码，连肖按原组所选生肖全部开出判断。可筛选「随机组」查看每组原号码和命中明细。</p><p>'+filters+'</p>'
@@ -87,6 +92,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
  if(e.target.id==='review-game')gameFilter=e.target.value;
  else if(e.target.id==='review-origin')originFilter=e.target.value;
+ else if(e.target.id==='review-action')actionFilter=e.target.value;
  else if(e.target.id==='review-target')target=e.target.value;
  else return;
  page=0;show();

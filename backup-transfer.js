@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const vault=root.RecordVault||(typeof require==='function'?require('./record-vault'):null);
-const games=new Set(['te','z3','z2','z3in2','normal','lx','pt','tc']),fields=vault.fields,keys=new Set(['recordId','lot','sourcePeriod','targetPeriod','game','modelVersion','arm','strategy','action','label','source','savedAt','method','maxHits','minHits','sourceFingerprint','pool','broad','core','triples','normalPool','specialPool','values','retrospective','groups','sourceId','slot','sourceKind','sourceMode','originDrawPeriod','referenceMode','manualReference']);
-const filterKey=k=>/^(te_|zm3_|lx_|l2_|pt_|z2_|tc_|tailStudy|exactTripleMode|exactTailOnly|exclusionNegative|z3GroupDraft59)/.test(k)&&!/(password|secret|token|api.?key)/i.test(k),filters=up=>Object.fromEntries(Object.entries(up).filter(([k])=>filterKey(k)));
+const games=new Set(['te','z3','z2','z3in2','normal','lx','pt','tc']),fields=vault.fields,keys=new Set(['recordId','lot','sourcePeriod','targetPeriod','game','modelVersion','arm','strategy','action','label','source','savedAt','method','maxHits','minHits','sourceFingerprint','pool','broad','core','triples','normalPool','specialPool','values','retrospective','groups','sourceId','slot','exclusionPool','sourceKind','sourceMode','originDrawPeriod','referenceMode','manualReference']);
+const filterKey=k=>/^(te_|zm3_|lx_|l2_|pt_|z2_|tc_|tailStudy|exactTripleMode|exactTailOnly|exclusionNegative|z3GroupDraft59|applied137_modes$)/.test(k)&&!/(password|secret|token|api.?key)/i.test(k),filters=up=>Object.fromEntries(Object.entries(up).filter(([k])=>filterKey(k)));
 const archiveKeys={
  intersectionHistory:['key','lot','targetPeriod','game','texts','sources','result','createdAt'],
  sourceIntersectionHistory:['key','lot','period','items','pool','savedAt'],
@@ -63,6 +63,7 @@ function prepare(data,lot,{allowEmpty=false,skipInvalidArchives=false}={}){
    const test=['lx','pt'].includes(r.game)?animal:ball;
    if(!numberPool(r.pool,test)||!r.pool.length)throw Error('发现无效号码／生肖；未导入任何内容。');
    if(r.groups!==undefined&&(!Array.isArray(r.groups)||!r.groups.every(g=>numberPool(g,test))))throw Error('原推荐分组格式不正确');
+   if(r.exclusionPool!==undefined&&!numberPool(r.exclusionPool))throw Error('累计正码排除号码格式不正确');
    return pick(r,keys);
   }).filter(Boolean);
   total+=out[field].length;

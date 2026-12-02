@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.44">
+<meta name="app-version" content="10.1011.45">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -11592,12 +11592,12 @@ function buildMidNumRefBlock(){
 }
 
 // ===== Tab: 特码预测（含反向思维 + 生肖输入 + 候选池 + 复制框）=====
-function appliedResearchFor137(ctx){
+function appliedResearchFor137(game,ctx){
   if(typeof winCurOff==='function'&&winCurOff()>0)return null;
   if(typeof BACKFILL_STATE!=='undefined'&&BACKFILL_STATE.running)return null;
   if(ctx&&ctx.meta&&Number(ctx.meta.targetPeriod)!==Number(NEXT))return null;
   var api=window.AppliedResearch137;
-  return api&&typeof api.active==='function'&&api.active()?api:null;
+  return api&&typeof api.active==='function'&&api.active(game)?api:null;
 }
 function appliedNormalContext137(ctx){
   if(!ctx)return ctx;
@@ -11619,7 +11619,7 @@ function renderTE(){
   var LAST=DR[DR.length-1];
   const TM=calcTmOm(),T100=calcT100();
   var sc=A49.map(n=>scoreTE_full(n,TM,T100)).sort((a,b)=>b.s-a.s);
-  var applied137=appliedResearchFor137();if(applied137&&typeof applied137.reorder==='function')sc=applied137.reorder('te',sc);
+  var applied137=appliedResearchFor137('te');if(applied137&&typeof applied137.reorder==='function')sc=applied137.reorder('te',sc);
   // 【v10.0803.02】特码预测快照：首次预测某期时锁定全49号评分排名，开奖录入后用于复盘提醒（命中TOP3高亮）
   if(!UP.te_pred_snapshot||UP.te_pred_snapshot.period!==NEXT){
     var teSnapScores={};sc.forEach(function(x){teSnapScores[x.n]=x.s;});
@@ -12026,7 +12026,7 @@ function renderTE(){
 
 // ===== Tab: 连肖（含二连肖、平特一肖、分组限制、复制框）=====
 function renderLX(){
-  var applied137=appliedResearchFor137();
+  var applied137=appliedResearchFor137('lx');
   let zSc=scoreZod(true); // 表格用：包含用户force/excl设定
   let aiZSc=scoreZod(false); // 独立方案：纯统计，不受用户筛选影响
   const aiIndependentZSc=aiZSc.slice();
@@ -14887,7 +14887,7 @@ function weightSliders(group,items){
 }
 
 function renderZ3(){
-  var applied137=appliedResearchFor137(),appliedSignature137=applied137&&typeof applied137.signature==='function'?applied137.signature():'legacy';
+  var applied137=appliedResearchFor137('z3'),appliedSignature137=applied137&&typeof applied137.signature==='function'?applied137.signature():'legacy';
   // 【v10.0815.01-性能】整体结果缓存：当输入(彩种+当前期+数据指纹+zm3用户设置+复式码数+子tab)不变时直接返回
   // 上次生成的HTML，避免每次render全量重算(scoreZheng 49码×18维 + combNK(18,3)=816组合×scoreZ3Combo 18维
   // + scoreZod/mathPredictEngine/zhengFormulaEngine等)，这是正码栏目卡顿的根因。
@@ -14937,7 +14937,7 @@ function renderZ3(){
     if((UP.zm3_pick_tails||[]).length>0&&(UP.zm3_pick_tails||[]).indexOf(gtl(n))<0)return false;
     // 指定生肖表示号码候选范围，可选1—12肖；组合内每个号码都必须属于所选生肖。
     if((UP.zm3_pick_zods||[]).length>0&&(UP.zm3_pick_zods||[]).indexOf(gz(n))<0)return false;
-    if((UP.zm3_pick_pool||[]).length>0&&(UP.zm3_pick_pool||[]).indexOf(n)<0)return false;
+    if((UP.zm3_pick_pool||[]).length>0&&!UP.zm3_pick_pool.some(function(v){return Number(v)===n;}))return false;
     if(UP.zm3_pick_attrs&&Object.keys(UP.zm3_pick_attrs).some(function(k){return UP.zm3_pick_attrs[k]&&atF[k]&&atF[k](n)!==UP.zm3_pick_attrs[k];}))return false;
     if(UP.zm3_pick_app==='app'&&ZM_APP.indexOf(n)<0)return false;
     if(UP.zm3_pick_app==='not'&&ZM_APP.indexOf(n)>=0)return false;
@@ -14979,11 +14979,11 @@ function renderZ3(){
   // indivMap使用scoreZheng的评分（响应用户设置），而非AI独立评分
   var indivMap={};sc.forEach(function(x){indivMap[x.n]=x.s;});
   // 用户设定了候选池时，优先在池内搜索组合
-  var userPool=(UP.zm3_pick_pool||[]).slice();
+  var userPool=(UP.zm3_pick_pool||[]).map(Number);
   var poolTop;
   var usingUserPool=false;
-  if(userPool.length>=3){
-    poolTop=userPool.sort(function(a,b){return a-b;});
+  if(userPool.length){
+    poolTop=Array.from(new Set(userPool)).filter(function(n){return Number.isInteger(n)&&n>=1&&n<=49&&!zm3HardExcluded(n)&&zm3SelAllowed(n);}).sort(function(a,b){return a-b;});
     usingUserPool=true;
   }else{
     // 【核心修复v3】poolTop从scoreZheng中取，按APP/NOT比例平衡
@@ -18865,7 +18865,7 @@ function planZ3Allowed(n,{ignoreCandidatePool=false}={}){
   if(window.ExclusionStudy&&!ExclusionStudy.allowed(n,DR,UP))return false;
   var p=UP,e=p.zm3_excl_attrs||{},q=p.zm3_pick_attrs||{},attr={大小:gsz,单双:gpar,合数:ghe,家野:gfam,五行:gwx,波色:gwv};
   if((p.zm3_excl_nums||[]).indexOf(n)>=0)return false;
-  if(!ignoreCandidatePool&&(p.zm3_pick_pool||[]).length&&p.zm3_pick_pool.indexOf(n)<0)return false;
+  if(!ignoreCandidatePool&&(p.zm3_pick_pool||[]).length&&!p.zm3_pick_pool.some(function(v){return Number(v)===n;}))return false;
   if((p.zm3_excl_zods||[]).indexOf(gz(n))>=0||(p.zm3_pick_zods||[]).length&&p.zm3_pick_zods.indexOf(gz(n))<0)return false;
   if((p.zm3_excl_tails||[]).indexOf(gtl(n))>=0||(p.zm3_pick_tails||[]).length&&p.zm3_pick_tails.indexOf(gtl(n))<0)return false;
   if((p.zm3_excl_wx_multi||[]).indexOf(gwx(n))>=0)return false;
@@ -19574,7 +19574,7 @@ if(_authed){
 <script src="reference-system.js?v=10101120"></script>
 <script src="prediction-review.js?v=10101140"></script>
 <script src="candidate-display.js?v=10101120"></script>
-<script src="practical-actions.js?v=10101140"></script>
+<script src="practical-actions.js?v=10101145"></script>
 <script src="practice-evidence.js?v=10101120"></script>
 <script src="exact-combos.js?v=10101120"></script>
 <script src="evidence-model80.js?v=10101124"></script>
@@ -19598,7 +19598,7 @@ if(_authed){
 <script src="traditional-audit-ui.js?v=10101120"></script>
 <script src="heat-practice.js?v=10101120"></script>
 <script src="heat-practice-ui.js?v=10101120"></script>
-<script src="prediction-review-ui.js?v=10101143"></script>
+<script src="prediction-review-ui.js?v=10101145"></script>
 <script src="image-batch.js?v=10101120"></script>
 <script src="source-intersection.js?v=10101120"></script>
 <script src="source-slots.js?v=10101120"></script>
@@ -19624,7 +19624,7 @@ if(_authed){
 <script src="exclusion-study-ui.js?v=10101120"></script>
 <script src="new-hk-ui.js?v=10101120"></script>
 <script src="record-vault-ui.js?v=10101143"></script>
-<script src="backup-transfer.js?v=10101143"></script>
+<script src="backup-transfer.js?v=10101145"></script>
 <script src="data-quality-ui.js?v=10101120"></script>
 <script src="private-sync.js?v=10101143"></script>
 <script src="constraint-tracker.js?v=10101120"></script>
@@ -19660,8 +19660,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-zodiac-cop
 document.addEventListener('DOMContentLoaded',()=>{const base=window.render;window.render=function(){const result=base.apply(this,arguments);if(['lx','pt'].includes(activeTab)&&!document.getElementById('zodiac-copy75'))document.getElementById('tabContent')?.insertAdjacentHTML('beforeend','<section id="zodiac-copy75" class="card"><h3>各生肖近期常见号码 · 正码／特码分开</h3><p>正码 '+commonZodiacNumbers('zm')+'</p><p>特码 '+commonZodiacNumbers('te')+'</p><small>括号为次数，📋仅复制所列号码。平肖仅指6正码生肖；连肖仍按7球去重。</small></section>');return result;};});
 </script>
 <script src="applied-model137.js?v=10101139"></script>
-<script src="applied-research137.js?v=10101139"></script>
-<script src="history-mapping138.js?v=10101139"></script>
+<script src="applied-research137.js?v=10101145"></script>
+<script src="history-mapping138.js?v=10101145"></script>
 <script src="attribute-evidence138.js?v=10101144"></script>
 <script src="research-tools138.js?v=10101144"></script>
 </body>
