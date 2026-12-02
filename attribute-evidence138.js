@@ -3,7 +3,7 @@
 // Predeclared exclusion observations. No fitted weights and no automatic hard exclusion.
 const balls=Array.from({length:49},(_,i)=>i+1),animals=[...'鼠牛虎兔龙蛇马羊猴鸡狗猪'];
 const slots=['19:00','19:30','20:00','20:30','21:00'];
-const keys={tail:'尾数',sum:'具体合数',element:'五行',zodiac:'生肖'},spans={head3:'前3名',head5:'前5名',tail3:'后3名',tail5:'后5名'};
+const keys={head:'头数',wave:'波色',zodiac:'生肖',tail:'尾数',sum:'具体合数',element:'五行'},spans={head3:'前3名',head5:'前5名',tail3:'后3名',tail5:'后5名'};
 const modes={numbers:'按前／后3或5个号码的属性',distinct:'按号码榜首次出现顺序取3或5种属性'};
 const unique=a=>[...new Set(a)],esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>String(n).padStart(2,'0');
 const pct=x=>x===null||!Number.isFinite(x)?'—':(x*100).toFixed(1)+'%',rate=(h,n)=>n?h+'/'+n+'（'+pct(h/n)+'）':'无样本';
@@ -19,12 +19,14 @@ function snapshot(p,slot,date,now=Date.now(),observer=false){
  const scheduled=Date.parse(s.scheduledAt),collected=Date.parse(s.collectedAt),delay=collected-scheduled;
  if(!Number.isFinite(delay)||delay<0||delay>60000||s.scheduledAt.slice(11,16)!==slot)return {value:null,reason:'非有效准点采集'};
  if(!date||s.scheduledAt.slice(0,10)!==date||new Date(collected+28800000).toISOString().slice(0,10)!==date)return {value:null,reason:'采集日期与开奖日期不符'};
+ if(normalizedDay(s.websiteUpdatedAt)&&normalizedDay(s.websiteUpdatedAt)!==date)return {value:null,reason:'原站榜单日期不符'};
  if(collected>now)return {value:null,reason:'采集时间在未来'};
  if(!observer&&s.resultSeenAtCollection)return {value:null,reason:'采集时已见结果'};
  return {value:s,reason:null};
 }
-function attributeFns(options={}){const a=options.attrs||{};return {tail:n=>n%10,sum:n=>Math.floor(n/10)+n%10,element:a.element||a['五行'],zodiac:a.zodiac||a['生肖']||options.zod};}
-function valuesValid(key,values){return values.length===49&&values.every(v=>key==='tail'?Number.isInteger(v)&&v>=0&&v<=9:key==='sum'?Number.isInteger(v)&&v>=1&&v<=13:key==='element'?['金','木','水','火','土'].includes(v):animals.includes(v));}
+function attributeFns(options={}){const a=options.attrs||{};return {head:n=>Math.floor(n/10),wave:a.wave||a['波色'],tail:n=>n%10,sum:n=>Math.floor(n/10)+n%10,element:a.element||a['五行'],zodiac:a.zodiac||a['生肖']||options.zod};}
+const domains={head:[0,1,2,3,4],wave:['红','蓝','绿'],tail:Array.from({length:10},(_,i)=>i),sum:Array.from({length:13},(_,i)=>i+1),element:['金','木','水','火','土'],zodiac:animals};
+function valuesValid(key,values){return values.length===49&&values.every(v=>domains[key].includes(v));}
 function candidate(s,key,span='head3',mode='numbers',attrs={}){
  if(!keys[key]||!spans[span]||!modes[mode])return null;
  const ns=numbers(s),fn=attributeFns({attrs})[key];if(ns.length!==49||new Set(ns).size!==49||!ns.every(n=>balls.includes(n))||typeof fn!=='function')return null;
@@ -58,12 +60,15 @@ function canonical(periods,slot,manual=[]){
 function study(data,options={}){
  const lot=options.lot,source=options.source||'A',slot=slots.includes(options.slot)?options.slot:'20:30',target=Number(options.target),observer=slot>='21:30',attrs=attributeFns(options),now=options.now??Date.now();
  const quality={identity:false,total:0,duplicateRows:0,invalidRows:0,conflicts:0,missing:0,invalidSnapshot:0,pending:0,matched:0,wrongZodiacYear:0};
- const definitions=[];for(const key of Object.keys(keys))for(const span of Object.keys(spans))for(const mode of Object.keys(modes))definitions.push({id:[key,span,mode].join('|'),key,span,mode,label:keys[key]+' · '+spans[span].replace('名',mode==='distinct'?'种属性':'名号码')+' · '+modes[mode]});
+ const definitions=[];for(const key of Object.keys(keys))for(const span of Object.keys(spans))for(const mode of Object.keys(modes)){
+  const id=[key,span,mode].join('|');
+  if(!options.rule||options.rule===id)definitions.push({id,key,span,mode,label:keys[key]+' · '+spans[span].replace('名',mode==='distinct'?'种属性':'名号码')+' · '+modes[mode]});
+ }
  const empty=reason=>({lot,source,slot,target,observer,quality,current:{available:false,reason,pool:null},rules:definitions.map(r=>({...r,...separate([]),current:null})),reason});
  if(!['xa','gc'].includes(lot)||!['A','B'].includes(source)||data?.lot!==lot||data?.sourceId!==source)return empty('彩种或来源身份不符，未借用另一站资料');
  quality.identity=true;const rows=canonical(data.periods,slot,options.manual),historical=[];quality.duplicateRows=rows.duplicateRows;quality.invalidRows=rows.invalidRows;
  for(const [issue,p] of [...rows.by].sort((a,b)=>a[0]-b[0])){
-  if(!Number.isFinite(target)||issue>=2026000+target)continue;quality.total++;
+  if(!Number.isFinite(target)||issue>2026000+target||!options.includeSettled&&issue===2026000+target)continue;quality.total++;
   if(rows.bad.has(issue)){quality.conflicts++;continue;}
   const draw=rows.local.get(p.period)||p.result;if(!drawValid(draw)){quality.pending++;continue;}
   const date=normalizedDay(draw.date||draw.d),checked=snapshot(p,slot,date,now,observer);
@@ -86,7 +91,7 @@ function priority(report){
  return fixed.map(id=>report.rules.find(r=>r.id===id)).filter(r=>r?.current?.pool.length>0&&r.current.pool.length<=15).sort((a,b)=>a.current.pool.length-b.current.pool.length||fixed.indexOf(a.id)-fixed.indexOf(b.id)).slice(0,3);
 }
 const cache=new Map(),jobs=new Map();let generation=0;
-function live(){if(typeof CUR_LOT==='undefined'||typeof NEXT==='undefined'||typeof DR==='undefined')return null;const lot=CUR_LOT,target=Number(NEXT),manual=typeof __DR_FULL!=='undefined'&&__DR_FULL?__DR_FULL:DR;let date=null;try{date=normalizedDay(pToDate(target));}catch{}return {lot,target,manual,date,attrs:{tail:n=>n%10,sum:n=>Math.floor(n/10)+n%10,element:typeof gwx==='function'?gwx:undefined,zodiac:typeof gz==='function'?gz:undefined},now:Date.now()};}
+function live(){if(typeof CUR_LOT==='undefined'||typeof NEXT==='undefined'||typeof DR==='undefined')return null;const lot=CUR_LOT,target=Number(NEXT),manual=typeof __DR_FULL!=='undefined'&&__DR_FULL?__DR_FULL:DR;let date=null;try{date=normalizedDay(pToDate(target));}catch{}return {lot,target,manual,date,attrs:{wave:typeof gwv==='function'?gwv:undefined,tail:n=>n%10,sum:n=>Math.floor(n/10)+n%10,element:typeof gwx==='function'?gwx:undefined,zodiac:typeof gz==='function'?gz:undefined},now:Date.now()};}
 function prefs(){const p=typeof UP==='undefined'?{}:UP.attribute138||{};return {source:['A','B'].includes(p.source)?p.source:'A',slot:slots.includes(p.slot)?p.slot:'20:30',key:keys[p.key]?p.key:'tail',span:spans[p.span]?p.span:'head3',mode:modes[p.mode]?p.mode:'numbers'};}
 function identity(c){return c.lot+'|'+c.target+'|'+JSON.stringify(c.manual.map(r=>[r.p,r.d||r.date,r.n,r.t]));}
 function displayAttributes(n,c){let z='?',wx='?';try{z=c.attrs.zodiac?.(n)||'?';wx=c.attrs.element?.(n)||'?';}catch{}return fmt(n)+'（'+esc(z)+'·'+esc(wx)+'·合'+(Math.floor(n/10)+n%10)+'·尾'+n%10+'）';}
@@ -108,11 +113,19 @@ function view(report,c,p){const row=report.rules.find(r=>r.key===p.key&&r.span==
 function select(name,values,chosen){return '<select data-attribute138="'+name+'">'+Object.entries(values).map(([value,label])=>'<option value="'+value+'"'+(chosen===value?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select>';}
 function panel(){
  const p=prefs();if(typeof document!=='undefined')Promise.resolve().then(()=>mount());
- return '<section id="attribute-evidence138" class="card attribute138"><style>.attribute138{background:#fff!important;color:#142d43!important;font-size:14px;line-height:1.7}.attribute138 h3,.attribute138 h4{color:#123c5b}.attribute138 p{margin:7px 0}.attribute138 select,.attribute138 button{font-size:14px;min-height:35px;margin:3px;padding:4px 7px}.attribute138 select{background:#fff;color:#173b58;border:1px solid #71869b}.attribute138-card{border:1px solid #c5d6e4;border-radius:6px;padding:9px;margin:9px 0;background:#fff}.attribute138-pool{font-size:15px;font-weight:600;overflow-wrap:anywhere}.attribute138-note{padding:8px;background:#edf5fc;border-left:4px solid #2a648c}.attribute138-scroll{overflow:auto}.attribute138 table{border-collapse:collapse;min-width:680px;width:100%}.attribute138 th{background:#eaf2f9!important;color:#163e5d!important;font-size:13px!important;padding:7px}.attribute138 td{color:#173249!important;font-size:13px!important;padding:7px;border-bottom:1px solid #d4e0ea}.attribute138 summary{font-size:14px;padding:8px 0;color:#163c5b}</style><h3>尾数／具体合数／五行／生肖 · 属性排除对照</h3><div>'+select('source',{A:'A站',B:'B站'},p.source)+select('slot',Object.fromEntries(slots.map(s=>[s,s+(s>='21:30'?'（仅核对）':'')])),p.slot)+select('key',keys,p.key)+select('span',spans,p.span)+select('mode',modes,p.mode)+' <button type="button" data-attribute138-refresh>读取／刷新两站档案</button></div><div data-attribute138-output>正在读取本彩种独立档案…</div></section>';
+ return '<section id="attribute-evidence138" class="card attribute138"><style>.attribute138{background:#fff!important;color:#142d43!important;font-size:14px;line-height:1.7}.attribute138 h3,.attribute138 h4{color:#123c5b}.attribute138 p{margin:7px 0}.attribute138 select,.attribute138 button{font-size:14px;min-height:35px;margin:3px;padding:4px 7px}.attribute138 select{background:#fff;color:#173b58;border:1px solid #71869b}.attribute138-card{border:1px solid #c5d6e4;border-radius:6px;padding:9px;margin:9px 0;background:#fff}.attribute138-pool{font-size:15px;font-weight:600;overflow-wrap:anywhere}.attribute138-note{padding:8px;background:#edf5fc;border-left:4px solid #2a648c}.attribute138-scroll{overflow:auto}.attribute138 table{border-collapse:collapse;min-width:680px;width:100%}.attribute138 th{background:#eaf2f9!important;color:#163e5d!important;font-size:13px!important;padding:7px}.attribute138 td{color:#173249!important;font-size:13px!important;padding:7px;border-bottom:1px solid #d4e0ea}.attribute138 summary{font-size:14px;padding:8px 0;color:#163c5b}</style><h3>头数／波色／生肖等属性 · 按时点排除对照</h3><div>'+select('source',{A:'A站',B:'B站'},p.source)+select('slot',Object.fromEntries(slots.map(s=>[s,s+(s>='21:30'?'（仅核对）':'')])),p.slot)+select('key',keys,p.key)+select('span',spans,p.span)+select('mode',modes,p.mode)+' <button type="button" data-attribute138-refresh>读取／刷新两站档案</button></div><div data-attribute138-output>正在读取本彩种独立档案…</div></section>';
+}
+function compareClocks(data,c,p){
+ const rule=[p.key,p.span,p.mode].join('|');
+ const rows=slots.map(slot=>{
+  const report=study(data,{...c,...p,slot,rule,includeSettled:true}),r=report.rules[0];
+  return '<tr><th>'+slot+'</th><td>'+r.n+'</td><td>'+rate(r.normalZero,r.n)+'／'+pct(r.baselineZero)+'</td><td>'+rate(r.specialSafe,r.n)+'／'+pct(r.baselineSpecial)+'</td><td>'+esc(r.tests.at(-1)?.period??'—')+'</td></tr>';
+ });
+ return '<details id="attribute-clocks143"><summary>同一属性、同一规则 · '+esc(p.source)+'站各时点对照</summary><p>仅计有合格榜单且已开奖的期数。各时点的有效期可不同，表中每行分别计数。</p><div class="attribute138-scroll"><table><thead><tr><th>时点</th><th>有效期</th><th>正码零误排／随机</th><th>特码避开／随机</th><th>最近核对期</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div></details>';
 }
 function paint(box,c,key){
  if(!box?.isConnected)return;const viewState=typeof PracticalActions!=='undefined'&&PracticalActions.captureView?PracticalActions.captureView(box):null;
- try{const state=cache.get(key),p=prefs(),out=box.querySelector('[data-attribute138-output]');if(!out)return;if(!state){out.innerHTML='<p>尚未取得档案，请点击读取。</p>';return;}const data=state.data[p.source];if(!data){out.innerHTML='<p>'+esc(p.source+'站读取失败；不会借用另一站或旧期代替。请稍后重试。')+'</p>';return;}out.innerHTML=view(study(data,{...c,...p}),c,p);}
+ try{const state=cache.get(key),p=prefs(),out=box.querySelector('[data-attribute138-output]');if(!out)return;if(!state){out.innerHTML='<p>尚未取得档案，请点击读取。</p>';return;}const data=state.data[p.source];if(!data){out.innerHTML='<p>'+esc(p.source+'站读取失败；不会借用另一站或旧期代替。请稍后重试。')+'</p>';return;}out.innerHTML=view(study(data,{...c,...p,includeSettled:true}),c,p)+compareClocks(data,c,p);}
  finally{if(viewState&&typeof PracticalActions!=='undefined'&&PracticalActions.restoreView)PracticalActions.restoreView(viewState);}
 }
 async function mount(force=false){const c=live();if(!c||typeof document==='undefined')return;const box=document.getElementById('attribute-evidence138');if(!box)return;if(!['xa','gc'].includes(c.lot)){box.querySelector('[data-attribute138-output]').textContent='当前仅新澳、港彩有两站数据，不跨彩种套用。';return;}const key=identity(c),old=cache.get(key);if(!force&&old&&Date.now()-old.at<120000){paint(box,c,key);return;}if(jobs.has(key)){await jobs.get(key);const current=live();if(current&&identity(current)===key)paint(document.getElementById('attribute-evidence138'),current,key);return;}if(typeof BettingData71==='undefined'||typeof BettingData71.study125!=='function'){box.querySelector('[data-attribute138-output]').textContent='两站读取组件尚未就绪，请刷新页面。';return;}

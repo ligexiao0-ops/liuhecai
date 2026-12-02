@@ -1,7 +1,10 @@
 (function(root){'use strict';
-const fields=['practice_forecasts','practical_actions'];
+const vault=root.RecordVault||(typeof require==='function'?require('./record-vault'):null);
+const fields=vault.fields;
 function canonical(x){if(Array.isArray(x))return '['+x.map(canonical).join(',')+']';if(x&&typeof x==='object')return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}';return JSON.stringify(x);}
-async function keyFor(field,r){const text=field+':'+(r.recordId||canonical(r)),digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return [...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join('');}
+async function keyFor(field,r){const amended=r.groups?.length||r.slot;
+ const identity=r.recordId?(r.recordId+(amended?':provenance:'+canonical([r.groups||null,r.slot||null,r.sourceId||null]):'')):canonical(r);
+ const text=field+':'+identity,digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return [...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join('');}
 root.PrivateSync={owner:null,canonical,keyFor};if(typeof module!=='undefined')module.exports=root.PrivateSync;if(typeof document==='undefined')return;
 let user=null,busy=false,changing=false,suppress=false,message='未登录云端账号；现有资料仍保存在本机。',timer,authChain=Promise.resolve();
 const signatures=new WeakMap();
@@ -18,18 +21,31 @@ async function sync(mode){if(!user||busy||changing)return;busy=true;paint();cons
  const pr=await sb.from('user_prefs').select('prefs,version,updated_at').eq('user_id',id).eq('lot_type',lot).maybeSingle();if(pr.error)throw pr.error;assertCurrent(id,lot,up);const row=pr.data;
  if(!mode&&!m.initialized)throw Error('首次同步请先选择“采用云端筛选”或“保留本机筛选”。');
  if(!mode&&m.dirty&&row&&row.version!==m.version)throw Error('两端筛选都有修改，已保留本机内容；请选择采用云端或保留本机。');
- const knownKeys=new Set(),data={lot,prefs:row&&row.prefs||{},practice_forecasts:[],practical_actions:[]};
- for(let start=0;;start+=500){const r=await sb.from('user_prediction_records').select('record_key,record').eq('user_id',id).eq('lot_type',lot).order('record_key').range(start,start+499);if(r.error)throw r.error;assertCurrent(id,lot,up);for(const x of r.data||[]){knownKeys.add(x.record_key);if(!fields.includes(x.record&&x.record.field))throw Error('云端历史格式不匹配，未覆盖本机。');data[x.record.field].push(x.record.value);}if((r.data||[]).length<500)break;if(start>=50000)throw Error('云端历史过多，请分批处理。');}
- const hasData=fields.some(f=>data[f].length)||Object.keys(data.prefs).length;const plan=hasData?BackupTransfer.prepare(data,lot):data;
+ const knownKeys=new Set(),data={lot,prefs:row&&row.prefs||{},...Object.fromEntries(fields.map(field=>[field,[]]))};
+ for(let start=0;;start+=500){const r=await sb.from('user_prediction_records').select('record_key,record').eq('user_id',id).eq('lot_type',lot).order('record_key').range(start,start+499);if(r.error)throw r.error;assertCurrent(id,lot,up);for(const x of r.data||[]){knownKeys.add(x.record_key);if(!fields.includes(x.record?.field))continue;data[x.record.field].push(x.record.value);}if((r.data||[]).length<500)break;if(start>=50000)throw Error('云端历史过多，请分批处理。');}
+ const plan=BackupTransfer.prepare(data,lot,{allowEmpty:true,skipInvalidArchives:true});
  assertCurrent(id,lot,up);if((meta(lot).generation||0)!==generation)throw Error('同步期间本机筛选发生变化，已暂停；请重新同步。');
  const local=BackupTransfer.payload(lot,up);const adopts=mode==='pull'||(!mode&&!m.dirty);let prefs=adopts&&row?plan.prefs:local.prefs;
- const validated=BackupTransfer.prepare({...local,prefs},lot);const writes=[];for(const f of fields){for(const r of validated[f]){const recordKey=await keyFor(f,r);if(knownKeys.has(recordKey))continue;const record={field:f,value:r};if(new TextEncoder().encode(JSON.stringify(record)).length>15000)throw Error('单条历史超过同步大小限制，请先导出备份。');writes.push({user_id:id,lot_type:lot,record_key:recordKey,record});}}
+ const validated=BackupTransfer.prepare({...local,prefs},lot,{allowEmpty:true,skipInvalidArchives:true});
+ let skippedArchives=plan.skippedArchives+validated.skippedArchives;
+ const writes=[];
+ for(const field of fields){for(const value of validated[field]){
+  const recordKey=await keyFor(field,value);
+  if(knownKeys.has(recordKey))continue;
+  const record={field,value};
+  if(new TextEncoder().encode(JSON.stringify(record)).length>15000){
+   if(!vault.archiveFields.includes(field))throw Error('单条历史超过同步大小限制，请先导出备份。');
+   skippedArchives++;
+   continue;
+  }
+  writes.push({user_id:id,lot_type:lot,record_key:recordKey,record});
+ }}
  for(let i=0;i<writes.length;i+=100){assertCurrent(id,lot,up);const r=await sb.from('user_prediction_records').upsert(writes.slice(i,i+100),{onConflict:'user_id,lot_type,record_key',ignoreDuplicates:true});if(r.error)throw r.error;}
  let version=row?row.version:0;const changed=!row||canonical(prefs)!==canonical(row.prefs);
  if(changed){assertCurrent(id,lot,up);if((meta(lot).generation||0)!==generation)throw Error('本机刚有修改，已保留，稍后重试。');const value={user_id:id,lot_type:lot,prefs,version:version+1,updated_at:new Date().toISOString()};const r=row?await sb.from('user_prefs').update(value).eq('user_id',id).eq('lot_type',lot).eq('version',version).select('version'):await sb.from('user_prefs').insert(value).select('version');if(r.error)throw r.error;if(!r.data||r.data.length!==1)throw Error('另一设备刚更新了筛选，请重新选择采用哪端。');version++;}
- assertCurrent(id,lot,up);if((meta(lot).generation||0)!==generation)throw Error('同步期间发生新修改，本机已保留，稍后重试。');for(const f of fields)up[f]=RecordVault.merge(up[f],plan[f]);if(adopts&&row){for(const k of Object.keys(local.prefs))delete up[k];Object.assign(up,prefs);}await RecordVault.persist(lot,up);assertCurrent(id,lot,up);putMeta(lot,{...meta(lot),initialized:true,version,dirty:false,lastSuccess:new Date().toISOString()});signatures.set(up,canonical(BackupTransfer.payload(lot,up).prefs));suppress=true;try{saveData();}finally{suppress=false;}const y=scrollY;render();requestAnimationFrame(()=>scrollTo(0,y));say('本彩筛选和历史已同步 · '+new Date().toLocaleTimeString()+'。原推荐期号、版本与保存时间保留。');
+ assertCurrent(id,lot,up);if((meta(lot).generation||0)!==generation)throw Error('同步期间发生新修改，本机已保留，稍后重试。');RecordVault.mergeHistory(up,plan);if(adopts&&row){for(const k of Object.keys(local.prefs))delete up[k];Object.assign(up,prefs);}await RecordVault.persist(lot,up);assertCurrent(id,lot,up);putMeta(lot,{...meta(lot),initialized:true,version,dirty:false,lastSuccess:new Date().toISOString()});signatures.set(up,canonical(BackupTransfer.payload(lot,up).prefs));suppress=true;try{saveData();}finally{suppress=false;}const y=scrollY;render();requestAnimationFrame(()=>scrollTo(0,y));say('本彩筛选和历史已同步 · '+new Date().toLocaleTimeString()+'。原推荐期号、版本与保存时间保留。'+(skippedArchives?' '+skippedArchives+' 条旧资料因格式或大小未同步，原件可从已有设备导出。':''));
  }catch(e){say('同步未完成：'+(e.message||'网络错误')+'。本机记录保留；可重试或导出备份。');}finally{busy=false;paint();}}
-async function legacy(){if(!user)return;if(!confirm('将登录前本机的本彩筛选和历史合并到当前账号？当前账号筛选将采用旧筛选；可先导出备份。'))return;const id=user.id,lot=CUR_LOT,up=UP,old=JSON.parse(localStorage.getItem(originals[lot])||'{}'),history=await RecordVault.read(lot);assertCurrent(id,lot,up);for(const f of fields)old[f]=RecordVault.merge(old[f],history&&history[f]);const plan=BackupTransfer.prepare(BackupTransfer.payload(lot,old),lot);for(const f of fields)up[f]=RecordVault.merge(up[f],plan[f]);Object.assign(up,plan.prefs);saveData();render();say('已合并登录前资料到当前账号本机空间，请点击同步。');}
+async function legacy(){if(!user)return;if(!confirm('将登录前本机的本彩筛选和历史合并到当前账号？当前账号筛选将采用旧筛选；可先导出备份。'))return;const id=user.id,lot=CUR_LOT,up=UP,old=JSON.parse(localStorage.getItem(originals[lot])||'{}'),history=await RecordVault.read(lot);assertCurrent(id,lot,up);RecordVault.mergeHistory(old,history);RecordVault.recoverDrafts(lot,old,true);const plan=BackupTransfer.prepare(BackupTransfer.payload(lot,old),lot);RecordVault.mergeHistory(up,plan);Object.assign(up,plan.prefs);saveData();render();say('已合并登录前资料到当前账号本机空间，请点击同步。');}
 const save=window.saveData;window.saveData=function(){const sig=canonical(BackupTransfer.payload(CUR_LOT,UP).prefs),changed=signatures.has(UP)&&signatures.get(UP)!==sig;signatures.set(UP,sig);const r=save.apply(this,arguments);if(user&&!suppress&&!changing){const lot=CUR_LOT,m=meta(lot);if(changed)putMeta(lot,{...m,dirty:true,generation:(m.generation||0)+1});clearTimeout(timer);if(m.auto)timer=setTimeout(()=>sync(),1500);}return r;};
 const renderBase=window.render;window.render=function(){const r=renderBase.apply(this,arguments);show();return r;};
 document.addEventListener('change',e=>{if(!e.target.matches('[data-sync-auto]')||!user)return;const m=meta(CUR_LOT);putMeta(CUR_LOT,{...m,auto:e.target.checked});say(e.target.checked?'本彩自动同步已开启；首次仍须选择采用哪端筛选。':'本彩自动同步已关闭。');});

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.42">
+<meta name="app-version" content="10.1011.43">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -303,7 +303,7 @@ textarea{border:1px solid #ddd;border-radius:5px;padding:6px;font-size:11px;widt
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="new-hk-data.js?v=10101120"></script>
 <script src="xa-corrections63.js?v=10101120"></script>
-<script src="record-vault.js?v=10101120"></script>
+<script src="record-vault.js?v=10101143"></script>
 <script src="exclusion-study.js?v=10101120"></script>
 <script src="combo-limits.js?v=10101120"></script><script src="score-projects.js?v=10101120"></script>
 <script>
@@ -1410,15 +1410,15 @@ function trackCopy(type,txt,cat){
   saveCopyHistToLocal();
 }
 // 统一保存复制记录到localStorage（含自动备份，管理员共享，用户私有）
-function saveCopyHistToLocal(){
-  var key=getUserCopyKey();
-  try{localStorage.setItem(key,JSON.stringify(COPY_HISTORY.slice(-200)));}catch(e){}
-  try{localStorage.setItem(key+'_backup_auto',JSON.stringify(COPY_HISTORY.slice(-200)));}catch(e){}
+function saveCopyHistToLocal(syncCloud){
+  var key=getUserCopyKey(),full=JSON.stringify(COPY_HISTORY);
+  try{localStorage.setItem(key,full);}catch(e){}
+  try{localStorage.setItem(key+'_backup_auto',full);}catch(e){}
   // 额外保存到 "copy_history_anon"（匿名/通用 key），防止用户清登录态后数据丢失
   try{localStorage.setItem('copy_history_anon',JSON.stringify(COPY_HISTORY.slice(-200)));}catch(e){}
   try{localStorage.setItem('copy_history_anon_backup',JSON.stringify(COPY_HISTORY.slice(-200)));}catch(e){}
   // 异步同步到云端（防换域名/浏览器丢失）
-  saveCopyToCloud();
+  if(syncCloud!==false)saveCopyToCloud();
 }
 // 导出复制记录为JSON文件
 function exportCopyHistory(){
@@ -1439,86 +1439,63 @@ function importCopyHistory(){
         var d=JSON.parse(fr.result);
         var arr=d.records||d;
         if(!Array.isArray(arr)){alert('文件格式不正确，需要包含records数组');return;}
-        var merged=0;
-        arr.forEach(function(r){
-          if(!r.lot||!r.content)return;
-          var dup=COPY_HISTORY.some(function(x){return x.lot===r.lot&&x.cat===r.cat&&x.content===r.content;});
-          if(!dup){COPY_HISTORY.push(r);merged++;}
-        });
+        var merged=mergeCopyHistory(arr);
         saveCopyHistToLocal();
         render();
         showCopyFeedback('已导入 '+merged+' 条新记录，合并后共 '+COPY_HISTORY.length+' 条');
       }catch(e){alert('导入失败：'+e.message);}
     };
-    fr.readAsArrayBuffer(inp.files[0]);
+    if(inp.files[0])fr.readAsText(inp.files[0],'utf-8');
   };
   inp.click();
 }
+function copyRecordKey(record){
+  return JSON.stringify([record.lot,record.cat||'',record.targetPeriod||0,record.content]);
+}
+function mergeCopyHistory(records){
+  if(!Array.isArray(records))return 0;
+  const known=new Set(COPY_HISTORY.map(copyRecordKey));
+  let added=0;
+  for(const record of records){
+    if(!record||!Object.hasOwn(LOTTERIES,record.lot)||typeof record.content!=='string'||!record.content)continue;
+    const period=Number(record.period),target=Number(record.targetPeriod);
+    const next={...record,targetPeriod:target>0?target:period>0?period+1:0};
+    const key=copyRecordKey(next);
+    if(known.has(key))continue;
+    known.add(key);
+    COPY_HISTORY.push(next);
+    added++;
+  }
+  return added;
+}
 function loadCopyHistory(){
-  COPY_HISTORY.length=0; // 清空，按当前用户重新加载
-  var key=getUserCopyKey();
-  // 优先从Supabase云端拉取（不受域名变更影响）
+  COPY_HISTORY.length=0;
+  const key=getUserCopyKey();
+  const load=name=>{
+    try{mergeCopyHistory(JSON.parse(localStorage.getItem(name)||'[]'));}catch{}
+  };
+  [key,key+'_backup_auto',key+'_safe'].forEach(load);
+  if(!COPY_HISTORY.length&&key==='copy_history'){
+    ['copy_history_anon','copy_history_anon_backup','copy_history_anon_safe',
+      'copy_history_backup_all','copy_history_backup_all_safe'].forEach(load);
+  }
   loadCopyFromCloud();
-  // 多重回退机制：主key → 主key自动备份 → _safe备份 → 匿名key → 匿名key备份 → copy_history_backup_all → _safe全局备份
-  var sources=[key,key+'_backup_auto',key+'_safe','copy_history_anon','copy_history_anon_backup','copy_history_anon_safe','copy_history_backup_all','copy_history_backup_all_safe'];
-  var loaded=false;
-  for(var si=0;si<sources.length&&!loaded;si++){
-    try{
-      var s=localStorage.getItem(sources[si]);
-      if(s){
-        var arr=JSON.parse(s);
-        if(Array.isArray(arr)&&arr.length>0){
-          var fixed=0;
-          for(var i=0;i<arr.length;i++){
-            if(!arr[i].targetPeriod&&arr[i].period){
-              arr[i].targetPeriod=arr[i].period+1;fixed++;
-            }
-          }
-          if(fixed>0){COPY_HISTORY.push.apply(COPY_HISTORY,arr);saveCopyHistToLocal();}
-          else{COPY_HISTORY.push.apply(COPY_HISTORY,arr);}
-          loaded=true;
-        }
-      }
-    }catch(e){}
-  }
-  if(!loaded){
-    // 兼容旧版：从 copy_history 兜底
-    try{
-      var s=localStorage.getItem('copy_history');
-      if(s){var arr=JSON.parse(s);if(Array.isArray(arr)&&arr.length>0)COPY_HISTORY.push.apply(COPY_HISTORY,arr);}
-    }catch(e){}
-  }
-  try{var raw=JSON.stringify(COPY_HISTORY);if(raw.length>5000)console.warn('Copy history接近存储上限('+raw.length+'字节)');}catch(e){}
-  if(COPY_HISTORY.length>500){
-    COPY_HISTORY.sort(function(a,b){return new Date(a.ts)-new Date(b.ts);});
-    COPY_HISTORY.splice(0,COPY_HISTORY.length-300);
-    saveCopyHistToLocal();
-  }
 }
 
-// 复制记录云端同步（Supabase）：解决换域名/浏览器后记录丢失
 function loadCopyFromCloud(){
   if(!sb)return;
   var key=getUserCopyKey();
   // 生成cloud key
   var cloudKey=key.replace(/[^a-zA-Z0-9_]/g,'_');
   sb.from('copy_history_cloud').select('records').eq('user_key',cloudKey).then(function(res){
-    if(res.error||!res.data||res.data.length===0)return;
+    if(key!==getUserCopyKey()||res.error||!res.data?.length)return;
     try{
-      var cloudArr=res.data[0].records;
-      if(Array.isArray(cloudArr)&&cloudArr.length>0){
-        // 合并到本地（按 ts+content 去重）
-        var existingKeys={};
-        COPY_HISTORY.forEach(function(r){existingKeys[r.ts+'|'+r.content]=true;});
-        var merged=0;
-        cloudArr.forEach(function(r){
-          if(r&&r.ts&&r.content&&!existingKeys[r.ts+'|'+r.content]){
-            COPY_HISTORY.push(r);merged++;
-          }
-        });
+      const cloudArr=res.data[0].records;
+      if(Array.isArray(cloudArr)&&cloudArr.length){
+        const merged=mergeCopyHistory(cloudArr);
         if(merged>0){
           COPY_HISTORY.sort(function(a,b){return new Date(b.ts)-new Date(a.ts);});
-          saveCopyHistToLocal(); // 云端恢复后也保存到本地，防止下次再丢
+          saveCopyHistToLocal(false); // 云端恢复后也保存到本地，防止下次再丢
           if(window.SYNC_STATUS!==undefined){
             showCopyFeedback('已从云端恢复 '+merged+' 条历史记录');
           }
@@ -6547,7 +6524,7 @@ function recordLx9SeqHistory(period,date,isConfirm,opts){
     var idx=-1;
     for(var h=0;h<hist.length;h++){if(hist[h].p===period){idx=h;break;}}
     if(idx>=0){hist[idx]=rec;}else{hist.push(rec);}
-    UP.lx9_history=hist.slice(-80);
+    UP.lx9_history=hist;
   }catch(e){console.warn('lx9_history record fail',e);}
 }
 // 【v10.0906.01】三中三/五连肖 推荐复盘 helper
@@ -6579,7 +6556,7 @@ function recordZ3lHistory(period,date,drawN,drawT){
     var hist=(UP.z3l_history||[]).slice();
     var idx=-1;for(var i=0;i<hist.length;i++){if(hist[i].p===period){idx=i;break;}}
     if(idx>=0)hist[idx]=rec;else hist.push(rec);
-    UP.z3l_history=hist.slice(-200); // 保留最近200期（约一年）
+    UP.z3l_history=hist;
     return rec;
   }catch(e){console.warn('recordZ3lHistory fail',e);return null;}
 }
@@ -6607,7 +6584,7 @@ function recordLx5History(period,date,drawN,drawT){
     var hist=(UP.lx5_history||[]).slice();
     var idx=-1;for(var i=0;i<hist.length;i++){if(hist[i].p===period){idx=i;break;}}
     if(idx>=0)hist[idx]=rec;else hist.push(rec);
-    UP.lx5_history=hist.slice(-200);
+    UP.lx5_history=hist;
     return rec;
   }catch(e){console.warn('recordLx5History fail',e);return null;}
 }
@@ -19591,7 +19568,7 @@ if(_authed){
   calcDerived();
 }
 </script>
-<script src="analytics-v1008-01.js?v=10101140"></script>
+<script src="analytics-v1008-01.js?v=10101143"></script>
 <script src="discovery-ui.js?v=10101120"></script>
 <script src="reference-rules.js?v=10101120"></script>
 <script src="reference-system.js?v=10101120"></script>
@@ -19621,7 +19598,7 @@ if(_authed){
 <script src="traditional-audit-ui.js?v=10101120"></script>
 <script src="heat-practice.js?v=10101120"></script>
 <script src="heat-practice-ui.js?v=10101120"></script>
-<script src="prediction-review-ui.js?v=10101140"></script>
+<script src="prediction-review-ui.js?v=10101143"></script>
 <script src="image-batch.js?v=10101120"></script>
 <script src="source-intersection.js?v=10101120"></script>
 <script src="source-slots.js?v=10101120"></script>
@@ -19639,17 +19616,17 @@ if(_authed){
 <script src="random-control.js?v=10101120"></script>
 <script src="external-material-ui.js?v=10101120"></script>
 <script src="actual-random-ui.js?v=10101140"></script>
-<script src="frequent-combos.js?v=10101120"></script><script src="frequent-combos-ui.js?v=10101120"></script><script src="simulation-draw-actions.js?v=10101120"></script><script src="random-journal-ui.js?v=10101120"></script><script src="source-groups.js?v=10101120"></script><script src="source-journal.js?v=10101120"></script><script src="prediction-sources-ui.js?v=10101142"></script><script src="manual-intersection-ui.js?v=10101120"></script><script src="evidence-overview.js?v=10101120"></script>
+<script src="frequent-combos.js?v=10101120"></script><script src="frequent-combos-ui.js?v=10101120"></script><script src="simulation-draw-actions.js?v=10101120"></script><script src="random-journal-ui.js?v=10101120"></script><script src="source-groups.js?v=10101120"></script><script src="source-journal.js?v=10101120"></script><script src="prediction-sources-ui.js?v=10101142"></script><script src="manual-intersection-ui.js?v=10101143"></script><script src="evidence-overview.js?v=10101120"></script>
 <script src="nine-source-ui.js?v=10101120"></script>
 <script src="candidate-materials-ui.js?v=10101120"></script><script src="image-entry-ui.js?v=10101120"></script>
 <script src="practice-evidence-ui.js?v=10101120"></script>
 <script src="tail-practice-study.js?v=10101120"></script>
 <script src="exclusion-study-ui.js?v=10101120"></script>
 <script src="new-hk-ui.js?v=10101120"></script>
-<script src="record-vault-ui.js?v=10101120"></script>
-<script src="backup-transfer.js?v=10101120"></script>
+<script src="record-vault-ui.js?v=10101143"></script>
+<script src="backup-transfer.js?v=10101143"></script>
 <script src="data-quality-ui.js?v=10101120"></script>
-<script src="private-sync.js?v=10101120"></script>
+<script src="private-sync.js?v=10101143"></script>
 <script src="constraint-tracker.js?v=10101120"></script>
 <script src="exact-combos-ui.js?v=10101137"></script>
 <script src="random-triples69.js?v=10101120"></script>
@@ -19666,10 +19643,10 @@ if(_authed){
 <script src="betting-period94.js?v=10101120"></script>
 <script src="betting-match117.js?v=10101120"></script>
 <script src="betting-review123.js?v=10101139"></script>
-<script src="betting-timeline134.js?v=10101142"></script>
+<script src="betting-timeline134.js?v=10101143"></script>
 <script src="betting-ui71.js?v=10101141"></script>
 <script src="betting-lab133.js?v=10101139"></script>
-<script src="betting-paired141.js?v=10101141"></script>
+<script src="betting-paired141.js?v=10101143"></script>
 <script src="rank-study125.js?v=10101140"></script>
 <script src="betting-guide135.js?v=10101139"></script>
 <script src="normal-evidence121.js?v=10101135"></script>
@@ -19685,7 +19662,7 @@ document.addEventListener('DOMContentLoaded',()=>{const base=window.render;windo
 <script src="applied-model137.js?v=10101139"></script>
 <script src="applied-research137.js?v=10101139"></script>
 <script src="history-mapping138.js?v=10101139"></script>
-<script src="attribute-evidence138.js?v=10101139"></script>
+<script src="attribute-evidence138.js?v=10101143"></script>
 <script src="research-tools138.js?v=10101139"></script>
 </body>
 </html>

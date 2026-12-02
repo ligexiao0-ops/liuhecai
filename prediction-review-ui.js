@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-let page=0,target='',gameFilter='all',originFilter='all';
+let page=0,target='all',gameFilter='all',originFilter='all';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>typeof n==='number'?String(n).padStart(2,'0'):n;
 const games={te:'特码',z3:'三中三',z3in2:'三中二',normal:'正码范围',z2:'二中二',tc:'特串',lx:'连肖',pt:'平特肖'};
@@ -9,7 +9,26 @@ function friendly(s){const names={te:'特码',z3:'三中三',z3in2:'三中二',n
 function origin(row){
  if(row.retrospective)return 'retrospective';
  if(['random-batch','simulation'].includes(row.arm)||/随机/.test(row.label||''))return 'random';
- return row.recordId&&row.modelVersion&&row.arm!=='manual'?'system':'manual';
+ return ['fixed','filtered'].includes(row.arm)||row.recordId&&row.modelVersion&&row.arm!=='manual'?'system':'manual';
+}
+function archivedRecommendations(){
+ const numberPool=p=>Array.isArray(p)&&p.length>0&&p.every(n=>Number.isInteger(n)&&n>=1&&n<=49);
+ const zodiacPool=p=>Array.isArray(p)&&p.length>0&&p.every(z=>typeof z==='string'&&/^[鼠牛虎兔龙蛇马羊猴鸡狗猪]$/.test(z));
+ const from=(r,game,pool,label,version,savedAt)=>({lot:CUR_LOT,targetPeriod:RecordVault.archivePeriod(r),
+  arm:'fixed',game,pool,label,strategy:label,modelVersion:version,savedAt,retrospective:r.backfill===true});
+ const oldModel=(UP.v1008_forecasts||[]).filter(r=>r.lot===CUR_LOT).flatMap(r=>[
+  numberPool(r.z3_8)&&from(r,'z3',r.z3_8,'旧版原存8码',r.algorithmVersion,r.generatedAt),
+  numberPool(r.z3_13)&&from(r,'z3',r.z3_13,'旧版原存13码',r.algorithmVersion,r.generatedAt),
+  zodiacPool(r.lx6)&&from(r,'lx',r.lx6,'旧版原存六肖范围（至少5肖）',r.algorithmVersion,r.generatedAt)
+ ].filter(Boolean));
+ const oldTriples=(UP.z3l_history||[]).flatMap(r=>[
+  numberPool(r.top3)&&from(r,'z3',r.top3,'旧版主推三码'),
+  numberPool(r.top6)&&from(r,'z3',r.top6,'旧版复式6码')
+ ].filter(Boolean));
+ const oldLinked=(UP.lx5_history||[]).flatMap(r=>[
+  ['主推',r.main],['备选1',r.alt1],['备选2',r.alt2]
+ ].filter(([,pool])=>zodiacPool(pool)).map(([label,pool])=>from(r,'lx',pool,'旧版五连肖 · '+label)));
+ return oldModel.concat(oldTriples,oldLinked);
 }
 function option(value,name,selected){
  return '<option value="'+esc(value)+'"'+(String(value)===selected?' selected':'')+'>'+esc(name)+'</option>';
@@ -27,7 +46,7 @@ function rowHtml(r,g){
 function show(){
  if(activeTab!=='rev')return;
  const manual=typeof CopyAudit!=='undefined'&&typeof COPY_HISTORY!=='undefined'?COPY_HISTORY.filter(r=>r.lot===CUR_LOT).map(r=>CopyAudit.parse(r,gz)).filter(Boolean):[];
- const saved=[...(UP.practice_forecasts||[]),...(UP.practical_actions||[]),...manual.filter(r=>!/网址|来源[ABCD]|交集/.test(r.label||''))];
+ const saved=[...(UP.practice_forecasts||[]),...(UP.practical_actions||[]),...manual,...archivedRecommendations()];
  const eligible=saved.filter(r=>r.lot===CUR_LOT&&!r.invalidSource&&r.pool?.length&&Object.hasOwn(games,r.game));
  const full=typeof __DR_FULL!=='undefined'&&__DR_FULL?__DR_FULL:DR;
  const draws=typeof AppliedResearch137!=='undefined'?AppliedResearch137.drawMap(full):{map:new Map(full.map(r=>[Number(r.p),r])),conflicts:new Set()};

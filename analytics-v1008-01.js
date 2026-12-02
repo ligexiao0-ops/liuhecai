@@ -103,7 +103,7 @@
   }
   function saveForecast(x) {
     var arr=UP.v1008_forecasts||[], old=arr.find(function(r){return r&&r.lot===CUR_LOT&&r.targetPeriod===x.meta.targetPeriod&&!r.evidence;});
-    if(!old){old={lot:CUR_LOT,sourcePeriod:x.meta.sourcePeriod,targetPeriod:x.meta.targetPeriod,targetDate:x.meta.estimatedDate,generatedAt:new Date().toISOString(),algorithmVersion:VERSION,z3_8:x.p8.slice(),z3_13:x.p13.slice(),lx6:x.lx.slice()};arr.push(old);UP.v1008_forecasts=arr.slice(-300);try{saveData();}catch(e){}}
+    if(!old){old={lot:CUR_LOT,sourcePeriod:x.meta.sourcePeriod,targetPeriod:x.meta.targetPeriod,targetDate:x.meta.estimatedDate,generatedAt:new Date().toISOString(),algorithmVersion:VERSION,z3_8:x.p8.slice(),z3_13:x.p13.slice(),lx6:x.lx.slice()};arr.push(old);UP.v1008_forecasts=arr;try{saveData();}catch(e){}}
     return old;
   }
   function analyze(rows) {if(Object.keys(CACHE).length>24)CACHE={}; var z=bestZ3(rows), l=bestLX(rows), x={meta:targetMeta(rows),z:z,l:l,p8:balancedPool(rows,z.model,8,true),p13:balancedPool(rows,z.model,13,true),lx:lxPool(rows,l.model,true)};x.saved=saveForecast(x);CURRENT[CUR_LOT]=x;return x; }
