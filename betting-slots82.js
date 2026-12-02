@@ -47,5 +47,11 @@ function reports(periods,manual,zod,B,{target,targetDay}={}){return analysisSlot
  });}
 
 
-root.BettingSlots82={slots,analysisSlots,extract,reports,day,chinaDay,expectedDay,confirmedHongKongDay,confirmedHongKongPeriod,setHongKongDates,observedOn};if(typeof module!=='undefined')module.exports=root.BettingSlots82;
+function commonIssues(series,key=row=>Number(row.issue)){
+ if(!series.length)return new Set();
+ const [first,...rest]=series.map(rows=>new Set(rows.map(key)));
+ return new Set([...first].filter(issue=>rest.every(issues=>issues.has(issue))));
+}
+
+root.BettingSlots82={slots,analysisSlots,commonIssues,extract,reports,day,chinaDay,expectedDay,confirmedHongKongDay,confirmedHongKongPeriod,setHongKongDates,observedOn};if(typeof module!=='undefined')module.exports=root.BettingSlots82;
 })(typeof window==='undefined'?globalThis:window);

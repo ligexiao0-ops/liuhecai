@@ -96,7 +96,7 @@ function movements(before,after,kind){
  };
 }
 
-function build(sources,{lot,period,expectedDay,draws=[],zod,slot=finalSlot}){
+function build(sources,{lot,period,expectedDay,draws=[],zod,slot=finalSlot,histories=root.BettingSlots82.analysisSlots.map(time=>normalHistory(sources,2026000+period,time))}){
  if(!root.BettingSlots82.analysisSlots.includes(slot))slot=finalSlot;
  const context=p=>{
   const records=sources.map(source=>source.periods.find(row=>Number(row.period)===p&&Number(row.issue)===2026000+p));
@@ -122,7 +122,23 @@ function build(sources,{lot,period,expectedDay,draws=[],zod,slot=finalSlot}){
   const changes=anchors.map(time=>({time,comparison:movements(stations.map((_,i)=>current.snapshot(i,time,kind)),terminal,kind)}));
   return {kind,final,pools,changes};
  });
- return {lot,period,slot,current,previous,kinds,history:normalHistory(sources,2026000+period,slot)};
+ return {lot,period,slot,current,previous,kinds,history:histories[root.BettingSlots82.analysisSlots.indexOf(slot)],timing:clockCoverage(histories)};
+}
+
+function clockCoverage(histories){
+ const slots=root.BettingSlots82.analysisSlots;
+ return poolNames.map((name,index)=>{
+  const available=histories.map(history=>history.detailsEntries.filter(row=>row.results[index]));
+  const issues=root.BettingSlots82.commonIssues(available);
+  const clocks=available.map((rows,i)=>{
+   const paired=rows.filter(row=>issues.has(row.issue));
+   const result=paired.map(row=>row.results[index]);
+   return {slot:slots[i],available:rows.length,...summarizeCoverage(name,result),
+    successes:paired.filter(row=>row.results[index].hits.length>=3).map(row=>row.issue),
+    meanHits:result.length?result.reduce((sum,row)=>sum+row.hits.length,0)/result.length:null};
+  });
+  return {name,issues,clocks};
+ });
 }
 
 const list=values=>values===null?'待同刻榜单':values.length?values.map(fmt).join('、'):'空集';
@@ -134,16 +150,34 @@ function table(headers,rows){
   headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+
   row.map(value=>'<td>'+esc(value)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
+function timingView(timing){
+ const rate=row=>row.n?row.h+'/'+row.n+'（'+(100*row.h/row.n).toFixed(1)+'%）':'—';
+ const comparisons=timing.map(({name,issues,clocks})=>{
+  const n=issues.size,best=Math.max(...clocks.map(row=>row.h));
+  const leads=clocks.filter(row=>row.h===best).map(row=>row.slot);
+  const note=!n?'缺少五个时点都可配对的期数。':!best?'共同样本里各时点均未覆盖3个正码。':
+   leads.length===clocks.length?'五个时点各 '+best+'/'+n+'，持平。':
+   leads.join('、')+'的历史覆盖次数最高，为 '+best+'/'+n+'。';
+  return '<details'+(name===poolNames[0]?' open':'')+' id="paired-clock144-'+poolNames.indexOf(name)+'"><summary>'+esc(name)+' · '+n+'个共同核对期</summary>'+
+   '<p>'+esc(note)+'</p>'+table(['时点','覆盖≥3正码','平均中正码','同宽随机','可配对期／超出共同样本','覆盖期号'],clocks.map(row=>[
+     row.slot,rate(row),row.n?row.meanHits.toFixed(2):'—',row.n?(row.baseline/row.n*100).toFixed(1)+'%':'—',
+     row.available+'／'+(row.available-row.n),row.successes.map(issue=>issue%1000).join('、')||'—'
+   ]))+
+   (n?'<p>共同期号 '+esc([...issues].map(issue=>issue%1000).join('、'))+'</p>':'')+'</details>';
+ });
+ return '<h4 id="paired-timing144">哪个时点更有参考 · 同一批期数</h4><p>每个范围内，五个时点用完全相同的开奖期。单站需要上期和本期同刻榜单。交集、并集需要两站都齐。覆盖数只看6个正码，映射的号码池最多7码。超过共同样本的记录仍在下方逐期明细里。</p>'+
+   comparisons.join('')+'<p>覆盖次数相同可先看更早的时点。历史覆盖和同宽随机用于衡量这批资料的参考价值。</p>';
+}
 function observed(pool,draw,kind,zod,date){
  if(!pool||!draw||(kind==='zodiac'&&!inZodiacYear(date)))return '—';
  const hit=kind==='number'?draw.n.filter(n=>pool.includes(n)):[...new Set(draw.n.map(zod))].filter(z=>pool.includes(z));
  const special=kind==='number'?draw.t:zod(draw.t);
  return (kind==='number'?'正码 ':'平肖 ')+hit.length+' 个'+(hit.length?'【'+list(hit)+'】':'')+' · '+(kind==='number'?'特码':'特肖')+(pool.includes(special)?'中 '+fmt(special):'未中');
 }
-function poolControls(pool,label,model,apply){
+function poolControls(pool,label,model,apply,sourceId){
  const copy='<button type="button" data-bet-copy="'+pool.join(',')+'">复制号码</button>';
  if(!apply||!root.PracticalActions)return copy;
- const context={lot:model.lot,targetPeriod:model.period,sourcePeriod:model.period,sourceId:'A∩B／A∪B',
+ const context={lot:model.lot,targetPeriod:model.period,sourcePeriod:model.period,sourceId,
   slot:model.slot,kind:'number',sourceMode:'seven',originDrawPeriod:model.period-1,referenceMode:'current',
   validUntil:Date.parse(model.current.date+'T21:30:00+08:00')};
  return copy+root.PracticalActions.excludeButtons(pool,label,context,{allowNormalPool:true});
@@ -163,11 +197,12 @@ function changeView(kind,lot,period){
  }).join('');
 }
 function view(model,{zod,apply}){
- const {period,slot,current,previous,kinds,history}=model;
+ const {period,slot,current,previous,kinds,history,timing}=model;
  const out=['<p>第'+period+'期'+(current.date?' · '+esc(current.date):'')+'。两站各用上期七码在本站 '+slot+' 的排名，映射到本期本站同刻的相同名次。</p>'];
  if(current.conflict||previous.conflict)out.push('<p role="alert">本期或上期开奖记录冲突，相关映射暂停核对。</p>');
  else if(!previous.draw||!previous.date)out.push('<p>缺上期开奖或开奖日期。仍可查看本期同日升降。</p>');
  else if(!current.draw)out.push('<p>本期正码与平肖待开奖核对。</p>');
+ out.push(timingView(timing));
  for(const kind of kinds){
   const label=kind.kind==='number'?'号码':'生肖';
   out.push('<h4>'+slot+' · '+label+'映射与两站交集</h4>');
@@ -175,8 +210,8 @@ function view(model,{zod,apply}){
    out.push('<div style="margin:6px 0;padding:6px 9px;border-left:3px solid '+(i>=2?'#44738b':'#d5e0ea')+'"><b>'+poolNames[i]+
     '</b> '+esc(list(pool))+(pool?'（'+pool.length+(kind.kind==='number'?'码':'肖')+'）':'')+
     (current.draw&&pool?'<br><small>'+esc(observed(pool,current.draw,kind.kind,zod,current.date))+'</small>':''));
-   if(pool?.length&&i>=2){
-    if(kind.kind==='number')out.push('<div>'+poolControls(pool,slot+' '+poolNames[i]+' · 七球号码映射',model,apply)+'</div>');
+   if(pool?.length){
+    if(kind.kind==='number')out.push('<div>'+poolControls(pool,slot+' '+poolNames[i]+' · 七球号码映射',model,apply,stations[i]||poolNames[i])+'</div>');
     else out.push(' <button type="button" data-bet-copy-z="'+pool.join(',')+'">复制生肖</button>');
    }
    out.push('</div>');
@@ -242,7 +277,8 @@ async function refresh(panel,{force=false}={}){
   notice.textContent=missing.length?'本次'+missing.join('、')+'读取失败。':'';
   notice.hidden=!notice.textContent;
   const sources=reads.map(result=>result.status==='fulfilled'?result.value:{periods:[],reports:[]});
-  const context={sources,lot,period,expectedDay:root.BettingSlots82.expectedDay(lot,period,period===target?pToDate(period):null),draws};
+  const histories=root.BettingSlots82.analysisSlots.map(slot=>normalHistory(sources,2026000+period,slot));
+  const context={sources,lot,period,histories,expectedDay:root.BettingSlots82.expectedDay(lot,period,period===target?pToDate(period):null),draws};
   retained.set(panel,context);
   paint(panel,out,context);
  }catch{
@@ -268,6 +304,6 @@ if(typeof document!=='undefined'){
   if(button)refresh(button.closest('#bet-paired141'),{force:true});
  });
 }
-root.BettingPaired141={build,view,panel,refresh};
+root.BettingPaired141={build,clockCoverage,view,panel,refresh};
 if(typeof module!=='undefined')module.exports=root.BettingPaired141;
 })(typeof window==='undefined'?globalThis:window);
