@@ -11,6 +11,43 @@ const stamp=value=>{
 const list=items=>items.map(n=>typeof n==='number'?String(n).padStart(2,'0'):esc(n)).join('、');
 const chosen=new Map();
 const key=v=>v.trigger+'|'+v.stamp;
+const checkKey=c=>'check|'+c.source+'|'+c.stamp;
+function timeline(data){
+ return data.versions.map(v=>({id:key(v),stamp:v.stamp,source:v.trigger,version:v})).concat(
+  (data.checks||[]).map(c=>({
+   id:checkKey(c),stamp:c.stamp,source:c.source,check:c,
+   version:data.versions.find(v=>v.stamp===c.versionStamp&&v.trigger===c.versionSource)
+  })).filter(x=>x.version)
+ ).sort((a,b)=>b.stamp.localeCompare(a.stamp));
+}
+function tableRows(v){
+ const picks=new Set(v.sets.pool.concat(v.sets.special));
+ const lookup=(n)=>{
+  if(v.attributes?.[n])return v.attributes[n];
+  if(v.stamp?.startsWith('2026')&&typeof gz==='function'&&typeof gwv==='function'&&typeof gwx==='function'&&typeof gfam==='function'){
+   const head=Math.floor(n/10),tail=n%10,sum=head+tail;
+   return {n,zodiac:gz(n),wave:gwv(n),element:gwx(n),head,tail,sum,sumParity:sum%2?'合单':'合双',parity:n%2?'单':'双',size:n<=24?'小':'大',family:gfam(n)};
+  }
+  return null;
+ };
+ const rows=[...picks].sort((a,b)=>a-b).map(n=>lookup(n)).filter(Boolean);
+ if(!rows.length)return '';
+ const types=n=>[v.sets.triple.includes(n)?'主三码':v.sets.pool.includes(n)?'8 码池':'',v.sets.special.includes(n)?'特码':''].filter(Boolean).join('、');
+ return '<div class="bet-research151-attributes"><h4>三中三与特码 · 号码属性</h4>'+
+  '<table style="width:100%;font-size:12px;table-layout:fixed;text-align:left"><colgroup><col style="width:43px"><col style="width:81px"><col></colgroup>'+
+  '<thead><tr><th>号码</th><th>入选项目</th><th>属性</th></tr></thead><tbody>'+
+  rows.map(a=>'<tr><th>'+list([a.n])+'</th><td>'+types(a.n)+'</td><td>'+
+   [a.zodiac+'肖',a.wave+'波',a.element,a.size+a.parity,a.sumParity+' '+a.sum,a.head+'头 '+a.tail+'尾',a.family+'肖']
+    .map(esc).join(' · ')+'</td></tr>').join('')+'</tbody></table></div>';
+}
+function evidenceRows(v){
+ if(!v.evidence?.length)return '';
+ return '<h4>A/B 排名结构与同窗口历史</h4><p>以实采所在 5 分钟窗口核对旧期，同一期每站取时间最接近的一份有效资料。纯前五或纯后五会降权，样本中从未全中的结构会进一步降权。</p>'+
+  v.evidence.map(e=>'<p><b>'+esc(e.source)+'站</b> · 生肖榜同窗口 '+e.linked+' 期'+
+   (e.linked?'，前五全中 '+e.top5+'/'+e.linked+'，后五全中 '+e.bottom5+'/'+e.linked:'')+
+   '<br>本版五连肖名次 '+list(e.five)+' · 四连肖 '+list(e.four)+' · 三连肖 '+list(e.three)+
+   '<br>号码榜同窗口 '+e.number+' 期 · 主三码名次 '+list(e.triple)+' · 12 码名次 '+list(e.special)+' · 特肖名次 '+list(e.zSpecial)+'</p>').join('');
+}
 function outcome(grade,k){
  if(!grade)return '待开奖';
  const hit=grade.hits[k]?'准':'错';
@@ -21,16 +58,18 @@ function outcome(grade,k){
  if(['three','four','five'].includes(k))return hit+' · 中 '+grade[k].length+' 肖'+(grade[k].length?'（'+list(grade[k])+'）':'');
  return hit;
 }
-function detail(v,stats){
+function detail(v,stats,check=null){
  const tag=v.forReview?' · 收尾观察':v.drawDay&&v.drawDay!==stamp(v.stamp).slice(0,10)?' · 开奖前其他日期':'';
- return '<p><b>'+esc(stamp(v.stamp))+' · '+esc(v.trigger)+'站触发'+tag+'</b></p>'+
+ return (check?'<p><b>'+esc(stamp(check.stamp))+' · '+esc(check.source)+'站检查</b> · 榜单未变，沿用下方版本。源站 '+esc(check.updated||'未标时')+'</p>':'')+
+  '<p><b>'+esc(stamp(v.stamp))+' · '+esc(v.trigger)+'站触发'+tag+'</b></p>'+
   '<dl class="bet-research150-sets" style="margin:0">'+Object.entries(labels).map(([k,label])=>
    '<dt><b>'+label+'</b></dt><dd style="margin:0 0 8px">'+list(v.sets[k])+
    '<br><small>'+outcome(v.grade,k)+' · 随机基准 '+pct(v.baselines[k])+'</small></dd>').join('')+'</dl>'+
   (v.grade?'<p>开奖结果 · 特码 '+list([v.grade.actualSpecial])+'（'+esc(v.grade.actualZodiac)+'）</p>':'')+
-  '<details><summary>本版依据、概率与历史成绩</summary>'+
+  tableRows(v)+'<details><summary>本版依据、概率与历史成绩</summary>'+
   '<p>号码、特肖与连肖分别评分，按榜单当前名次及金额占比、同站升降、最近 '+v.historyN+
-   ' 期实际开奖的平滑频率综合排序。三组连肖来自同一生肖排序，特肖单独选出。</p>'+
+   ' 期实际开奖的平滑频率综合评分。'+(v.model===151?'结合两站的同窗口名次表现与号码属性分布。四连和三连从五连中按整组表现延伸。':'三组连肖来自同一生肖排序。')+'特肖单独选出。</p>'+
+  evidenceRows(v)+
   '<p>'+v.sources.map(x=>esc(x.source)+'站实采 '+esc(stamp(x.stamp))+'，源站更新 '+esc(x.updated||'未标时')+
    (x.flat?'，连肖参考独立平特榜':'，连肖参考生肖榜')).join('<br>')+'</p>'+
   '<p>三中三只核对 6 个正码，8 码池至少中 3 个，主三码必须全中。连肖核对 7 球的去重生肖，特肖只核对特码生肖。</p>'+
@@ -46,13 +85,13 @@ function render(raw){
  const group=raw.lot+'|'+raw.issue;
  if(!versions.length)return '<section id="bet-research150" class="card"><h3>随榜参考 · 第'+raw.period+
   '期</h3><p>本期尚无提前留存的新版组合。已保存的原始榜单可继续核对。</p></section>';
- const stored=chosen.get(group),current=versions.find(v=>key(v)===stored)||versions[0];
+ const stored=chosen.get(group),rows=timeline(research),current=rows.find(x=>x.id===stored)||rows[0];
  return '<section id="bet-research150" class="card"><h3>随榜参考 · 第'+raw.period+
   '期</h3><p>A、B 站触发的各版均由服务器保存。组合独立于你的选号、必选和排除设置。</p>'+
   '<label>查看留存版本 <select data-bet-research150="'+esc(group)+'"><option value="">跟随最新</option>'+
-  versions.map(v=>'<option value="'+esc(key(v))+'"'+(key(v)===stored?' selected':'')+'>'+
-   esc(stamp(v.stamp))+' · '+esc(v.trigger)+'站</option>').join('')+'</select></label>'+
-  '<div data-bet-research150-result>'+detail(current,research.stats)+'</div></section>';
+  rows.map(row=>'<option value="'+esc(row.id)+'"'+(row.id===stored?' selected':'')+'>'+
+   esc(stamp(row.stamp))+' · '+esc(row.source)+'站'+(row.check?' · 未变':'')+'</option>').join('')+'</select></label>'+
+  '<div data-bet-research150-result>'+detail(current.version,research.stats,current.check)+'</div></section>';
 }
 let active=null;
 root.BettingResearch150={render(raw){active=raw;return render(raw);}};
@@ -61,7 +100,7 @@ document.addEventListener('change',e=>{
  if(!select||!active||select.dataset.betResearch150!==active.lot+'|'+active.issue)return;
  if(select.value)chosen.set(select.dataset.betResearch150,select.value);
  else chosen.delete(select.dataset.betResearch150);
- const data=active.research,activeVersion=data.versions.find(v=>key(v)===select.value)||data.versions[0];
- select.closest('section').querySelector('[data-bet-research150-result]').innerHTML=detail(activeVersion,data.stats);
+ const data=active.research,rows=timeline(data),selected=rows.find(row=>row.id===select.value)||rows[0];
+ select.closest('section').querySelector('[data-bet-research150-result]').innerHTML=detail(selected.version,data.stats,selected.check);
 });
 })(window);
