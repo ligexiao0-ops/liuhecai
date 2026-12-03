@@ -15,7 +15,7 @@ function setHongKongDates(dates){
 function expectedDay(lot,period,estimated,now=Date.now()){
  const date=day(estimated);
  if(lot!=='gc')return date;
- return hkDates.get(2026000+Number(period))||(date&&date<chinaDay(now)?chinaDay(now):date);
+ return confirmedHongKongDay(period)||(date&&date>=chinaDay(now)?date:null);
 }
 function confirmedHongKongDay(period){return hkDates.get(2026000+Number(period))||null;}
 function confirmedHongKongPeriod(date){

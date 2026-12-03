@@ -10,7 +10,7 @@ const reader=BettingReader78.create({fetch:window.fetch.bind(window),storage:win
 async function load(force=false){if(busy||!['xa','gc','la'].includes(CUR_LOT))return;const lot=CUR_LOT,source=sourceFor();busy=true;error='';try{if(lot==='gc')await readHongKongCalendar139();const m=await read('index.json',force);if(m.schemaVersion!==1||!m.lots)throw Error('资料目录格式不符');if(lot!==CUR_LOT||source!==sourceFor())return;manifest=m;const data=await read(lot+'/summary.json',force);if(data.schemaVersion!==1||data.lot!==lot||!Array.isArray(data.periods))throw Error('资料彩种或格式不符');if(lot!==CUR_LOT||source!==sourceFor())return;const old=summaries.get(lot)?.latest;if(old&&data.latest&&old.issue===data.latest.issue&&old.snapshot.id!==data.latest.snapshot.id)observedPrevious.set(lot,{issue:old.issue,snapshot:old.snapshot});else if(old?.issue!==data.latest?.issue)observedPrevious.delete(lot);summaries.set(lot,data);if(manifest?.lots?.[lot]){manifest.lots[lot]={...manifest.lots[lot],lastSuccessAt:data.updatedAt,latestWebsiteUpdatedAt:data.latest?.snapshot?.websiteUpdatedAt};}// Refresh preserves the explicitly selected issue and snapshot; only the auto-display control resets them.
 if(data.latest&&details.get(lot+'|'+data.latest.issue)?.snapshots?.at(-1)?.id!==data.latest.snapshot.id||data.latest&&details.get(lot+'|'+data.latest.issue)?.observations?.length!==data.latest.observations?.length){try{const f=await read(lot+'/'+data.latest.issue+'.json');if(f.lot!==lot||f.issue!==data.latest.issue||!Array.isArray(f.snapshots))throw Error('历次快照彩种或期号不符');details.set(lot+'|'+data.latest.issue,f);detailError='';}catch(e){details.delete(lot+'|'+data.latest.issue);detailError='历次变化未取得：'+e.message;}}lastFetch=Date.now();}catch(e){error=e.message||'无法读取云端资料';}finally{busy=false;lastFetch=Date.now();if(activeTab==='betting'){if(CUR_LOT!==lot)error='';render();window.BettingPaired141?.refresh(document.getElementById('bet-paired141'));}}}
 async function loadSelected94(lot,issue){if(detailBusy)return;detailBusy=true;try{const f=await read(lot+'/'+issue+'.json');if(f.lot!==lot||Number(f.issue)!==Number(issue)||!Array.isArray(f.snapshots))throw Error('归档彩种／期号不符');details.set(lot+'|'+issue,f);detailError='';}catch(e){detailError='第'+(Number(issue)%1000)+'期归档未取得：'+e.message;}finally{detailBusy=false;if(activeTab==='betting'&&CUR_LOT===lot)render();}}
-function periodPager94(data,selected){const all=data.periods.slice().sort((a,b)=>b.issue-a.issue),i=all.findIndex(x=>x.issue===selected.period?.issue);return '<section class="card" id="bet-period94"><b>按期翻页 · 20:30／21:00留存</b><p><button data-bet-period94="'+(all[i+1]?.issue||'')+'" '+(!all[i+1]?'disabled':'')+'>◀ 上一期</button> <select data-bet-issue94 aria-label="查看归档期号">'+all.map(p=>'<option value="'+p.issue+'" '+(p.issue===selected.period?.issue?'selected':'')+'>第'+p.period+'期'+(p.result?'（已有开奖）':'（待核对）')+'</option>').join('')+'</select> <button data-bet-period94="'+(all[i-1]?.issue||'')+'" '+(!all[i-1]?'disabled':'')+'>下一期 ▶</button> <button data-bet-auto94>恢复自动显示</button></p><p>'+(selected.held?'开奖当晚保留当期核对视图，次日10:00后自动显示下一期；下期采集不影响本期归档。':selected.pinned?'当前为手动选定期数，刷新不会跳期。':'自动显示当前归档期数。')+'</p></section>';}
+function periodPager94(data,selected){const all=data.periods.slice().sort((a,b)=>b.issue-a.issue),i=all.findIndex(x=>x.issue===selected.period?.issue);return '<section class="card" id="bet-period94"><b>按期翻页 · 20:30／21:00留存</b><p><button data-bet-period94="'+(all[i+1]?.issue||'')+'" '+(!all[i+1]?'disabled':'')+'>◀ 上一期</button> <select data-bet-issue94 aria-label="查看归档期号">'+all.map(p=>'<option value="'+p.issue+'" '+(p.issue===selected.period?.issue?'selected':'')+'>第'+p.period+'期'+(p.result?'（已有开奖）':'（待核对）')+'</option>').join('')+'</select> <button data-bet-period94="'+(all[i-1]?.issue||'')+'" '+(!all[i-1]?'disabled':'')+'>下一期 ▶</button> <button data-bet-auto94>恢复自动显示</button></p><p>'+(selected.held?'本期开奖后留在当期，次日12:00后有下期归档时再自动切换。':selected.pinned?'当前为手动选定期数，刷新不会跳期。':'自动显示当前归档期数。')+'</p></section>';}
 function manualDay139(period){
  const rows=typeof __DR_FULL!=='undefined'&&__DR_FULL?__DR_FULL:DR;
  const row=rows.find(d=>Number(d.p)===Number(period));
@@ -24,9 +24,9 @@ function drawDayStatus139(data,latest){
   const delay=Date.parse(s?.collectedAt)-Date.parse(s?.scheduledAt);
   return BettingAnalysis71.validRanks(s)&&delay>=0&&delay<=60000&&!s.resultSeenAtCollection&&s.scheduledAt?.slice(11,16)===slot&&BettingSlots82.observedOn(s,expected);
  });
- let display='<p><b>第'+NEXT+'期 · '+(settled?'开奖日 ':official?'马会开奖日 ':CUR_LOT==='gc'?'待确认日期 ':'预计开奖日 ')+esc(expected||'待定')+'</b> · '+(clocks.length?'当天有效分析时点 '+clocks.join('、'):'当天暂无19:00—21:00有效榜单')+'。</p>';
+ let display='<p><b>第'+NEXT+'期 · '+(settled?'开奖日 ':official?'马会开奖日 ':CUR_LOT==='gc'?(expected?'暂定日期 ':'开奖日待定 '):'预计开奖日 ')+esc(expected||'')+'</b> · '+(clocks.length?'当天有效分析时点 '+clocks.join('、'):'当天暂无19:00—21:00有效榜单')+'。</p>';
  if(latest&&expected){
-  const oldDays=[...new Set(Object.values(row?.timeSlots||{}).map(s=>BettingSlots82.day(s?.scheduledAt)).filter(day=>day&&day!==expected))];
+  const oldDays=[...new Set((row?.observations||[]).map(s=>BettingSlots82.day(s?.scheduledAt)).filter(day=>day&&day!==expected))];
   if(oldDays.length)display+='<p style="color:#805900">同一期还留有 '+oldDays.sort().join('、')+' 的榜单，可在档案区回看。</p>';
  }
  return display;
@@ -39,11 +39,11 @@ function snapshotContext138(s,issue,resultKnown){
 }
 function buttons(pool,label,issue,resultKnown,snapshot){if(!pool.length)return '';const current=Number(issue)%1000===NEXT&&String(issue).startsWith('2026')&&!resultKnown&&(typeof winCurOff!=='function'||winCurOff()===0);const game=UP.te_betting_game71==='z3'?'z3':'te';return current?PracticalActions.buttons(pool,game,'投注大数据·'+label+'·第'+NEXT+'期','track',snapshotContext138(snapshot,issue,resultKnown)):'<button data-bet-copy="'+pool.join(',')+'">📋 复制号码</button><small style="color:#8d6500"> '+(resultKnown?'源站已有结果，仅核对':'与当前预测期不一致，仅复制核对')+'</small>';}
 function changes79(s,previous){const d=BettingChanges79.compare(previous,s);if(!d)return '<p style="font-size:11px">本期尚不足两份晚间时点，不能推断晚间变化；旧资料只作最终对照。</p>';const moved=d.zodiacs.filter(x=>x.move).sort((a,b)=>Math.abs(b.move)-Math.abs(a.move));return '<div id="bet79-changes" style="padding:7px;background:#edf7f4"><b>本期生肖投注变化 · '+esc(d.from)+' → '+esc(d.to)+'</b><p>'+(!moved.length?'12肖名次未变；金额和占比仍可变化。':moved.map(x=>esc(x.value)+' 第'+x.from+'→'+x.to+'名（'+(x.move>0?'升':'降')+Math.abs(x.move)+'位）').join('；'))+'</p><details><summary>逐肖看金额和占比变化</summary>'+d.zodiacs.map(x=>'<p>'+esc(x.value)+'：第'+x.from+'→'+x.to+'名；金额'+(x.money>=0?'+':'')+x.money.toLocaleString('zh-CN')+'元；占比'+(x.share>=0?'+':'')+(x.share*100).toFixed(2)+'个百分点</p>').join('')+'</details><small>号码榜有'+d.numbers.filter(x=>x.move).length+'/49码名次变化；生肖榜有'+moved.length+'/12肖名次变化。只比较本期已采快照，不说明下期必开或必不出。</small></div>';}
-function updateTimeline146(raw){
+function updateTimeline146(raw,archiveDay=null){
  if(!raw||!Array.isArray(raw.snapshots))return '';
  const stamp=s=>Date.parse(s?.collectedAt),local=s=>Number.isFinite(stamp(s))?new Date(stamp(s)+28800000).toISOString():'';
  const observations=Array.isArray(raw.observations)?raw.observations:[];
- const day=BettingSlots82.day(raw.result?.date)||observations.map(o=>BettingSlots82.day(o.scheduledAt)).filter(Boolean).sort().at(-1)||
+ const day=archiveDay||BettingSlots82.day(raw.result?.date)||observations.map(o=>BettingSlots82.day(o.scheduledAt)).filter(Boolean).sort().at(-1)||
   raw.snapshots.map(local).filter(Boolean).sort().at(-1)?.slice(0,10);
  const ordered=raw.snapshots.filter(s=>{
   const time=local(s);
@@ -51,6 +51,7 @@ function updateTimeline146(raw){
  }).slice().sort((a,b)=>stamp(a)-stamp(b));
  const fixed=observations.find(o=>o.scheduledAt?.slice(0,16)===day+'T21:00');
  const baseline=ordered.find(s=>s.id===fixed?.snapshotId);
+ const draw=BettingSlots82.day(raw.result?.date)===day&&raw.result?.n?.length===6?raw.result:null;
  const ranks=(s,field,prop)=>Array.isArray(s?.[field])&&s[field].length?s[field].map(v=>v?.[prop]??v).join(','):null;
  const boards=[['numbers','n','号码'],['zodiacs','z','生肖'],['flatZodiacs','z','独立平特']];
  const compare=(old,s)=>{
@@ -70,13 +71,13 @@ function updateTimeline146(raw){
  const rows=[];
  for(const snap of ordered){
   const time=local(snap).slice(11,19),early=time>='21:01:00'&&time<'21:16:00',observing=time<'21:30:00';
-  if(early&&!snap.resultSeenAtCollection)earlySamples++;
   if(baseline&&stamp(snap)<stamp(baseline))continue;
   const main=snap.websiteUpdatedAt,flat=snap.flatWebsiteUpdatedAt;
   const rankChanges=compare(previous,snap),moneyChanges=changedAmounts(previous,snap);
   const clockChanged=!!previous&&[main&&previous.websiteUpdatedAt&&main!==previous.websiteUpdatedAt,
    flat&&previous.flatWebsiteUpdatedAt&&flat!==previous.flatWebsiteUpdatedAt].some(Boolean);
-  if(observing&&early&&!snap.resultSeenAtCollection){
+  if(observing&&early&&!snap.resultSeenAtCollection&&(rankChanges.length||moneyChanges.length||clockChanged)){
+   earlySamples++;
    if(!firstRanks&&rankChanges.length)firstRanks=time;
    if(!firstAmounts&&moneyChanges.length)firstAmounts=time;
    if(!firstUpdate&&clockChanged)firstUpdate=time;
@@ -85,24 +86,39 @@ function updateTimeline146(raw){
    ['21:00','21:30','21:35'].includes(o.scheduledAt?.slice(11,16)));
   const changes=[rankChanges.length?rankChanges.join('、')+'排名有变':'',moneyChanges.length?moneyChanges.join('、')+'金额有变':'',
    clockChanged?'源站标时有更新':''].filter(Boolean);
-  if(!previous||snap===baseline||changes.length||fixedRow||snap.captureKind==='change'||snap.resultSeenAtCollection&&!previous.resultSeenAtCollection){
+  if(!previous||snap===baseline||changes.length||fixedRow||snap.resultSeenAtCollection&&!previous.resultSeenAtCollection){
    const note=snap===baseline?'21:00 对照基线':!previous?'本窗首份留档':changes.join('，')||
     (snap.captureKind==='change'?'榜单探测留档':'固定时点留档');
+   const top=draw&&snap.numbers?.slice(0,10).map(n=>n?.n??n);
+   const hits=top&&draw.n.filter(n=>top.includes(n));
+   const match=top?.length===10?'<br>前10码核对 · 正码 '+hits.length+'/6'+
+    (hits.length?'（'+hits.map(n=>String(n).padStart(2,'0')).join('、')+'）':'')+' · 特码 '+(top.includes(draw.t)?'中':'未中'):'';
    rows.push('<p><b>'+esc(time)+'</b> 实采 · '+esc(note)+(snap.resultSeenAtCollection?' · 已见开奖结果':'')+
-    '<br>源站主榜 '+esc(main||'未标时')+(flat?' ｜ 平特 '+esc(flat):'')+'</p>');
+    '<br>源站主榜 '+esc(main||'未标时')+(flat?' ｜ 平特 '+esc(flat):'')+match+'</p>');
   }
   previous=snap;
  }
  const early=firstRanks?'21:15 前首次观察到排名变化 '+firstRanks:
   !baseline?'缺 21:00 基线，无法判断 21:15 前相对基线的变化':
   !earlySamples?'21:01—21:15 没有已留存的可核对样本':'已有留档里，截至 21:15 未观察到排名变化';
- return '<details id="bet-updates146" class="card" open><summary>21:00—21:30 榜单变化 · 优先看 21:15 前</summary>'+
+ const otherDays=archiveDay?[]:[...new Set(raw.snapshots.map(local).filter(Boolean).map(t=>t.slice(0,10)))].filter(d=>d!==day).sort().reverse();
+ return '<details '+(archiveDay?'':'id="bet-updates146" class="card" open ')+'><summary>'+esc(day||'')+' · 21:00—21:30 榜单变化</summary>'+
   '<p><b>'+esc(early)+'</b>'+(firstAmounts?' ｜ 首次观察到金额变化 '+esc(firstAmounts):'')+
   (firstUpdate?' ｜ 首次观察到源站标时更新 '+esc(firstUpdate):'')+
   '。源站标时和实际采到的时刻分列。21:35 留作开奖核对。</p>'+
-  (rows.join('')||'<p>本期还没有该时间段的有效留档。</p>')+'</details>';
+  (rows.join('')||'<p>本期还没有该时间段的有效留档。</p>')+
+  (otherDays.length?'<p>同一期其他采集日期</p>'+otherDays.map(d=>updateTimeline146(raw,d)).join(''):'')+'</details>';
 }
 
+function calibrationPanel149(data){
+ const api=window.BettingCalibration149;
+ if(!api||!data?.periods?.some(p=>p.changeWindows))return '';
+ const draws=typeof __DR_FULL!=='undefined'&&__DR_FULL?__DR_FULL:DR;
+ const cutoff=winCurOff()?NEXT:Math.max(NEXT,(data.latest?.period||0)+1);
+ return '<details class="card"><summary>变化时点命中回测 · '+sourceFor()+'站</summary><p>21:00与每个更新窗口按同一期、同一天、同样的前10个排名号码成对核对。正码只计6个号码，特码单独计。21:35用于开奖核对。</p>'+
+  api.render(api.analyze(data.periods,'z3',cutoff,draws),'z3','正码')+
+  api.render(api.analyze(data.periods,'te',cutoff,draws),'te','特码')+'</details>';
+}
 function eveningFile80(raw){if(!raw?.observations?.length)return null;const snapshots=raw.observations.slice().sort((a,b)=>a.scheduledAt.localeCompare(b.scheduledAt)).map(o=>{const snap=raw.snapshots.find(s=>s.id===o.snapshotId);return snap?{...snap,collectedAt:o.collectedAt,scheduledAt:o.scheduledAt,phase:o.phase}:null;}).filter(Boolean);return snapshots.length?{...raw,snapshots}:null;}
 function eveningPanel80(latest){const obs=(latest.observations||[]).slice().sort((a,b)=>String(a.scheduledAt).localeCompare(String(b.scheduledAt)));let h='<div class="card" id="evening80"><b>晚间采集 · 固定时点与实际更新留档</b><p>云任务18:30及18:50预启动，19:00—21:30每半小时安排补启动检查；已有日志的时点不重复。GitHub调度仍可能延迟，无法保证准点。实际启动过晚的时点记缺失，不补造准点数据。白天不再安排自动采集。</p>';if(manifest?.eveningSchedule)h+='<p>云任务记录 '+esc(manifest.eveningSchedule.date)+'：'+manifest.eveningSchedule.slots.map(x=>esc(x.scheduledAt.slice(11,16))+' '+({success:'已运行（分彩结果见日志）',failed:'失败',missed:'错过，未补造'}[x.state]||esc(x.state))).join('；')+'</p>';if(!obs.length)return h+'<p>本期尚无成功读取的晚间时点；无法判断是网站未更新还是读取失败。旧资料只标作上次参考，不补造缺失时点。</p></div>';return h+obs.map((o,i)=>'<p>计划 '+esc(o.scheduledAt)+' · 实际 '+date(o.collectedAt)+' · '+(o.phase==='change'?'发现内容更新，按实际时间留存':o.phase==='final'?'最终对照':o.scheduledAt.slice(11,16)>='21:30'?'封盘后观察，不计早期判断':o.resultSeen?'采集时已有结果，退出预测统计':'晚间观察')+(i&&o.snapshotId===obs[i-1].snapshotId?' · 已采集，与上次同一榜单（未变化）':'')+'</p>').join('')+'</div>';}
 function slotStats82(periods,manual,cached){
@@ -198,7 +214,7 @@ if(!data){box.innerHTML=h+'<p>'+(busy?'正在加载真实资料…':'尚无可�
  h+='<p data-bet-exclusions139 role="status" style="min-height:1.4em;line-height:1.4;overflow-x:auto;white-space:nowrap"></p><p data-bet-normal-pool140 role="status" style="min-height:1.4em;line-height:1.4;overflow-x:auto;white-space:nowrap"></p><button data-export-analysis138>导出分析资料（JSON）</button>';
  h+='<p>开奖冷热与遗漏排名见「冷热遗漏」，号码筛选和排除去「正码组合」「特码预测」。</p>';
  if(window.BettingPaired141)h+=BettingPaired141.panel(lot,chosen94.pinned||chosen94.held?period94.period:NEXT);
- h+=settlement99(latest)+(lot==='la'?'':comparisonPanel106(lot,latest))+updateTimeline146(raw94);if(latest&&!latest.snapshot){h+='<p>正在读取第'+latest.period+'期独立归档，未用其它期代替。</p>';if(!detailBusy&&!detailError)loadSelected94(lot,latest.issue);}let shownSnapshot=latest?.snapshot,autoIndex88=-1;if(latest?.snapshot){let s=latest.snapshot,previous=null;const file=eveningFile80(details.get(lot+'|'+latest.issue));if(file?.snapshots?.length){const wanted=BettingFocus88.modes.find(x=>x.id===BettingFocus88.mode(UP.te_betting_analysis88))?.slot,clock=wanted&&BettingSlots82.extract(details.get(lot+'|'+latest.issue))[wanted];autoIndex88=clock?file.snapshots.findIndex(x=>x.scheduledAt===clock.scheduledAt&&x.collectedAt===clock.collectedAt):-1;if(autoIndex88<0)autoIndex88=file.snapshots.length-1;const idx=snapshotIndex<0?autoIndex88:Math.min(snapshotIndex,file.snapshots.length-1);s=file.snapshots[idx];previous=idx?file.snapshots[idx-1]:null;}shownSnapshot=s;h+=eveningPanel80(latest);h+='<h4>源站第'+latest.period+'期 · '+(latest.result?'已有结果，仅核对':'采集时未取得结果')+'</h4><p style="font-size:11px">系统预测第'+NEXT+'期；本期已保存 '+latest.snapshotCount+'个不同快照。';if(latest.period!==NEXT)h+='<b style="color:#b33434">期号不同，不能直接应用到当前预测。</b>';h+='</p>';const shownTime88=s.scheduledAt?.slice(11,16),wantedTime88=BettingFocus88.modes.find(x=>x.id===BettingFocus88.mode(UP.te_betting_analysis88))?.slot;h+='<p style="font-size:11px">档案快照 · '+esc(BettingSlots82.day(s.scheduledAt)||date(s.collectedAt))+' · '+(shownTime88?esc(shownTime88)+'时点':'最近已采榜单')+'；统计入口：'+esc(wantedTime88||'所选留存口径')+'。'+(wantedTime88&&shownTime88!==wantedTime88?'未取得该时点有效快照，当前展示不代替该时点统计。':'')+'</p>';h+='<label>应用目标 <select data-bet-pref="game"><option value="te" '+(UP.te_betting_game71!=='z3'?'selected':'')+'>特码筛选／排除</option><option value="z3" '+(UP.te_betting_game71==='z3'?'selected':'')+'>正码筛选／排除</option></select></label><p><button data-bet-detail="'+latest.issue+'" '+(detailBusy?'disabled':'')+'>载入本期历次变化</button>'+(file?'<select data-bet-snapshot>'+file.snapshots.map((x,i)=>'<option value="'+i+'" '+((snapshotIndex<0?autoIndex88:snapshotIndex)===i?'selected':'')+'>'+esc(x.scheduledAt?x.scheduledAt.slice(11,16)+'计划 / 实际'+date(x.collectedAt):x.websiteUpdatedAt)+' · 第'+(i+1)+'次</option>').join('')+'</select>':'')+'</p>'+(snapshotIndex<0&&wantedTime88&&shownTime88!==wantedTime88&&!window.BettingTimeline134?'<p style="color:#a25c00">本期未保存'+esc(wantedTime88)+'有效快照，不展示其它时点冒充；可切换时点或期号核对。</p>':ranks(s,latest.issue,!!latest.result||!!s.resultSeenAtCollection,previous,{hideSnapshot:snapshotIndex<0&&wantedTime88&&shownTime88!==wantedTime88,periods:data.periods,raw:details.get(lot+'|'+latest.issue),manual:typeof __DR_FULL!=='undefined'&&__DR_FULL?__DR_FULL:DR,expectedDay:BettingSlots82.day(latest.result?.date)||expected139(latest.period),previousDay:BettingSlots82.day(manualDay139(latest.period-1))}));if(latest.result)h+='<p>源站核对结果：正码 '+CandidateDisplay.pool(latest.result.n)+' ＋特 '+CandidateDisplay.pool([latest.result.t])+'。只供对照，不覆盖手录开奖记录。</p>';}
+ h+=settlement99(latest)+(lot==='la'?'':comparisonPanel106(lot,latest))+updateTimeline146(raw94)+calibrationPanel149(data);if(latest&&!latest.snapshot){h+='<p>正在读取第'+latest.period+'期独立归档，未用其它期代替。</p>';if(!detailBusy&&!detailError)loadSelected94(lot,latest.issue);}let shownSnapshot=latest?.snapshot,autoIndex88=-1;if(latest?.snapshot){let s=latest.snapshot,previous=null;const file=eveningFile80(details.get(lot+'|'+latest.issue));if(file?.snapshots?.length){const wanted=BettingFocus88.modes.find(x=>x.id===BettingFocus88.mode(UP.te_betting_analysis88))?.slot,clock=wanted&&BettingSlots82.extract(details.get(lot+'|'+latest.issue))[wanted];autoIndex88=clock?file.snapshots.findIndex(x=>x.scheduledAt===clock.scheduledAt&&x.collectedAt===clock.collectedAt):-1;if(autoIndex88<0)autoIndex88=file.snapshots.length-1;const idx=snapshotIndex<0?autoIndex88:Math.min(snapshotIndex,file.snapshots.length-1);s=file.snapshots[idx];previous=idx?file.snapshots[idx-1]:null;}shownSnapshot=s;h+=eveningPanel80(latest);h+='<h4>源站第'+latest.period+'期 · '+(latest.result?'已有结果，仅核对':'采集时未取得结果')+'</h4><p style="font-size:11px">系统预测第'+NEXT+'期；本期已保存 '+latest.snapshotCount+'个不同快照。';if(latest.period!==NEXT)h+='<b style="color:#b33434">期号不同，不能直接应用到当前预测。</b>';h+='</p>';const shownTime88=s.scheduledAt?.slice(11,16),wantedTime88=BettingFocus88.modes.find(x=>x.id===BettingFocus88.mode(UP.te_betting_analysis88))?.slot;h+='<p style="font-size:11px">档案快照 · '+esc(BettingSlots82.day(s.scheduledAt)||date(s.collectedAt))+' · '+(shownTime88?esc(shownTime88)+'时点':'最近已采榜单')+'；统计入口：'+esc(wantedTime88||'所选留存口径')+'。'+(wantedTime88&&shownTime88!==wantedTime88?'未取得该时点有效快照，当前展示不代替该时点统计。':'')+'</p>';h+='<label>应用目标 <select data-bet-pref="game"><option value="te" '+(UP.te_betting_game71!=='z3'?'selected':'')+'>特码筛选／排除</option><option value="z3" '+(UP.te_betting_game71==='z3'?'selected':'')+'>正码筛选／排除</option></select></label><p><button data-bet-detail="'+latest.issue+'" '+(detailBusy?'disabled':'')+'>载入本期历次变化</button>'+(file?'<select data-bet-snapshot>'+file.snapshots.map((x,i)=>'<option value="'+i+'" '+((snapshotIndex<0?autoIndex88:snapshotIndex)===i?'selected':'')+'>'+esc(x.scheduledAt?x.scheduledAt.slice(0,10)+' '+x.scheduledAt.slice(11,16)+' / 实采'+date(x.collectedAt):x.websiteUpdatedAt)+' · 第'+(i+1)+'次</option>').join('')+'</select>':'')+'</p>'+(snapshotIndex<0&&wantedTime88&&shownTime88!==wantedTime88&&!window.BettingTimeline134?'<p style="color:#a25c00">本期未保存'+esc(wantedTime88)+'有效快照，不展示其它时点冒充；可切换时点或期号核对。</p>':ranks(s,latest.issue,!!latest.result||!!s.resultSeenAtCollection,previous,{hideSnapshot:snapshotIndex<0&&wantedTime88&&shownTime88!==wantedTime88,periods:data.periods,raw:details.get(lot+'|'+latest.issue),manual:typeof __DR_FULL!=='undefined'&&__DR_FULL?__DR_FULL:DR,expectedDay:BettingSlots82.day(latest.result?.date)||expected139(latest.period),previousDay:BettingSlots82.day(manualDay139(latest.period-1))}));if(latest.result)h+='<p>源站核对结果：正码 '+CandidateDisplay.pool(latest.result.n)+' ＋特 '+CandidateDisplay.pool([latest.result.t])+'。只供对照，不覆盖手录开奖记录。</p>';}
 if(latest&&shownSnapshot&&latest.period===NEXT&&!snapshotContext138(shownSnapshot,latest.issue,!!latest.result).blockedReason&&!snapshotContext138(shownSnapshot,latest.issue,!!latest.result).observer&&!latest.result&&!shownSnapshot.resultSeenAtCollection&&(snapshotIndex>=0||!BettingFocus88.modes.find(x=>x.id===BettingFocus88.mode(UP.te_betting_analysis88))?.slot||shownSnapshot.scheduledAt?.slice(11,16)===BettingFocus88.modes.find(x=>x.id===BettingFocus88.mode(UP.te_betting_analysis88))?.slot)){const snapshot=shownSnapshot,attrs=attributeFunctions();h+='<details id="bet72-current-attributes"><summary>本期榜首 '+CandidateDisplay.pool([snapshot.numbers[0].n])+' 的反向属性候选</summary><small>供手动观察；根据上方所选的本期快照生成，先核对上方历史表现。</small>';const thin={numbers:snapshot.numbers.map(r=>r.n),zodiacs:snapshot.zodiacs.map(r=>r.z)};for(const id of ['wave','family','parity','size','element','head','tail']){const d=BettingAttributes72.definitions.find(d=>d.id===id),c=BettingAttributes72.candidates(thin,d,attrs);if(!c)continue;h+='<p><b>'+d.label+'（榜首属性 '+esc(c.value)+'）</b> '+buttons(c.pool,d.label+'·避同'+c.value,latest.issue,false,snapshot)+'<small> 对应'+c.pool.length+'码；均匀随机基准'+pct(c.pool.length/49)+'</small></p>';}h+='</details>'; }
 if(detailError)h+='<p style="color:#a25c00">'+esc(detailError)+'；保留最新榜单。</p>';h+='</section>';const mode=BettingFocus88.mode(UP.te_betting_analysis88),range=UP.te_betting_range71||'all';let periods=data.periods.slice().sort((a,b)=>b.issue-a.issue);if(range!=='all')periods=periods.slice(0,Number(range)||30);periods=BettingFocus88.rows(periods,latest?.issue,latest&&details.get(lot+'|'+latest.issue),BettingSlots82);const manual=typeof __DR_FULL!=='undefined'&&__DR_FULL?__DR_FULL:DR,sampleOptions={target:NEXT,targetDay:expected139(NEXT)},focusBundle88=BettingFocus88.build(periods,manual,gz,BettingSlots82,BettingAnalysis71,sampleOptions),report=focusBundle88.select(mode);
 if(sourceFor()==='B')h+='<section class="card" id="bet-history109"><h3>B站历史开奖核对</h3><p>历史榜单与同彩种、同一期开奖结果分别补查。20:30、21:00仅统计当时实际保存的数据；现在读取的历史榜单只能作事后核对。</p>'+(mode!=='final'?'<button data-bet-history109>查看档案区的末次榜单与开奖</button>':'<b>当前为历史末次榜单口径，不计为提前预测成绩。</b>')+'</section>';if(window.BettingReview123){

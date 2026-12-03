@@ -44,7 +44,7 @@ function generate(input,game,market={},zodOrContext){
   const facts=domain.map(value=>{
    const historyMap=mean(historyPools.map(pool=>Number(pool.includes(value))));
    const bettingBySource=sources.map((source,i)=>bettingPools[i]===null?.5:Number(bettingPools[i].includes(value)));
-   const coldBySource=sources.map(source=>{const r=ranked[source];return r.now?r.now.indexOf(value)/(domain.length-1):.5;});
+   const coldBySource=sources.map(source=>{const r=ranked[source];const weight=sourceMarket(source).rankWeight===.5 ? .5 : 1;return r.now ? .5+(r.now.indexOf(value)/(domain.length-1)-.5)*weight : .5;});
    const declineBySource=sources.map(source=>{const r=ranked[source];return r.now&&r.early?.includes(value)? .5+(r.now.indexOf(value)-r.early.indexOf(value))/(2*(domain.length-1)):.5;});
    const bettingMap=mean(bettingBySource),marketCold=mean(coldBySource.concat(declineBySource)),base=current.base.get(value),f=current.facts.get(value);
    const marketRanks=sources.map(source=>ranked[source].now?ranked[source].now.indexOf(value)+1:null);
