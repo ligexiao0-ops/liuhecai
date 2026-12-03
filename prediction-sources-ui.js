@@ -10,8 +10,16 @@ function show(){
  chosen=new Set(UP.sourceSelections?.[context()]||[]);copyItems=[];
  const openSources=new Set(Array.from(document.querySelectorAll('#prediction-sources details[data-source-open][open]')).map(x=>x.dataset.sourceOpen));
  document.getElementById('prediction-sources')?.remove();
+ document.getElementById('material-guide152')?.remove();
  const forLot=s=>s.lot===CUR_LOT&&SourceSlots.sources.some(x=>x.url===s.url&&x.lot===s.lot);
- const sets=[],latest=(cache?.sources||[]).filter(forLot),sources=latest.concat((cache?.previous||[]).filter(forLot));
+ const sets=[],latest=(cache?.sources||[]).filter(forLot),by=new Map();
+ const current=window.MaterialSource152?.find(CUR_LOT,NEXT)||[];
+ for(const row of [...latest,...(cache?.previous||[]).filter(forLot),...current]){
+  const id=row.url+'|'+row.period,old=by.get(id);
+  const valid=s=>s?.entries?.some(e=>e.status!=='pending'&&!e.struck);
+  if(!old||valid(row)&&!valid(old)||valid(row)===valid(old)&&String(row.capturedAt)>=String(old.capturedAt))by.set(id,row);
+ }
+ const sources=[...by.values()];
  const previous=(UP.sourceForecasts||[]).length;UP.sourceForecasts=SourceJournal.collect(UP.sourceForecasts,sources,CUR_LOT,NEXT,candidates);if(UP.sourceForecasts.length!==previous)saveData();
  const periods=[...new Set([+NEXT,...sources.filter(s=>s.entries.length).map(s=>+s.period)])].sort((a,b)=>b-a);
  let h='<section id="prediction-sources" class="card"><h3>🌐 外部资料 · 当前预测第'+NEXT+'期</h3><button id="refresh-prediction-sources" '+(loading?'disabled':'')+'>'+(loading?'正在读取…':'↻ 刷新已采集资料')+'</button><small> 读取已发布快照，期号一致才可应用。</small>';
@@ -19,7 +27,8 @@ function show(){
  h+='<p>资料期号 <select id="source-period">'+periods.map(p=>'<option value="'+p+'" '+(p===period?'selected':'')+'>'+p+'期'+(p===+NEXT?'（系统预测期）':'')+'</option>').join('')+'</select> · 自选任意数量的栏目求交集，不限三个网址。📋复制 · ✓选用 · 🚫排除</p>';
  if(period!==+NEXT)h+='<p style="color:#a35a00">系统预测第'+NEXT+'期，已采集资料第'+period+'期。已显示可读快照，可复制和求交集；先核对开奖记录再选用。</p>';
  if(period===+NEXT&&!sources.some(s=>+s.period===period&&s.entries.length))h+='<p>尚未取得第'+period+'期正文。旧资料可在期号下拉中查看。</p>';
- if(latest.length)h+='<details><summary>各来源最后采集状态</summary>'+latest.map(s=>'<p>'+esc(s.name)+' · '+esc(s.status==='failed'?'读取失败':s.status==='stale'?'本次未读到，保留旧快照':'已采集')+(s.entries.length?' · 第'+s.period+'期':'')+' · '+esc(s.lastAttemptAt||s.capturedAt)+(s.errors?.length?' · '+esc(s.errors[0].error):'')+'</p>').join('')+'</details>';
+ const diagnostics=latest.map(s=>current.find(x=>x.url===s.url)||s).concat(current.filter(x=>!latest.some(s=>s.url===x.url)));
+ if(diagnostics.length)h+='<details><summary>各来源最后采集状态</summary>'+diagnostics.map(s=>'<p>'+esc(s.name)+' · '+esc(s.status==='failed'?'读取失败':s.status==='stale'?'本次未读到，保留旧快照':'已采集')+(s.entries.length?' · 第'+s.period+'期':'')+' · '+esc(s.lastAttemptAt||s.capturedAt)+(s.errors?.length?' · '+esc(s.errors[0].error):'')+'</p>').join('')+'</details>';
  if(cache?.verification)h+='<details><summary>早期来源核验记录</summary>'+cache.verification.map(v=>'<p><b>'+esc(v.name)+' · '+esc(v.lotLabel)+'</b><br>'+esc(v.note)+'<br><small>'+esc(v.capturedAt)+'</small> <a href="'+esc(v.bodyUrl||v.url)+'" target="_blank" rel="noopener">查看来源</a></p>').join('')+'</details>';
  sources.forEach(s=>{
   if(+s.period!==period)return;
@@ -59,12 +68,15 @@ function show(){
   if(selected.every(s=>s.zs)){const zs=selected.reduce((a,s)=>a.filter(z=>s.zs.includes(z)),selected[0].zs);h+='<p style="color:#087f5b">生肖交集：'+esc(zs.join('、')||'空集')+'</p>';}
  }else h+='<p>已选择'+selected.length+'项，请至少选2项。</p>';
  h+='<details><summary>已保存的资料交集</summary>'+(UP.sourceIntersectionHistory||[]).filter(x=>x.lot===CUR_LOT).slice().reverse().map(x=>'<p>第'+x.period+'期 · '+x.items.length+'项：'+CandidateDisplay.summary(x.pool)+'<br><small>'+esc(x.items.map(i=>i.label).join(' ∩ '))+'</small></p>').join('')+'</details>';
- const position=SourceJournal.position((UP.sourceForecasts||[]).filter(r=>r.lot===CUR_LOT),DR,gz);h+='<details><summary>九肖同位置排除检验</summary><p>同来源连续两期才纳入；上期特肖位置映射到本期九肖。'+(position.length?'未开出 '+position.filter(r=>r.success).length+'/'+position.length:'暂无成对已保存样本，不能证明有效。')+'</p></details>';h+='</div></section>';document.getElementById('tabContent')?.insertAdjacentHTML('afterbegin',h);
+ const position=SourceJournal.position((UP.sourceForecasts||[]).filter(r=>r.lot===CUR_LOT),DR,gz);h+='<details><summary>九肖同位置排除检验</summary><p>同来源连续两期才纳入；上期特肖位置映射到本期九肖。'+(position.length?'未开出 '+position.filter(r=>r.success).length+'/'+position.length:'暂无成对已保存样本，不能证明有效。')+'</p></details>';h+='</div></section>';
+ h+=window.MaterialGuide152?.panel({lot:CUR_LOT,target:+NEXT,activePeriod:period,sources,extract:candidates,draws:DR,history:UP.sourceForecasts,zodiac:gz})||'';
+ document.getElementById('tabContent')?.insertAdjacentHTML('afterbegin',h);
 }
 async function load(){
  if(loading)return;
  loading=true;show();
  try{
+  const live=window.MaterialSource152?.refresh(CUR_LOT,NEXT).catch(()=>[]);
   for(const path of ['prediction-source-cache.json','https://raw.githubusercontent.com/ligexiao0-ops/liuhecai/master/prediction-source-cache.json']){
    try{
     const r=await fetch(path+'?ts='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(9000)});
@@ -74,9 +86,10 @@ async function load(){
     cache=data;error='';break;
    }catch(e){error='资料读取失败 · '+e.message+(cache?'，以下保留上次快照。':'');}
   }
+  await live;
  }finally{loading=false;show();}
 }
 document.addEventListener('click',e=>{if(e.target.dataset.nineImport!==undefined){const x=copyItems[+e.target.dataset.nineImport];UP.nine_sources=UP.nine_sources||[];if(!UP.nine_sources.some(r=>r.lot===x.lot&&r.url===x.url))UP.nine_sources.push({lot:x.lot,url:x.url});UP.external_materials=UP.external_materials||[];if(!UP.external_materials.some(r=>r.lot===x.lot&&r.source===x.url&&r.period===x.period&&r.title==='九肖固定跟进'))UP.external_materials.push({lot:x.lot,period:x.period,source:x.url,title:'九肖固定跟进',slot:'九肖',kind:'生肖',game:'te',action:'track',values:x.values.slice(),evaluationPool:Array.from({length:49},(_,i)=>i+1).filter(n=>x.values.includes(gz(n))),importedAt:new Date().toISOString(),raw:x.text});saveData();showClickFeedback('已保存第'+x.period+'期九肖及来源，后续沿用同一网址核对');render();}if(e.target.id==='refresh-prediction-sources')load();if(e.target.dataset.sourceCopy!==undefined)navigator.clipboard.writeText(copyItems[+e.target.dataset.sourceCopy].text).then(()=>showClickFeedback('已复制')).catch(()=>showClickFeedback('复制失败，请手动选择'));if(e.target.id==='save-source-intersection'){UP.sourceIntersectionHistory=UP.sourceIntersectionHistory||[];UP.sourceIntersectionHistory.push({...window.sourceIntersectionDraft,savedAt:new Date().toISOString()});saveData();showClickFeedback('已保存资料来源及交集记录');show();}});
 document.addEventListener('change',e=>{if(e.target.id==='source-period'){viewPeriod[CUR_LOT]=+e.target.value;show();return;}if(e.target.matches('[data-source-intersection]')){const y=window.scrollY,id=e.target.dataset.sourceIntersection;e.target.checked?chosen.add(id):chosen.delete(id);remember();show();requestAnimationFrame(()=>window.scrollTo(0,y));}});
-const base=window.render;window.render=function(){const r=base.apply(this,arguments);show();return r;};window.PredictionSources={candidates};load();
+const base=window.render;window.render=function(){const r=base.apply(this,arguments);show();return r;};window.PredictionSources={candidates,redraw:show};load();
 })();

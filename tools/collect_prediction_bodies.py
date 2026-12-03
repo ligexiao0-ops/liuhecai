@@ -4,17 +4,31 @@ from source_structured import parse_structured
 import requests
 import concurrent.futures
 import subprocess
-import argparse,datetime,hashlib,html,json,re,urllib.request,urllib.parse
+import argparse,datetime,hashlib,html,json,re,urllib.parse
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]
-SOURCES=[(r['name'],r['lot'],r['url']) for r in json.loads(re.search(r'const sources=(\[.*?\]);', (ROOT/'source-slots.js').read_text('utf-8'),re.S)[1])]
+from bs4 import BeautifulSoup
+from tempfile import TemporaryDirectory
 
+ROOT=Path(__file__).resolve().parents[1]
+SLOTS=json.loads(re.search(r'const sources=(\[.*?\]);',(ROOT/'source-slots.js').read_text('utf-8'),re.S)[1])
 def read(url):
- r=requests.get(url,headers={'User-Agent':'Mozilla/5.0'},timeout=20)
- r.raise_for_status();r.encoding=r.apparent_encoding
- s=r.text
- if re.search(r'<title>\s*Security|安全验证|Access Denied',s,re.I):raise ValueError('Access check; no bypass')
- return s
+ origin=url
+ for _ in range(4):
+  with requests.get(url,headers={'User-Agent':'Mozilla/5.0'},stream=True,timeout=(4,7),allow_redirects=False) as r:
+   if r.is_redirect:
+    url=same_origin(origin,r.headers.get('Location'))
+    if not url:raise ValueError('正文跳转到未配置的来源')
+    continue
+   r.raise_for_status()
+   body=bytearray()
+   for chunk in r.iter_content(65536):
+    body.extend(chunk)
+    if len(body)>3000000:raise ValueError('公开网页超过读取上限')
+  s=min((body.decode(e,'replace') for e in ('utf-8-sig','gb18030')),key=lambda s:s.count('\ufffd'))
+  if re.search(r'<title[^>]*>\s*(?:Security|Access Denied|安全验证)|(?:cf-chl|challenge-platform)/',s,re.I):
+   raise ValueError('来源返回访问验证页')
+  return s
+ raise ValueError('正文跳转次数过多')
 
 def plain(s):
  s=re.sub(r'<!--.*?-->','',s,flags=re.S)
@@ -74,8 +88,98 @@ def parse(s,url,lot,period):
   for v in structured)]
  return structured+result
 
+BODY_PATHS={'F':'/htm/','G':'/zhuyea/','I':'/1479zhuyea/','J':'/index888.html'}
+WORDS=re.compile(r'码|平特|复式|复试|中|特|肖|杀|尾|头|波|五行|单双|大小|家禽|野兽')
+LOT_PATH={'xa':'ambbs','la':'lambbs','gc':'xgbbs'}
+
+def same_origin(base,href):
+ if not href or re.search(r'\s',href.strip()):return None
+ try:
+  u=urllib.parse.urlsplit(urllib.parse.urljoin(base,html.unescape(href.strip())))
+  b=urllib.parse.urlsplit(base)
+  if u.scheme=='https' and u.netloc.lower()==b.netloc.lower() and not u.username and not u.password:
+   return u._replace(fragment='').geturl()
+ except ValueError:pass
+ return None
+
+def discover(pages,lot,target):
+ current=re.compile(r'(?<!\d)0*'+str(target)+r'\s*期')
+ groups=[[],[]]
+ for page_url,body in pages.items():
+  doc=BeautifulSoup(body,'html.parser')
+  for link in doc.find_all('a',href=True):
+   u=same_origin(page_url,link['href'])
+   if not u or u in pages:continue
+   label=norm_label(link.get_text(' ',strip=True))
+   if not WORDS.search(label):continue
+   path=urllib.parse.urlsplit(u).path
+   if re.search(r'/(?:ambbs|lambbs|xgbbs)/',path) and '/'+LOT_PATH[lot]+'/' not in path:continue
+   if lot=='la' and re.search('新澳|新澳门|新奥',label) or lot=='xa' and re.search('老澳|老澳门|老奥',label):continue
+   if current.search(label):groups[0].append(u)
+   elif not re.search(r'(?<!\d)\d+\s*期',label) and re.search(r'/(?:'+LOT_PATH[lot]+r'|bbs|ziliao|xgziliao)/',path):
+    groups[1].append(u)
+ return list(dict.fromkeys(groups[0]+groups[1]))
+
+def norm_label(s):
+ return unicodedata.normalize('NFKC',s).translate(str.maketrans('龍雞豬馬殺碼綠藍門頭數復開','龙鸡猪马杀码绿蓝门头数复开'))
+
+def collect_source(slot,target,live=False):
+ name,lot,url=slot['name'],slot['lot'],slot['url']
+ row={'name':name,'lot':lot,'url':url,'period':target,'capturedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'entries':[],'errors':[]}
+ pages={}
+ def add(u):
+  try:pages[u]=read(u)
+  except (ValueError,requests.RequestException) as e:row['errors'].append({'url':u,'error':str(e)[:200]})
+ try:
+  if target is None:raise ValueError('缺少近期确认的港彩期号')
+  body_path=BODY_PATHS.get(slot['id'])
+  entry=same_origin(url,body_path) if body_path else url
+  add(entry)
+  if not pages:raise ValueError('未取得公开正文页面')
+  row['resolvedUrl']=entry
+  for _ in range(2):
+   frames={}
+   for u,s in list(pages.items()):
+    doc=BeautifulSoup(s,'html.parser')
+    for frame in doc.find_all('iframe'):
+     f=same_origin(u,frame.get('src') or frame.get('data-src'))
+     if f and f not in pages:frames[f]=None
+   if not frames:break
+   for f in list(frames)[:(5 if live else 12)]:add(f)
+  links=discover(pages,lot,target)[:(16 if live else 64)]
+  def fetch_page(u):
+   try:return u,read(u),None
+   except (ValueError,requests.RequestException) as e:return u,None,str(e)[:200]
+  with concurrent.futures.ThreadPoolExecutor(4 if live else 3) as executor:
+   for u,content,err in executor.map(fetch_page,links):
+    if err:row['errors'].append({'url':u,'error':err})
+    else:pages[u]=content
+  for u,body in pages.items():row['entries'].extend(parse(body,u,lot,target))
+  row['pageCount']=len(pages)
+  if not row['entries']:raise ValueError('可访问页面未解析出目标期正文')
+  row['status']='read'
+  row['hash']=hashlib.sha256(json.dumps(row['entries'],ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+ except ValueError as e:
+  row['status']='failed'
+  row['errors'].append({'url':row.get('resolvedUrl',url),'error':str(e)})
+ row['capturedAt']=datetime.datetime.now(datetime.timezone.utc).isoformat()
+ return row
+
+def validate(rows,stage):
+ stage.write_text(json.dumps({'sources':rows},ensure_ascii=False),encoding='utf-8')
+ subprocess.run(['node',str(ROOT/'tools/filter-prediction-cache.js'),str(stage)],cwd=ROOT,check=True,timeout=20,stdout=subprocess.DEVNULL)
+ out=json.loads(stage.read_text('utf-8'))['sources']
+ for row in out:
+  if row['status']=='read' and not row['entries']:
+   row['status']='failed'
+   row['errors'].append({'url':row['url'],'error':'目标期正文未通过内容核验'})
+  for entry in row['entries']:
+   entry.pop('rawHtml',None)
+   entry['rawText']=entry.get('rawText','')[:1500]
+ return out
+
 def main():
- a=argparse.ArgumentParser();g=a.add_mutually_exclusive_group(required=True);g.add_argument('--period',type=int);g.add_argument('--today',action='store_true');a.add_argument('--gc-period',type=int);args=a.parse_args();out=[]
+ a=argparse.ArgumentParser();g=a.add_mutually_exclusive_group(required=True);g.add_argument('--period',type=int);g.add_argument('--today',action='store_true');a.add_argument('--gc-period',type=int);a.add_argument('--one',choices=[s['id'] for s in SLOTS]);args=a.parse_args();out=[]
  if args.today:
   now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
   args.period=now.timetuple().tm_yday
@@ -84,59 +188,29 @@ def main():
     status=json.loads((ROOT/'automatic-sync-status.json').read_text('utf-8'))
     checked=datetime.datetime.fromisoformat(status['checkedAt'])
     if status['status']=='success' and datetime.timedelta(0)<=now-checked<=datetime.timedelta(days=3):
-     last=status.get('sourceLatestPeriod') or max((int(issue)%1000 for issue in status['drawDates'] if int(issue)//1000==now.year),default=0)
+     known=max((int(issue)%1000 for issue in status['drawDates'] if int(issue)//1000==now.year),default=0)
+     last=max(int(status.get('sourceLatestPeriod') or 0),known)
      if last:args.gc_period=int(last)+1
    except (OSError,ValueError,TypeError,KeyError):
     pass
- for name,lot,url in SOURCES:
-  target=args.gc_period if lot=='gc' else args.period
-  row={'name':name,'lot':lot,'url':url,'period':target,'capturedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'entries':[],'errors':[]}
-  try:
-   if target is None:raise ValueError('缺少近期确认的港彩期号')
-   s=read(url);pages={url:s}
-   # Same-origin DOM frames contain actual forecast tables on several sources.
-   for src in re.findall(r'<iframe\b[^>]*src=[\"\x27]([^\"\x27]+)',s,re.I)[:8]:
-    u=urllib.parse.urljoin(url,html.unescape(src))
-    if urllib.parse.urlparse(u).netloc==urllib.parse.urlparse(url).netloc:
-     try:pages[u]=read(u)
-     except Exception as e:row['errors'].append({'url':u,'error':str(e)})
-   links=[];prefix={'xa':'ambbs','la':'lambbs','gc':'xgbbs'}[lot]
-   for page_url,page_body in list(pages.items()):
-    for href,label in re.findall(r'<a\b[^>]*href=["\x27]([^"\x27]+)["\x27][^>]*>(.*?)</a>',page_body,re.S|re.I):
-     u=urllib.parse.urljoin(page_url,html.unescape(href).strip());label=plain(label)
-     if urllib.parse.urlparse(u).netloc!=urllib.parse.urlparse(url).netloc or urllib.parse.urlparse(u).scheme not in ('http','https') or not re.search('码|平特|复式|复试|中|特|肖|杀|尾|头|波|五行|单双|大小|家禽|野兽',label) or not re.search(r'(?<!\d)0*'+str(target)+r'\s*期',label):continue
-     # Standard three-lottery paths must match the selected source. Other current-period columns are allowed.
-     if re.search('/(?:ambbs|lambbs|xgbbs)/',u) and '/'+prefix+'/' not in u:continue
-     if lot=='la' and re.search('新澳|新奥',label) or lot=='xa' and re.search('老澳|老奥',label):continue
-     if u not in links and len(links)<80:links.append(u)
-   def fetch_page(u):
-    try:return u,read(u),None
-    except Exception as e:return u,None,str(e)
-   with concurrent.futures.ThreadPoolExecutor(3) as executor:
-    for u,body,err in executor.map(fetch_page,links):
-     if err:row['errors'].append({'url':u,'error':err})
-     else:pages[u]=body
-   debug=ROOT/'tools/cloud-probe/pages';debug.mkdir(parents=True,exist_ok=True)
-   for u,body in pages.items():
-    key=hashlib.sha256(u.encode()).hexdigest()[:16]
-    (debug/(key+'.json')).write_text(json.dumps({'url':u,'lot':lot,'html':body},ensure_ascii=False),encoding='utf-8')
-    row['entries'].extend(parse(body,u,lot,target))
-   if not row['entries']:raise ValueError('页面可访问，但未提取到目标期预测；保留旧快照，不用空结果覆盖')
-   row['pageCount']=len(pages);row['status']='read';row['hash']=hashlib.sha256(json.dumps(row['entries'],ensure_ascii=False,sort_keys=True).encode()).hexdigest()
-  except Exception as e:row['status']='failed';row['errors'].append({'url':url,'error':str(e)})
-  out.append(row);print(name,row['status'],len(row['entries']),'entries',len(row['errors']),'errors',flush=True)
+ if args.one:
+  slot=next(s for s in SLOTS if s['id']==args.one)
+  with TemporaryDirectory() as temp:
+   row=validate([collect_source(slot,args.period,live=True)],Path(temp)/'one.json')[0]
+  print(json.dumps(row,ensure_ascii=True))
+  return
+ for slot in SLOTS:
+  target=args.gc_period if slot['lot']=='gc' else args.period
+  row=collect_source(slot,target)
+  out.append(row)
+  print(slot['id'],row['status'],len(row['entries']),'entries',len(row['errors']),'errors',flush=True)
  dest=ROOT/'prediction-source-cache.json';history=ROOT/'tools/local-collector/data/source-history.jsonl';history.parent.mkdir(parents=True,exist_ok=True)
  old=json.loads(dest.read_text('utf-8')) if dest.exists() else {'sources':[]}
  stage=dest.with_suffix('.tmp')
- stage.write_text(json.dumps({'sources':out},ensure_ascii=False),encoding='utf-8')
- subprocess.run(['node',str(ROOT/'tools/filter-prediction-cache.js'),str(stage)],cwd=ROOT,check=True,timeout=90)
- out=json.loads(stage.read_text('utf-8'))['sources']
+ out=validate(out,stage)
  by={r['url']:r for r in old['sources']}
  for row in out:
   prior=by.get(row['url'])
-  if row['status']=='read' and not row['entries']:
-   row['status']='failed'
-   row['errors'].append({'url':row['url'],'error':'目标期正文未通过内容核验'})
   row['rawHash']=row.get('hash')
   if row['status']=='read' and (not prior or prior.get('rawHash',prior.get('hash'))!=row.get('rawHash',row.get('hash')) or prior.get('period')!=row['period']):
    with history.open('a',encoding='utf-8') as f:f.write(json.dumps(row,ensure_ascii=False)+'\n')
