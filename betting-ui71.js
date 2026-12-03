@@ -41,20 +41,58 @@ function buttons(pool,label,issue,resultKnown,snapshot){if(!pool.length)return '
 function changes79(s,previous){const d=BettingChanges79.compare(previous,s);if(!d)return '<p style="font-size:11px">本期尚不足两份晚间时点，不能推断晚间变化；旧资料只作最终对照。</p>';const moved=d.zodiacs.filter(x=>x.move).sort((a,b)=>Math.abs(b.move)-Math.abs(a.move));return '<div id="bet79-changes" style="padding:7px;background:#edf7f4"><b>本期生肖投注变化 · '+esc(d.from)+' → '+esc(d.to)+'</b><p>'+(!moved.length?'12肖名次未变；金额和占比仍可变化。':moved.map(x=>esc(x.value)+' 第'+x.from+'→'+x.to+'名（'+(x.move>0?'升':'降')+Math.abs(x.move)+'位）').join('；'))+'</p><details><summary>逐肖看金额和占比变化</summary>'+d.zodiacs.map(x=>'<p>'+esc(x.value)+'：第'+x.from+'→'+x.to+'名；金额'+(x.money>=0?'+':'')+x.money.toLocaleString('zh-CN')+'元；占比'+(x.share>=0?'+':'')+(x.share*100).toFixed(2)+'个百分点</p>').join('')+'</details><small>号码榜有'+d.numbers.filter(x=>x.move).length+'/49码名次变化；生肖榜有'+moved.length+'/12肖名次变化。只比较本期已采快照，不说明下期必开或必不出。</small></div>';}
 function updateTimeline146(raw){
  if(!raw||!Array.isArray(raw.snapshots))return '';
- const see=new Set(),updates=[];
- const clock=stamp=>typeof stamp==='string'&&/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d/.test(stamp)?stamp.slice(11,16):'';
- for(const snap of raw.snapshots.slice().sort((a,b)=>Date.parse(a.collectedAt)-Date.parse(b.collectedAt))){
-  const times=[snap.websiteUpdatedAt,snap.flatWebsiteUpdatedAt];
-  if(!times.some(t=>clock(t)>='21:00'))continue;
-  const key=times.join('|')+'|'+Boolean(snap.resultSeenAtCollection);
-  if(see.has(key))continue;
-  see.add(key);updates.push(snap);
+ const stamp=s=>Date.parse(s?.collectedAt),local=s=>Number.isFinite(stamp(s))?new Date(stamp(s)+28800000).toISOString():'';
+ const observations=Array.isArray(raw.observations)?raw.observations:[];
+ const day=BettingSlots82.day(raw.result?.date)||observations.map(o=>BettingSlots82.day(o.scheduledAt)).filter(Boolean).sort().at(-1)||
+  raw.snapshots.map(local).filter(Boolean).sort().at(-1)?.slice(0,10);
+ const ordered=raw.snapshots.filter(s=>{
+  const time=local(s);
+  return time.slice(0,10)===day&&time.slice(11,16)>='21:00'&&time.slice(11,16)<='21:35';
+ }).slice().sort((a,b)=>stamp(a)-stamp(b));
+ const fixed=observations.find(o=>o.scheduledAt?.slice(0,16)===day+'T21:00');
+ const baseline=ordered.find(s=>s.id===fixed?.snapshotId);
+ const ranks=(s,field,prop)=>Array.isArray(s?.[field])&&s[field].length?s[field].map(v=>v?.[prop]??v).join(','):null;
+ const compare=(old,s)=>{
+  if(!old)return [];
+  const fields=[['numbers','n','号码'],['zodiacs','z','生肖'],['flatZodiacs','z','独立平特']];
+  return fields.flatMap(([field,prop,label])=>{
+   const a=ranks(old,field,prop),b=ranks(s,field,prop);
+   return a&&b&&a!==b?[label]:[];
+  });
+ };
+ let previous=baseline||null,firstRanks=null,firstUpdate=null,earlySamples=0;
+ const rows=[];
+ for(const snap of ordered){
+  const time=local(snap).slice(11,19),early=time>='21:01:00'&&time<'21:16:00',observing=time<'21:30:00';
+  if(early&&!snap.resultSeenAtCollection)earlySamples++;
+  if(baseline&&stamp(snap)<stamp(baseline))continue;
+  const main=snap.websiteUpdatedAt,flat=snap.flatWebsiteUpdatedAt;
+  const rankChanges=compare(previous,snap);
+  const clockChanged=!!previous&&[main&&previous.websiteUpdatedAt&&main!==previous.websiteUpdatedAt,
+   flat&&previous.flatWebsiteUpdatedAt&&flat!==previous.flatWebsiteUpdatedAt].some(Boolean);
+  if(observing&&early&&!snap.resultSeenAtCollection){
+   if(!firstRanks&&rankChanges.length)firstRanks=time;
+   if(!firstUpdate&&clockChanged)firstUpdate=time;
+  }
+  const fixedRow=observations.find(o=>o.snapshotId===snap.id&&o.collectedAt===snap.collectedAt&&
+   ['21:00','21:30','21:35'].includes(o.scheduledAt?.slice(11,16)));
+  if(!previous||snap===baseline||rankChanges.length||clockChanged||fixedRow||snap.resultSeenAtCollection&&!previous.resultSeenAtCollection){
+   const note=snap===baseline?'21:00 对照基线':!previous?'本窗首份留档':rankChanges.length?rankChanges.join('、')+'排名有变':
+    clockChanged?'源站标时有更新，完整榜单排名未见变化':'留档时排名未见变化';
+   rows.push('<p><b>'+esc(time)+'</b> 实采 · '+esc(note)+(snap.resultSeenAtCollection?' · 已见开奖结果':'')+
+    '<br>源站主榜 '+esc(main||'未标时')+(flat?' ｜ 平特 '+esc(flat):'')+'</p>');
+  }
+  previous=snap;
  }
- return '<details id="bet-updates146" class="card" open><summary>21:00 起源站更新留档</summary>'+
-  (updates.length?'<p>源站标时与本系统首次留存时间分开列出。开奖后或回读取得的记录仅供核对。</p>'+
-   updates.slice(-15).map(s=>'<p>主榜 '+esc(s.websiteUpdatedAt||'未标时')+(s.flatWebsiteUpdatedAt?' ｜ 平特榜 '+esc(s.flatWebsiteUpdatedAt):'')+
-    '<br>留存 '+esc(date(s.collectedAt))+' · '+(s.resultSeenAtCollection?'采时已见结果':s.captureKind==='change'?'变化探测':'按档案记录')+'</p>').join(''):'<p>本期已读留档里暂无源站标时在21:00之后的更新记录。</p>')+'</details>';
+ const early=firstRanks?'21:15 前首次观察到排名变化 '+firstRanks:
+  !baseline?'缺 21:00 基线，无法判断 21:15 前相对基线的变化':
+  !earlySamples?'21:01—21:15 没有已留存的可核对样本':'已有留档里，截至 21:15 未观察到排名变化';
+ return '<details id="bet-updates146" class="card" open><summary>21:00—21:30 榜单变化 · 优先看 21:15 前</summary>'+
+  '<p><b>'+esc(early)+'</b>'+(firstUpdate?' ｜ 首次观察到源站标时更新 '+esc(firstUpdate):'')+
+  '。源站标时和实际采到的时刻分列。21:35 留作开奖核对。</p>'+
+  (rows.join('')||'<p>本期还没有该时间段的有效留档。</p>')+'</details>';
 }
+
 function eveningFile80(raw){if(!raw?.observations?.length)return null;const snapshots=raw.observations.slice().sort((a,b)=>a.scheduledAt.localeCompare(b.scheduledAt)).map(o=>{const snap=raw.snapshots.find(s=>s.id===o.snapshotId);return snap?{...snap,collectedAt:o.collectedAt,scheduledAt:o.scheduledAt,phase:o.phase}:null;}).filter(Boolean);return snapshots.length?{...raw,snapshots}:null;}
 function eveningPanel80(latest){const obs=(latest.observations||[]).slice().sort((a,b)=>String(a.scheduledAt).localeCompare(String(b.scheduledAt)));let h='<div class="card" id="evening80"><b>晚间采集 · 固定时点与实际更新留档</b><p>云任务18:30及18:50预启动，19:00—21:30每半小时安排补启动检查；已有日志的时点不重复。GitHub调度仍可能延迟，无法保证准点。实际启动过晚的时点记缺失，不补造准点数据。白天不再安排自动采集。</p>';if(manifest?.eveningSchedule)h+='<p>云任务记录 '+esc(manifest.eveningSchedule.date)+'：'+manifest.eveningSchedule.slots.map(x=>esc(x.scheduledAt.slice(11,16))+' '+({success:'已运行（分彩结果见日志）',failed:'失败',missed:'错过，未补造'}[x.state]||esc(x.state))).join('；')+'</p>';if(!obs.length)return h+'<p>本期尚无成功读取的晚间时点；无法判断是网站未更新还是读取失败。旧资料只标作上次参考，不补造缺失时点。</p></div>';return h+obs.map((o,i)=>'<p>计划 '+esc(o.scheduledAt)+' · 实际 '+date(o.collectedAt)+' · '+(o.phase==='change'?'发现内容更新，按实际时间留存':o.phase==='final'?'最终对照':o.scheduledAt.slice(11,16)>='21:30'?'封盘后观察，不计早期判断':o.resultSeen?'采集时已有结果，退出预测统计':'晚间观察')+(i&&o.snapshotId===obs[i-1].snapshotId?' · 已采集，与上次同一榜单（未变化）':'')+'</p>').join('')+'</div>';}
 function slotStats82(periods,manual,cached){
@@ -139,7 +177,7 @@ function matchPanel117(report){
 }
 function showCore138(keptRankPanel=document.getElementById('rank-study125'),keptPairPanel=document.getElementById('bet-paired141')){if(activeTab!=='betting'){if(['rec','plan'].includes(activeTab)&&['xa','gc'].includes(CUR_LOT)&&!document.getElementById('betting-shortcut71'))document.getElementById('tabContent')?.insertAdjacentHTML('afterbegin','<div id="betting-shortcut71" class="card" style="padding:7px;font-size:12px"><button data-bet-open>📈 投注大数据 · 新澳／港彩</button><small> 看榜单变化与历史开奖对照</small></div>');return;}const box=document.getElementById('tabContent');if(!box)return;if(!['xa','gc','la'].includes(CUR_LOT)){box.innerHTML='<section class="card"><h3>📈 投注大数据</h3><p>新港彩尚无独立榜单。请在上方选择有留档的彩种。</p></section>';return;}const lot=CUR_LOT,data=summaries.get(lot),source=sourceFor(lot);
  if(activeArchiveLot!==lot){activeArchiveLot=lot;error='';detailError='';snapshotIndex=-1;}
- const meta=manifest?.lots?.[lot];if(!data&&!busy&&!error){load();}let h='<section id="bet71-top" class="card" data-bet-scope138="'+esc(lot+'|'+source)+'" style="font-size:12px"><h3>📈 投注大数据 · '+lotName(lot)+' · '+source+'站</h3><label>数据来源 <select data-bet-source103>'+(lot==='la'?'':'<option value="A" '+(source==='A'?'selected':'')+'>A站（原来源）</option>')+'<option value="B" '+(source==='B'?'selected':'')+'>B站（独立来源）</option></select></label><p>两站各自留档。生肖榜显示原站排名，金额加总是否一致以校验结果为准。独立平特榜另列，目前没有独立特肖榜。</p><p>'+(lot==='la'?'':'<a href="'+(source==='B'?'https://6ahbjh.4978gx.app:8448/hotbuy-rank':SOURCE)+'" target="_blank" rel="noopener noreferrer">查看资料原站</a> ')+'<button data-bet-live '+(lot==='la'&&!data||liveBusy.has(lot)||Date.now()<(liveCooldown101.get(lot)||0)?'disabled':'')+'>'+(liveBusy.has(lot)?'正在获取原站…':Date.now()<(liveCooldown101.get(lot)||0)?'限流冷却至 '+new Date(liveCooldown101.get(lot)).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai'}):(source==='B'?'⚡ 获取B站最新（留存参考）':'⚡ 立即获取最新（不记录）'))+'</button> <button data-bet-refresh '+(busy?'disabled':'')+'>'+(busy?'正在读取已采记录…':'🔄 查看已采记录')+'</button></p><p style="font-size:11px">独立服务器按晚间窗口探测榜单，发现变化时另存实际留存时间；20:30、21:00等固定时点继续保留，21:00后仅核对，不进入选用或统计（调度可能延迟）；页面打开本栏时每5分钟检查已采资料。“立即获取最新”随时经服务器请求原站，手机和电脑均可手动查看；“查看已采记录”重读云端已存资料。晚间自动记录不要求手机或电脑一直开机。原站“澳门”按你指定归新澳；香港归港彩。</p>';
+ const meta=manifest?.lots?.[lot];if(!data&&!busy&&!error){load();}let h='<section id="bet71-top" class="card" data-bet-scope138="'+esc(lot+'|'+source)+'" style="font-size:12px"><h3>📈 投注大数据 · '+lotName(lot)+' · '+source+'站</h3><label>数据来源 <select data-bet-source103>'+(lot==='la'?'':'<option value="A" '+(source==='A'?'selected':'')+'>A站（原来源）</option>')+'<option value="B" '+(source==='B'?'selected':'')+'>B站（独立来源）</option></select></label><p>两站各自留档。生肖榜显示原站排名，金额加总是否一致以校验结果为准。独立平特榜另列，目前没有独立特肖榜。</p><p>'+(lot==='la'?'':'<a href="'+(source==='B'?'https://6ahbjh.4978gx.app:8448/hotbuy-rank':SOURCE)+'" target="_blank" rel="noopener noreferrer">查看资料原站</a> ')+'<button data-bet-live '+(lot==='la'&&!data||liveBusy.has(lot)||Date.now()<(liveCooldown101.get(lot)||0)?'disabled':'')+'>'+(liveBusy.has(lot)?'正在获取原站…':Date.now()<(liveCooldown101.get(lot)||0)?'限流冷却至 '+new Date(liveCooldown101.get(lot)).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai'}):(source==='B'?'⚡ 获取B站最新（留存参考）':'⚡ 立即获取最新（不记录）'))+'</button> <button data-bet-refresh '+(busy?'disabled':'')+'>'+(busy?'正在读取已采记录…':'🔄 查看已采记录')+'</button></p><p style="font-size:11px">21:01—21:15约每分钟探测，其后约每3分钟探测至21:30前。发现变化时另存实际留存时间；20:30、21:00等固定时点继续保留，21:00后仅核对，不进入选用或统计（调度可能延迟）；页面打开本栏时每5分钟检查已采资料。“立即获取最新”随时经服务器请求原站，手机和电脑均可手动查看；“查看已采记录”重读云端已存资料。晚间自动记录不要求手机或电脑一直开机。原站“澳门”按你指定归新澳；香港归港彩。</p>';
 const channel=reader.state.sources[lot+'/summary.json'];if(channel)h+='<p style="font-size:11px;color:'+(channel==='raw'||channel==='api'?'#176c52':'#a25c00')+'">读取路径：'+({raw:'GitHub实时资料文件',api:'GitHub公开接口（备用）',B:'B站独立留存（不与A站混合）',server:'独立服务器准点留存（历史合并显示）',pages:'本站部署快照（可能滞后）',saved:'上次本机成功资料（本次联网失败，未更新）',local:'本地测试资料'}[channel]||channel)+'。请核对采集日及网站更新时间。</p>';if(reader.state.serverError)h+='<p style="color:#b33434">服务器连接未成功：'+esc(reader.state.serverError)+'；以下缓存不代表本次已更新。请点“立即获取最新”重试。</p>';if(error)h+='<p style="color:#b33434">刷新未完成：'+esc(error)+'。保留已读取资料，不显示虚构更新时间。</p>';
 const minute80=new Date(Date.now()+8*3600000).getUTCHours()*60+new Date(Date.now()+8*3600000).getUTCMinutes();if(minute80<19*60)h+='<p style="font-size:11px">白天按计划暂停自动采集，19:00起留存今晚变化。</p>';if(minute80>=19*60+10&&minute80<=21*60+45&&meta?.lastSuccessAt&&Date.now()-Date.parse(meta.lastSuccessAt)>90*60*1000)h+='<p style="color:#b33434">⚠️ 云采集已超过90分钟未成功，榜单可能陈旧。“查看已采记录”只重读缓存；可点“立即获取最新”临时查看原站。自动记录的失败原因见下方日志，手动结果不替代缺失时点。</p>';if(manifest){h+='<p style="font-size:11px">归档最近一次成功采集：'+date(meta?.lastSuccessAt)+'<br>上次云任务：'+date(manifest.lastAttemptAt)+' · '+({ok:'成功',partial:'部分成功，见日志',failed:'失败，保留旧资料'}[manifest.status]||'未知')+'；已采 '+(meta?.periodCount||0)+'期。</p>';if(manifest.status!=='ok')h+='<p style="color:#a25c00;font-size:11px">'+(meta?.lastSuccessAt&&Date.parse(meta.lastSuccessAt)>=Date.parse(manifest.lastAttemptAt)?'本彩最新榜单已采，部分历史或其他彩种资料未齐。':'本轮最新榜单未全部取得，保留旧资料。')+' '+esc(manifest.logs?.[0]?.path||'')+' · '+esc(manifest.logs?.[0]?.message||'有部分资料暂未取得')+'</p>';}
 h+='<p style="font-size:11px">怎么用：先分清新澳／港彩，再看特码与正码各自的对照。只发现不中特，不能据此排除三中三；生肖也要分别看特肖和平特肖。下方手动选用／排除会记录自己的操作。</p>';
