@@ -38,7 +38,7 @@ function summarizeCoverage(name,results){
   width+=result.pool.length;
   baseline+=result.baseline;
  }
- return {name,hist,n:results.length,h:hist.slice(3).reduce((sum,count)=>sum+count,0),width,baseline};
+ return {name,hist,n:results.length,exactThree:hist[3],h:hist.slice(3).reduce((sum,count)=>sum+count,0),width,baseline};
 }
 
 function normalHistory(sources,cutoff,slot){
@@ -122,7 +122,12 @@ function build(sources,{lot,period,expectedDay,draws=[],zod,slot=finalSlot,histo
   const changes=anchors.map(time=>({time,comparison:movements(stations.map((_,i)=>current.snapshot(i,time,kind)),terminal,kind)}));
   return {kind,final,pools,changes};
  });
- return {lot,period,slot,current,previous,kinds,history:histories[root.BettingSlots82.analysisSlots.indexOf(slot)],timing:clockCoverage(histories)};
+ const periodClocks=root.BettingSlots82.analysisSlots.concat('21:30').map(time=>{
+  const pools=mappedPools(stations.map((_,i)=>dateOrder?previous.snapshot(i,time,'number'):null),
+   stations.map((_,i)=>current.snapshot(i,time,'number')),previous.draw,'number');
+  return {time,pools};
+ });
+ return {lot,period,slot,current,previous,kinds,periodClocks,history:histories[root.BettingSlots82.analysisSlots.indexOf(slot)],timing:clockCoverage(histories)};
 }
 
 function clockCoverage(histories){
@@ -150,23 +155,37 @@ function table(headers,rows){
   headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+
   row.map(value=>'<td>'+esc(value)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
-function timingView(timing){
+function timingView(timing,scopes){
+ const first=scopes[0];
  const rate=row=>row.n?row.h+'/'+row.n+'（'+(100*row.h/row.n).toFixed(1)+'%）':'—';
- const comparisons=timing.map(({name,issues,clocks})=>{
+ const comparisons=scopes.map(i=>timing[i]).map(({name,issues,clocks})=>{
   const n=issues.size,best=Math.max(...clocks.map(row=>row.h));
   const leads=clocks.filter(row=>row.h===best).map(row=>row.slot);
   const note=!n?'缺少五个时点都可配对的期数。':!best?'共同样本里各时点均未覆盖3个正码。':
    leads.length===clocks.length?'五个时点各 '+best+'/'+n+'，持平。':
    leads.join('、')+'的历史覆盖次数最高，为 '+best+'/'+n+'。';
-  return '<details'+(name===poolNames[0]?' open':'')+' id="paired-clock144-'+poolNames.indexOf(name)+'"><summary>'+esc(name)+' · '+n+'个共同核对期</summary>'+
-   '<p>'+esc(note)+'</p>'+table(['时点','覆盖≥3正码','平均中正码','同宽随机','可配对期／超出共同样本','覆盖期号'],clocks.map(row=>[
-     row.slot,rate(row),row.n?row.meanHits.toFixed(2):'—',row.n?(row.baseline/row.n*100).toFixed(1)+'%':'—',
+  return '<details'+(name===poolNames[first]?' open':'')+' id="paired-clock144-'+poolNames.indexOf(name)+'"><summary>'+esc(name)+' · '+n+'个共同核对期</summary>'+
+   '<p>'+esc(note)+'</p>'+table(['时点','覆盖≥3正码','恰中3／中4至6期数','平均中正码','同宽随机','可配对期／超出共同样本','覆盖期号'],clocks.map(row=>[
+     row.slot,rate(row),row.n?row.exactThree+'／'+(row.h-row.exactThree):'—',row.n?row.meanHits.toFixed(2):'—',row.n?(row.baseline/row.n*100).toFixed(1)+'%':'—',
      row.available+'／'+(row.available-row.n),row.successes.map(issue=>issue%1000).join('、')||'—'
    ]))+
    (n?'<p>共同期号 '+esc([...issues].map(issue=>issue%1000).join('、'))+'</p>':'')+'</details>';
  });
  return '<h4 id="paired-timing144">哪个时点更有参考 · 同一批期数</h4><p>每个范围内，五个时点用完全相同的开奖期。单站需要上期和本期同刻榜单。交集、并集需要两站都齐。覆盖数只看6个正码，映射的号码池最多7码。超过共同样本的记录仍在下方逐期明细里。</p>'+
    comparisons.join('')+'<p>覆盖次数相同可先看更早的时点。历史覆盖和同宽随机用于衡量这批资料的参考价值。</p>';
+}
+function periodClockView(model,scopes){
+ const cell=(pool,draw)=>{
+  if(!pool)return '缺同刻榜单';
+  if(!draw)return '待开奖 · '+list(pool);
+  const hits=draw.n.filter(n=>pool.includes(n)),n=hits.length;
+  return '中'+n+'个 '+(n?'【'+list(hits)+'】':'')+(n>=3?' · 覆盖三中三':'')+' ｜ 候选 '+list(pool);
+ };
+ return '<h4 id="paired-period146">第'+model.period+'期 · 各时点正码命中</h4>'+
+  '<p>开奖六正码 '+(model.current.draw?esc(list(model.current.draw.n)):'待核对')+
+  '。覆盖三中三表示候选范围含有至少3个正码。实际保存的三码组在复盘逐组核对。</p>'+
+  table(['时点',...scopes.map(i=>poolNames[i])],model.periodClocks.map(({time,pools})=>
+   [time+(time>'21:00'?'（只核对）':''),...scopes.map(i=>cell(pools[i],model.current.draw))]));
 }
 function observed(pool,draw,kind,zod,date){
  if(!pool||!draw||(kind==='zodiac'&&!inZodiacYear(date)))return '—';
@@ -198,15 +217,17 @@ function changeView(kind,lot,period){
 }
 function view(model,{zod,apply}){
  const {period,slot,current,previous,kinds,history,timing}=model;
+ const scopes=model.lot==='la'?[1]:[0,1,2,3];
  const out=['<p>第'+period+'期'+(current.date?' · '+esc(current.date):'')+'。两站各用上期七码在本站 '+slot+' 的排名，映射到本期本站同刻的相同名次。</p>'];
  if(current.conflict||previous.conflict)out.push('<p role="alert">本期或上期开奖记录冲突，相关映射暂停核对。</p>');
  else if(!previous.draw||!previous.date)out.push('<p>缺上期开奖或开奖日期。仍可查看本期同日升降。</p>');
  else if(!current.draw)out.push('<p>本期正码与平肖待开奖核对。</p>');
- out.push(timingView(timing));
+ out.push(periodClockView(model,scopes),timingView(timing,scopes));
  for(const kind of kinds){
   const label=kind.kind==='number'?'号码':'生肖';
   out.push('<h4>'+slot+' · '+label+'映射与两站交集</h4>');
-  for(const [i,pool] of kind.pools.entries()){
+  for(const i of scopes){
+   const pool=kind.pools[i];
    out.push('<div style="margin:6px 0;padding:6px 9px;border-left:3px solid '+(i>=2?'#44738b':'#d5e0ea')+'"><b>'+poolNames[i]+
     '</b> '+esc(list(pool))+(pool?'（'+pool.length+(kind.kind==='number'?'码':'肖')+'）':'')+
     (current.draw&&pool?'<br><small>'+esc(observed(pool,current.draw,kind.kind,zod,current.date))+'</small>':''));
@@ -220,23 +241,23 @@ function view(model,{zod,apply}){
  out.push('<h4>'+slot+' · 号码映射覆盖至少3个正码</h4><p>单站使用本站有效期，交集和并集使用 '+history.entries.length+
   ' 个双站都完整的有效期。只数六个正码。空交集和不足3码照计入分母。缺当期配对 '+history.missingCurrent+' 期，缺上期配对 '+history.missingPrevious+
   ' 期，配对日期或结果冲突 '+history.conflicts+' 期。各期的同宽随机按实际池大小计算。</p>');
- out.push(table(['范围','至少3正码','平均池宽','同宽随机','命中0至6码的期数'],history.summary.map(r=>[
+ out.push(table(['范围','至少3正码','平均池宽','同宽随机','命中0至6码的期数'],scopes.map(i=>history.summary[i]).map(r=>[
   r.name,r.n?r.h+'/'+r.n+'（'+(r.h*100/r.n).toFixed(1)+'%）':'暂无样本',r.n?(r.width/r.n).toFixed(1)+' 码':'—',
   r.n?(r.baseline*100/r.n).toFixed(1)+'%':'—',r.n?r.hist.join(' / '):'—'
  ])));
  if(history.detailsEntries.length){
   out.push('<details id="paired141-history"><summary>逐期核对正码、候选及命中明细</summary>'+
-   table(['期号／日期',...poolNames],history.detailsEntries.slice().reverse().map(entry=>[
-    entry.issue%1000+'期 · '+entry.date,...entry.results.map(r=>!r?'缺同刻配对':r.hits.length+' 中／'+r.pool.length+
+   table(['期号／日期',...scopes.map(i=>poolNames[i])],history.detailsEntries.slice().reverse().map(entry=>[
+    entry.issue%1000+'期 · '+entry.date,...scopes.map(i=>entry.results[i]).map(r=>!r?'缺同刻配对':r.hits.length+' 中／'+r.pool.length+
      ' 码'+(r.hits.length?'【'+list(r.hits)+'】':'')+'；候选 '+list(r.pool))
    ]))+'</details>');
  }
  out.push('<p>升降以名次为准，第2名到第5名为下降。金额占比单独列出。持平只比较两个端点。</p>');
- for(const kind of kinds.slice().reverse())out.push(changeView(kind,model.lot,period));
+ if(model.lot!=='la')for(const kind of kinds.slice().reverse())out.push(changeView(kind,model.lot,period));
  return out.join('');
 }
 function panel(lot,period){
- return '<details id="bet-paired141" class="card" data-pair-scope141="'+lot+'|'+period+'"><summary><b>按时点对照 · 映射交集、升降与正码覆盖</b></summary>'+
+ return '<details id="bet-paired141" class="card" data-pair-scope141="'+lot+'|'+period+'"><summary><b>按时点对照 · '+(lot==='la'?'B站映射与正码覆盖':'映射交集、升降与正码覆盖')+'</b></summary>'+
   '<p><label>核对时点 <select data-pair-slot143>'+root.BettingSlots82.analysisSlots.map(slot=>'<option'+(slot===finalSlot?' selected':'')+'>'+slot+'</option>').join('')+'</select></label> <button type="button" data-pair-refresh141>重读两站留存</button></p><div data-pair-output141></div></details>';
 }
 
@@ -263,7 +284,7 @@ async function refresh(panel,{force=false}={}){
  if(!rendered.has(out)){notice.hidden=false;notice.textContent='正在读取两站已存快照…';}
  button.disabled=true;
  const draws=(typeof __DR_FULL!=='undefined'&&__DR_FULL?__DR_FULL:DR).slice();
- const request=Promise.allSettled(stations.map(source=>root.BettingData71.study125(lot,source,draws,target,{force})));
+ const request=Promise.allSettled(stations.map(source=>lot==='la'&&source==='A'?{periods:[],reports:[]}:root.BettingData71.study125(lot,source,draws,target,{force})));
  requests.set(panel,request);
  try{
   const reads=await request;
