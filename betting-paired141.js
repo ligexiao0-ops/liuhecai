@@ -24,7 +24,8 @@ function mappedPools(previous,current,draw,kind,zod){
  const stationPools=previous.map((before,i)=>{
   if(!before||!current[i]||!draw||(kind==='zodiac'&&!zod))return null;
   const old=root.BettingTimeline134.values(before,kind),latest=root.BettingTimeline134.values(current[i],kind);
-  return [...new Set(draw.n.concat(draw.t).map(n=>latest[old.indexOf(kind==='number'?n:zod(n))]))];
+  const marks=draw.n.concat(draw.t).map(n=>old.indexOf(kind==='number'?n:zod(n)));
+  return marks.some(i=>i<0||latest[i]===undefined)?null:[...new Set(marks.map(i=>latest[i]))];
  });
  const [a,b]=stationPools;
  return [...stationPools,a&&b?a.filter(value=>b.includes(value)):null,a&&b?[...new Set(a.concat(b))]:null];

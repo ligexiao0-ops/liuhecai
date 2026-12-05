@@ -68,27 +68,57 @@ function refreshDelay(){
 function targetSection(panel){
  return panel?.isConnected&&panel.dataset.lot===CUR_LOT;
 }
+function reviewData(data){
+ if(!data.result)return data;
+ const list=typeof __DR_FULL!=='undefined'&&__DR_FULL?__DR_FULL:typeof DR!=='undefined'?DR:[];
+ const local=list.filter(r=>Number(r.p)===data.period&&r.n?.length===6);
+ const numbers=r=>r.n.slice().sort((a,b)=>a-b).join(',')+'|'+r.t;
+ if(!local.some(r=>numbers(r)!==numbers(data.result)))return data;
+ const audit=data.audit?{...data.audit,rows:data.audit.rows.map(row=>({...row,stations:row.stations.map(s=>{
+  if(!s.mapping)return s;
+  const {number,zodiac}=s.mapping;
+  return {...s,mapping:{...s.mapping,number:number?{...number,normalHits:null,specialHit:null,actualSpecial:null}:null,
+   zodiac:zodiac?{...zodiac,sevenHits:null,specialHit:null,actualSpecial:null}:null}};
+ })}))}:null;
+ return {...data,result:null,audit,conflict:true,rows:data.rows.map(row=>({...row,
+  captures:row.captures.map(c=>({...c,declines:[]})),reference:row.reference?{...row.reference,grade:null}:null
+ }))};
+}
 function update(panel){
  if(!targetSection(panel))return;
  const [lot,period]=[panel.dataset.lot,+panel.dataset.period];
  const out=panel.querySelector('[data-focus153-output]');
  if(!out||!supported.includes(lot))return;
  const id=key(lot,period),entry=cache.get(id);
- if(entry?.data)out.innerHTML=table(entry.data);
- if(entry?.error)out.innerHTML='<p role="status">采集档案读取未完成，请稍后刷新。</p>'+(entry.data?table(entry.data):'');
+ const paint=(el,data)=>{
+  const node=el.querySelector('[data-focus153-output]');
+  if(!node||node.__focusData154===data)return;
+  node.__focusData154=data;
+  const betting=el.id==='bet-focus154',view=reviewData(data);
+  node.innerHTML=(view.conflict?'<p role="status">来源开奖与系统录入有冲突，暂停该期命中核对。</p>':'')+
+   (betting?'':table(view))+(root.BettingAudit154?.render(view,betting?'bet':'material')||'');
+ };
+ if(entry?.data)paint(panel,entry.data);
+ if(entry?.error&&!entry.data)out.innerHTML='<p role="status">采集档案读取未完成，请稍后刷新。</p>'+(entry.data?table(entry.data):'');
  if(entry?.busy||entry&&Date.now()-entry.at<refreshDelay())return;
  cache.set(id,{...entry,busy:true,at:Date.now()});
+ const sameContext=el=>targetSection(el)&&el.dataset.lot===lot&&+el.dataset.period===period;
  request(lot,period).then(data=>{
+  const previous=entry?.data;
+  if(previous&&JSON.stringify(data)===JSON.stringify(previous))data=previous;
   cache.set(id,{data,at:Date.now()});
-  const current=document.getElementById('material-guide152');
-  if(targetSection(current)&&current.dataset.lot===lot&&+current.dataset.period===period)
-   current.querySelector('[data-focus153-output]').innerHTML=table(data);
+  for(const name of ['material-guide152','bet-focus154']){
+   const current=document.getElementById(name);
+   if(sameContext(current))paint(current,data);
+  }
  }).catch(()=>{
   cache.set(id,{data:entry?.data,error:true,at:Date.now()});
-  const current=document.getElementById('material-guide152');
-  if(targetSection(current)&&current.dataset.lot===lot&&+current.dataset.period===period)
-   current.querySelector('[data-focus153-output]').innerHTML=(entry?.data?table(entry.data):'')+
-    '<p role="status">采集档案读取未完成，请稍后刷新。</p>';
+  for(const name of ['material-guide152','bet-focus154']){
+   const current=document.getElementById(name);
+   if(!sameContext(current))continue;
+   if(entry?.data)paint(current,entry.data);
+   else current.querySelector('[data-focus153-output]').innerHTML='<p role="status">采集档案读取未完成，请稍后刷新。</p>';
+  }
  });
  if(cache.size>40)cache.delete(cache.keys().next().value);
 }
@@ -106,7 +136,12 @@ function panel({lot,target,activePeriod,draws}){
  queueMicrotask(()=>update(document.getElementById('material-guide152')));
  return html;
 }
-root.MaterialGuide152={panel};
+function auditPanel(lot,period){
+ if(!supported.includes(lot)||!validPeriod(period))return '';
+ queueMicrotask(()=>update(document.getElementById('bet-focus154')));
+ return '<section id="bet-focus154" data-lot="'+esc(lot)+'" data-period="'+period+'"><div data-focus153-output><p>正在读取采集核查…</p></div></section>';
+}
+root.MaterialGuide152={panel,auditPanel};
 document.addEventListener('change',e=>{
  if(!e.target.matches?.('[data-material-period153]'))return;
  const box=e.target.closest('#material-guide152'),period=+e.target.value;
@@ -117,7 +152,7 @@ document.addEventListener('change',e=>{
  update(box);
 });
 setInterval(()=>{
- if(!document.hidden)update(document.getElementById('material-guide152'));
+ if(!document.hidden)for(const id of ['material-guide152','bet-focus154'])update(document.getElementById(id));
 },30000);
 const style=document.createElement('style');style.textContent="\n.focus153-scroll{overflow:auto;max-width:100%}.focus153{border-collapse:collapse;width:100%;font-size:12px}\n.focus153 th,.focus153 td{vertical-align:top;text-align:left;border-bottom:1px solid #d5e0eb;padding:6px}\n.focus153 thead th{background:#edf4fc;color:#225078}.focus153 tbody th{width:24%;min-width:82px}\n.focus153 .focus153-window th{background:#edf4fc;color:#225078}.focus153-capture{margin-top:5px;font-weight:400}.focus153-capture small{display:block;color:#466076}\n.focus153-capture .focus153-opened{color:#79541d}.focus153-plays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}\n.focus153-line{margin:2px 0}.focus153-line>small:first-child{color:#345874;font-weight:700;white-space:nowrap}\n.focus153-verdict{color:#444b63;margin-left:4px;white-space:nowrap}.focus153-draw{margin:7px 0}\n@media(max-width:600px){.focus153-plays{grid-template-columns:1fr}.focus153 tbody th{width:31%;min-width:76px}.focus153 th,.focus153 td{padding:5px 4px}}";
 document.head.appendChild(style);

@@ -8,12 +8,20 @@ const flat=s=>(s?.flatZodiacs||[]).map(x=>typeof x==='string'?x:x.z);
 const valid=(a,universe)=>a.length===universe.length&&new Set(a).size===a.length&&a.every(x=>universe.includes(x));
 function choose(n,k){if(k<0||k>n)return 0;let a=1;for(let i=1;i<=k;i++)a=a*(n-i+1)/i;return a;}
 function zero(size,k){return choose(49-size,k)/choose(49,k);}
-function stats(tests){
+function stats(tests,zodiac=false){
   const n=tests.length,sum=k=>tests.reduce((a,t)=>a+t[k],0);
+  if(zodiac)return {n,sevenZero:sum('sevenZero'),specialZero:sum('specialZero'),linkedFull:sum('linkedFull'),
+   baseSpecial:sum('baseSpecial'),meanZodiac:n?sum('seven')/n:null};
   return {n,normalZero:sum('normalZero'),specialZero:sum('specialZero'),triple:sum('triple'),baseNormal:sum('baseNormal'),baseSpecial:sum('baseSpecial'),baseTriple:sum('baseTriple'),meanNormal:n?sum('normalCount')/n:null};
 }
 function evaluate(pool,draw,zod,zodiac=false){
-  const p=new Set(zodiac?balls.filter(n=>pool.includes(zod(n))):pool),normal=draw.n.filter(n=>p.has(n)).length;
+  if(zodiac){
+   const chosen=new Set(pool),actual=new Set(draw.n.concat(draw.t).map(zod));
+   const hits=[...chosen].filter(z=>actual.has(z)),special=zod(draw.t);
+   return {zodiacHits:hits,seven:hits.length,sevenZero:Number(!hits.length),specialZero:Number(!chosen.has(special)),
+    linkedFull:Number(chosen.size>0&&hits.length===chosen.size),baseSpecial:1-balls.filter(n=>chosen.has(zod(n))).length/49};
+  }
+  const p=new Set(pool),normal=draw.n.filter(n=>p.has(n)).length;
   let triple=0;for(let k=3;k<=6;k++)triple+=choose(p.size,k)*choose(49-p.size,6-k)/choose(49,6);
   return {normalZero:Number(!normal),specialZero:Number(!p.has(draw.t)),triple:Number(normal>=3),normalCount:normal,baseNormal:zero(p.size,6),baseSpecial:1-p.size/49,baseTriple:triple};
 }
@@ -26,8 +34,8 @@ const rules=[
 ];
 function analyze(aItems,bItems,{zod,target,currentA,currentB}={}){
   const clean=items=>new Map(items.filter(r=>valid(ns(r.snapshot),balls)&&valid(zs(r.snapshot),animals)&&r.date>='2026-02-17'&&r.date<='2026-12-31').map(r=>[Number(r.issue),r]));
-  const A=clean(aItems),B=clean(bItems),paired=[...A.keys()].filter(i=>B.has(i)&&A.get(i).date===B.get(i).date).sort((a,b)=>a-b);
-  const conflicts=paired.filter(i=>JSON.stringify([...A.get(i).draw.n].sort((a,b)=>a-b).concat(A.get(i).draw.t))!==JSON.stringify([...B.get(i).draw.n].sort((a,b)=>a-b).concat(B.get(i).draw.t)));
+  const A=clean(aItems),B=clean(bItems),paired=[...A.keys()].filter(i=>B.has(i)).sort((a,b)=>a-b);
+  const conflicts=paired.filter(i=>A.get(i).date!==B.get(i).date||JSON.stringify([...A.get(i).draw.n].sort((a,b)=>a-b).concat(A.get(i).draw.t))!==JSON.stringify([...B.get(i).draw.n].sort((a,b)=>a-b).concat(B.get(i).draw.t)));
   const usable=paired.filter(i=>!conflicts.includes(i));
   const rows=rules.map(rule=>{
     const tests=[];let empty=0,missing=0;
@@ -38,12 +46,12 @@ function analyze(aItems,bItems,{zod,target,currentA,currentB}={}){
       const pool=rule.pool(A.get(sourceIssue)?.snapshot,B.get(sourceIssue)?.snapshot);
       if(!pool?.length){empty++;continue;}
       const draw=(rule.source==='B'?B.get(issue):A.get(issue)).draw,hit=evaluate(pool,draw,zod,rule.zodiac);
-      tests.push({...hit,issue,pool,seven:rule.zodiac?pool.filter(z=>draw.n.concat(draw.t).some(n=>zod(n)===z)).length:null});
+      tests.push({...hit,issue,pool});
     }
     const previousIssue=target?2026000+target-1:null;
     const aa=rule.previous?A.get(previousIssue)?.snapshot:currentA,bb=rule.previous?B.get(previousIssue)?.snapshot:currentB;
     const current=(rule.source==='A'?aa:rule.source==='B'?bb:aa&&bb)?rule.pool(aa,bb):null,split=Math.floor(tests.length*.7);
-    return {...rule,tests,...stats(tests),early:stats(tests.slice(0,split)),check:stats(tests.slice(split)),empty,missing,current};
+    return {...rule,tests,...stats(tests,rule.zodiac),early:stats(tests.slice(0,split),rule.zodiac),check:stats(tests.slice(split),rule.zodiac),empty,missing,current};
   });
   return {target,a:A.size,b:B.size,paired:paired.length,conflicts:conflicts.length,n:usable.length,rows};
 }
@@ -51,8 +59,9 @@ const rate=(h,n)=>n?h+'/'+n+'（'+(100*h/n).toFixed(1)+'%）':'暂无样本';
 function table(heads,rows){return '<div style="overflow-x:auto"><table style="min-width:650px;width:100%;font-size:12px"><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table></div>';}
 function html(report){
   return '<h4>两站同排名／前九肖验证</h4><p>A站有效 '+report.a+'期，B站有效 '+report.b+'期，同期同刻可配对 '+report.paired+'期，开奖冲突 '+report.conflicts+'期，实际核对 '+report.n+'期。下表每条规则每期仅计一次，空集合跳过，不记成排除成功。</p>'
-    +table(['规则','有效期／空组／缺上期','正码全避开','特码避开','池内至少3个正码','平均中正码','后30%正码全避开'],report.rows.map(r=>[r.label,r.n+' / '+r.empty+' / '+r.missing,rate(r.normalZero,r.n),rate(r.specialZero,r.n),rate(r.triple,r.n),r.meanNormal?.toFixed(2)??'—',rate(r.check.normalZero,r.check.n)]))
-    +report.rows.filter(r=>r.current?.length).map(r=>'<p><b>'+esc(r.label)+'</b> 【'+r.current.map(x=>esc(typeof x==='number'?String(x).padStart(2,'0'):x)).join('、')+'】'+(r.nine?' · 连肖候选池，仍须检查当前组限制。 <button type="button" data-nine125="'+r.current.join(',')+'" data-target125="'+report.target+'">应用到本期九肖①</button>':' · 候选排除观察池。')+' 历史排除正码 '+rate(r.normalZero,r.n)+'，相同池宽随机 '+(r.n?(100*r.baseNormal/r.n).toFixed(1)+'%':'—')+'；排除特码 '+rate(r.specialZero,r.n)+'，随机 '+(r.n?(100*r.baseSpecial/r.n).toFixed(1)+'%':'—')+'。'+(r.n<20?'样本不足20期，暂不自动加权。':'先固定规则继续前向留存，不按整段最优结果自动排除。')+'</p>').join('')
+    +table(['号码规则','有效期／空组／缺上期','正码全避开','特码避开','池内至少3个正码','平均中正码'],report.rows.filter(r=>!r.zodiac).map(r=>[r.label,r.n+' / '+r.empty+' / '+r.missing,rate(r.normalZero,r.n),rate(r.specialZero,r.n),rate(r.triple,r.n),r.meanNormal?.toFixed(2)??'—']))
+    +table(['生肖规则','有效期／空组／缺上期','七球未见候选肖','特肖避开','候选生肖全出现','平均覆盖几肖'],report.rows.filter(r=>r.zodiac).map(r=>[r.label,r.n+' / '+r.empty+' / '+r.missing,rate(r.sevenZero,r.n),rate(r.specialZero,r.n),rate(r.linkedFull,r.n),r.meanZodiac?.toFixed(2)??'—']))
+    +report.rows.filter(r=>r.current?.length).map(r=>'<p><b>'+esc(r.label)+'</b> 【'+r.current.map(x=>esc(typeof x==='number'?String(x).padStart(2,'0'):x)).join('、')+'】'+(r.nine?' · 连肖候选池 <button type="button" data-nine125="'+r.current.join(',')+'" data-target125="'+report.target+'">应用到本期九肖①</button>':'')+'。</p>').join('')
     +report.rows.filter(r=>r.nine).map(r=>'<p>'+esc(r.label)+'覆盖的七球不同生肖数分布 '+Array.from({length:8},(_,k)=>k+'肖 '+r.tests.filter(t=>t.seven===k).length+'期').join(' · ')+'。不等于九连肖全中。</p>').join('')
     +'<p>前九肖集合可以连续两期相同，名次顺序相同也并非不可能。两站同排名只是待检验特征；正码避开、特码避开和三中三至少3码分开核对。多规则筛选所得表现不等于下期保证。</p>';
 }
@@ -76,7 +85,7 @@ function attributesRaw126(rows,attrs,model){
 const attributeCache126=new Map();
 function attributes125(rows,attrs,model){const key=JSON.stringify([rows.slice(-90),balls.map(attrs)]);if(attributeCache126.has(key))return attributeCache126.get(key);const html=attributesRaw126(rows,attrs,model);if(attributeCache126.size>=3)attributeCache126.delete(attributeCache126.keys().next().value);attributeCache126.set(key,html);return html;}
 function migration127(a,b,{zod,target,currentA,currentB}={}){
- const maps=[a,b].map(rows=>new Map(rows.map(r=>[Number(r.issue),r]))),same=(x,y)=>x&&y&&x.draw.t===y.draw.t&&x.draw.n.slice().sort((a,b)=>a-b).join()===y.draw.n.slice().sort((a,b)=>a-b).join();
+ const maps=[a,b].map(rows=>new Map(rows.map(r=>[Number(r.issue),r]))),same=(x,y)=>x&&y&&x.date===y.date&&x.draw.t===y.draw.t&&x.draw.n.slice().sort((a,b)=>a-b).join()===y.draw.n.slice().sort((a,b)=>a-b).join();
  function move(previous,current,kind,mode){
   if(!previous||!valid(ns(previous.snapshot),balls)||!valid(zs(previous.snapshot),animals))return null;
   const old=kind==='number'?ns(previous.snapshot):zs(previous.snapshot),ready=!!current&&valid(ns(current),balls)&&valid(zs(current),animals),next=kind==='number'?ns(current):zs(current),numbers=mode==='special'?[previous.draw.t]:previous.draw.n.concat(previous.draw.t),values=numbers.map(n=>kind==='number'?n:zod(n));
@@ -91,25 +100,25 @@ function migration127(a,b,{zod,target,currentA,currentB}={}){
   for(const issue of issues){
    if(maps[0].has(issue)&&maps[1].has(issue)&&!same(maps[0].get(issue),maps[1].get(issue)))continue;
    const prev=maps.map(m=>m.get(issue-1));
-   if(['intersection','union'].includes(source)&&!same(prev[0],prev[1]))continue;
-   const current=maps.map(m=>m.get(issue)),moved=maps.map((m,i)=>move(prev[i],current[i]?.snapshot,kind,mode)),pool=combine(...moved),draw=(source==='B'?current[1]:current[0])?.draw;
+   if(prev[0]&&prev[1]&&!same(prev[0],prev[1])||['intersection','union'].includes(source)&&!same(prev[0],prev[1]))continue;
+   const current=maps.map(m=>m.get(issue)),moved=maps.map((m,i)=>move(prev[i]?.date&&current[i]?.date&&prev[i].date>=current[i].date?null:prev[i],current[i]?.snapshot,kind,mode)),pool=combine(...moved),draw=(source==='B'?current[1]:current[0])?.draw;
    if(!pool||!draw)continue;if(!pool.length){empty++;continue;}
    tests.push({...evaluate(pool,draw,zod,kind==='zodiac'),issue});
   }
   const previous=maps.map(m=>m.get(2026000+target-1)),moved=[move(previous[0],currentA,kind,mode),move(previous[1],currentB,kind,mode)];
   const conflict=previous[0]&&previous[1]&&!same(previous[0],previous[1]);
   const current=conflict||(['intersection','union'].includes(source)&&!same(previous[0],previous[1]))?null:combine(...moved);
-  groups.push({kind,mode,source,current,samplePeriods:tests.map(t=>t.issue%1000),positions:source==='A'?moved[0]?.positions:source==='B'?moved[1]?.positions:null,details:source==='A'?moved[0]?.details:source==='B'?moved[1]?.details:null,sourcePeriod:source==='A'?moved[0]?.sourcePeriod:source==='B'?moved[1]?.sourcePeriod:null,previousUpdated:source==='A'?moved[0]?.previousUpdated:moved[1]?.previousUpdated,currentUpdated:source==='A'?moved[0]?.currentUpdated:moved[1]?.currentUpdated,...stats(tests),empty});
+  groups.push({kind,mode,source,current,samplePeriods:tests.map(t=>t.issue%1000),positions:source==='A'?moved[0]?.positions:source==='B'?moved[1]?.positions:null,details:source==='A'?moved[0]?.details:source==='B'?moved[1]?.details:null,sourcePeriod:source==='A'?moved[0]?.sourcePeriod:source==='B'?moved[1]?.sourcePeriod:null,previousUpdated:source==='A'?moved[0]?.previousUpdated:moved[1]?.previousUpdated,currentUpdated:source==='A'?moved[0]?.currentUpdated:moved[1]?.currentUpdated,...stats(tests,kind==='zodiac'),empty});
  }
  return {target,groups};
 }
 function migrationHtml127(report){
  const names={A:'A站迁移',B:'B站迁移',intersection:'两站迁移交集',union:'两站迁移并集'};
  return '<section class="card"><h3>A／B分站生肖与号码 · 上期名次迁移选择／排除</h3><p>勾选映射号码后加入三中三池。多组自动合并去重，池内号码可再组合。</p>'+report.groups.map(r=>{
-  const label=(r.mode==='special'?'上期特码单名次 · ':'上期七球名次 · ')+(r.kind==='number'?'号码 · ':'生肖 · ')+names[r.source];
+  const label=(r.mode==='special'?(r.kind==='number'?'上期特码单名次 · ':'上期特肖单名次 · '):'上期七球名次 · ')+(r.kind==='number'?'号码 · ':'生肖 · ')+names[r.source];
   const mapping=r.details?'<p>上期第'+r.sourcePeriod+'期 → 本期第'+report.target+'期，同一来源、同一时点</p>'+table(['上期开奖位置','上期号码','上期生肖','上期'+(r.kind==='number'?'号码投注':'生肖投注')+'排名','本期该名次对应'+(r.kind==='number'?'号码':'生肖')],r.details.map(d=>[d.position,String(d.number).padStart(2,'0'),d.zodiac,'第'+d.rank+'名',d.mapped===null?'待本期同刻榜单':typeof d.mapped==='number'?String(d.mapped).padStart(2,'0'):d.mapped])):'';
-  const body=r.current===null?'<p>缺少上期或本期同刻榜单，暂不生成。</p>':!r.current?.length?'<p>交集为空，未添加其他项目。</p>':'<p>'+r.current.map(v=>'<label style="display:inline-block;padding:4px"><input type="checkbox" data-migration-value127="'+v+'" checked> '+(typeof v==='number'?String(v).padStart(2,'0'):esc(v))+'</label>').join(' ')+'</p><p><select data-migration-game127><option value="z3">三中三号码池</option><option value="te">特码号码池</option>'+(r.kind==='zodiac'?'<option value="lx" selected>连肖N选K候选生肖</option>':'')+'</select> <button data-migration-action127="copy">复制勾选项</button> <button type="button" data-migration-action127="pick">加入所选号码池</button> <button data-migration-action127="exclude">排除勾选项</button>'+(r.kind==='zodiac'&&r.current.length>=5?' <button data-migration-action127="max4">本组最多取4肖</button>':'')+'</p><small data-migration-status140 role="status" style="display:block;min-height:1.4em;line-height:1.4;overflow-x:auto;white-space:nowrap"></small>';
-  return '<div style="border:1px solid #d9e3ea;padding:8px;margin:6px 0" data-migration-card127 data-review-only="'+(report.reviewOnly?'1':'0')+'" data-deadline="'+(report.deadline||'')+'" data-target="'+report.target+'" data-lot="'+esc(CUR_LOT)+'" data-kind="'+r.kind+'" data-label="'+esc(label)+'"><b>'+esc(label)+'</b>'+(r.positions?'<p>上期名次【'+r.positions.join('、')+'】</p>':'')+'<p>原站更新 '+esc(r.previousUpdated||'未知')+' → '+esc(r.currentUpdated||'尚未取得')+'。采集同刻不一定代表源站更新同刻。</p>'+mapping+body+'<p>本项有效期号【'+(r.samplePeriods||[]).join('、')+'】</p><p>历史有效 '+r.n+'期；正码全避开 '+rate(r.normalZero,r.n)+'；特码避开 '+rate(r.specialZero,r.n)+'；池内至少3正码 '+rate(r.triple,r.n)+'。'+(r.n?'相同池宽随机正码全避开 '+(100*r.baseNormal/r.n).toFixed(1)+'%。':'')+'空组 '+r.empty+'期未算成功。</p></div>';
+  const body=r.current===null?'<p>缺少上期或本期同刻榜单，暂不生成。</p>':!r.current?.length?'<p>交集为空，未添加其他项目。</p>':'<p>'+r.current.map(v=>'<label style="display:inline-block;padding:4px"><input type="checkbox" data-migration-value127="'+v+'" checked> '+(typeof v==='number'?String(v).padStart(2,'0'):esc(v))+'</label>').join(' ')+'</p><p><select data-migration-game127>'+(r.kind==='zodiac'?'<option value="lx">连肖N选K候选生肖</option>':'<option value="z3">三中三号码池</option><option value="te">特码号码池</option>')+'</select> <button data-migration-action127="copy">复制勾选项</button> <button type="button" data-migration-action127="pick">加入所选候选池</button> <button data-migration-action127="exclude">排除勾选项</button>'+(r.kind==='zodiac'&&r.current.length>=5?' <button data-migration-action127="max4">本组最多取4肖</button>':'')+'</p><small data-migration-status140 role="status" style="display:block;min-height:1.4em;line-height:1.4;overflow-x:auto;white-space:nowrap"></small>';
+  return '<div style="border:1px solid #d9e3ea;padding:8px;margin:6px 0" data-migration-card127 data-review-only="'+(report.reviewOnly?'1':'0')+'" data-deadline="'+(report.deadline||'')+'" data-target="'+report.target+'" data-lot="'+esc(CUR_LOT)+'" data-kind="'+r.kind+'" data-label="'+esc(label)+'"><b>'+esc(label)+'</b>'+(r.positions?'<p>上期名次【'+r.positions.join('、')+'】</p>':'')+'<p>原站更新 '+esc(r.previousUpdated||'未知')+' → '+esc(r.currentUpdated||'尚未取得')+'。采集同刻不一定代表源站更新同刻。</p>'+mapping+body+'<p>本项有效期号【'+(r.samplePeriods||[]).join('、')+'】</p><p>历史有效 '+r.n+'期；'+(r.kind==='zodiac'?(r.mode==='special'?'特肖命中 '+rate(r.n-r.specialZero,r.n):'七球去重生肖组全中 '+rate(r.linkedFull,r.n)+'；平均覆盖 '+(r.meanZodiac?.toFixed(2)??'—')+' 肖'):'正码全避开 '+rate(r.normalZero,r.n)+'；特码避开 '+rate(r.specialZero,r.n)+'；池内至少3正码 '+rate(r.triple,r.n))+'。'+'空组 '+r.empty+'期未算成功。</p></div>';
  }).join('')+'</section>';
 }
 function archiveBuild129(a,b,target,zod){return BettingSlots82.analysisSlots.map(slot=>{
@@ -134,12 +143,18 @@ function compact130(records,retained,lot,period,a,b){
  const alreadyDrawn=!!d||[a,b].some(source=>source.periods?.some(row=>Number(row.period)===period&&row.result));
  const deadline=Date.parse(BettingSlots82.expectedDay(lot,period,pToDate(period))+'T21:30:00+08:00');
  const reviewOnly=period!==NEXT||alreadyDrawn||!Number.isFinite(deadline);
- const settled=group=>{if(conflict)return '开奖冲突，暂停核对';if(!d)return '待开奖／待录入';if(!group.current?.length)return '无有效候选';const pool=group.kind==='number'?group.current:balls.filter(n=>group.current.includes(gz(n))),hit=d.n.filter(n=>pool.includes(n));return '正码 '+hit.length+'个【'+hit.join('、')+'】；特码 '+(pool.includes(d.t)?'中 '+d.t:'未中');};
+ const settled=group=>{if(conflict)return '开奖冲突，暂停核对';if(!d)return '待开奖／待录入';if(!group.current?.length)return '无有效候选';const pool=group.current;if(group.kind==='zodiac'){
+ if(group.mode==='special')return '实开特肖 '+gz(d.t)+' · '+(pool.includes(gz(d.t))?'中':'未中');
+ const h=[...new Set(pool)].filter(z=>new Set(d.n.concat(d.t).map(gz)).has(z));
+ return '七球去重命中 '+h.length+' 肖【'+(h.join('、')||'无')+'】';
+ }
+ if(group.mode==='special')return '实开特码 '+d.t+' · '+(pool.includes(d.t)?'中':'未中');
+ const hit=d.n.filter(n=>pool.includes(n));return '正码 '+hit.length+'个【'+hit.join('、')+'】；特码 '+(pool.includes(d.t)?'中 '+d.t:'未中');};
  const name={A:'A站',B:'B站',intersection:'交集',union:'并集'},format=pool=>pool===null?'缺少同刻资料':pool.length?pool.map(v=>typeof v==='number'?String(v).padStart(2,'0'):v).join('、'):'空集';
- return '<p>按时点分组，A、B站各自独立。所有候选都保留在这里；点“复制／排除”只展开当前一项。</p><p><b>本期核对</b>：每组分别统计，不跨组相加。</p>'+records.map(record=>'<section style="margin:12px 0;padding:8px;border:1px solid #d9e3ea;border-radius:9px"><h4 style="margin:4px 0 8px">'+record.slot+(record.slot>='21:30'?' · 最终观察':' · 开奖前观察')+'</h4><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px">'+['A','B'].map(source=>'<div data-source-card133="'+source+'" style="padding:9px;border-radius:7px;background:'+(source==='A'?'#f0f7ff':'#faf3ff')+'"><b style="color:'+(source==='A'?'#155baa':'#7e379f')+'">'+source+'站 · 第'+period+'期</b>'+entries.filter(r=>r.slot===record.slot&&r.group.source===source).map(r=>{const g=r.group,index=entries.indexOf(r),label=g.mode==='special'?(g.kind==='number'?'上期特码单名次':'上期特肖单名次'):(g.kind==='number'?'七球号码位次':'七球生肖位次');return '<div data-option133 style="padding:9px 0;border-top:1px solid #dbe3eb;margin-top:7px"><div style="font-size:12px;color:#4d5965">'+label+'</div><div style="font-size:15px;font-weight:600;color:#111;line-height:1.8;word-break:break-word">'+esc(format(g.current))+'</div><small>上期名次 '+(g.positions?.join('、')||'暂无')+' · '+esc(settled(g))+'</small><div><button data-pool-open130="'+index+'" data-view130="'+esc(key)+'" data-pool-row132="'+esc(JSON.stringify({...r,lot,reviewOnly,deadline}))+'" style="margin-top:5px">复制／排除／排名明细</button></div></div>';}).join('')+'</div>').join('')+'</div></section>').join('')+'<p>“避正”要求池内号码在六个正码中全部未出；生肖则要求该肖未出正码。分子不能跨策略相加。</p><details><summary>其他迁移策略历史统计</summary>'+weak130(entries)+'</details>';
+ return '<p>按时点分组，A、B站各自独立。所有候选都保留在这里；点“复制／排除”只展开当前一项。</p><p><b>本期核对</b>：每组分别统计，不跨组相加。</p>'+records.map(record=>'<section style="margin:12px 0;padding:8px;border:1px solid #d9e3ea;border-radius:9px"><h4 style="margin:4px 0 8px">'+record.slot+(record.slot>='21:30'?' · 最终观察':' · 开奖前观察')+'</h4><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px">'+['A','B'].map(source=>'<div data-source-card133="'+source+'" style="padding:9px;border-radius:7px;background:'+(source==='A'?'#f0f7ff':'#faf3ff')+'"><b style="color:'+(source==='A'?'#155baa':'#7e379f')+'">'+source+'站 · 第'+period+'期</b>'+entries.filter(r=>r.slot===record.slot&&r.group.source===source).map(r=>{const g=r.group,index=entries.indexOf(r),label=g.mode==='special'?(g.kind==='number'?'上期特码单名次':'上期特肖单名次'):(g.kind==='number'?'七球号码位次':'七球生肖位次');return '<div data-option133 style="padding:9px 0;border-top:1px solid #dbe3eb;margin-top:7px"><div style="font-size:12px;color:#4d5965">'+label+'</div><div style="font-size:15px;font-weight:600;color:#111;line-height:1.8;word-break:break-word">'+esc(format(g.current))+'</div><small>上期名次 '+(g.positions?.join('、')||'暂无')+' · '+esc(settled(g))+'</small><div><button data-pool-open130="'+index+'" data-view130="'+esc(key)+'" data-pool-row132="'+esc(JSON.stringify({...r,lot,reviewOnly,deadline}))+'" style="margin-top:5px">复制／排除／排名明细</button></div></div>';}).join('')+'</div>').join('')+'</div></section>').join('')+'<p>号码按球核对，生肖按七球去重核对。上期特肖单名次只与本期特肖对照。</p><details><summary>其他迁移策略历史统计</summary>'+weak130(entries)+'</details>';
 
 }
-function weak130(entries){const rows=entries.filter(r=>r.group.n>0).map(r=>{const g=r.group;return {r,delta:g.triple/g.n-g.baseTriple/g.n};}).sort((a,b)=>a.delta-b.delta).slice(0,4);return '<h4>表现偏低的三中三范围 · 供反向观察</h4>'+table(['时点／来源','类型','≥3正码／有效期','同池宽随机','差值','解释'],rows.map(({r,delta})=>{const g=r.group;return [r.slot+' '+g.source,g.kind==='number'?'号码':'生肖号码范围',rate(g.triple,g.n),(100*g.baseTriple/g.n).toFixed(1)+'%',(100*delta).toFixed(1)+'个百分点',g.n<12?'不足12期，先观察':'样本内比较，不能直接认定下期全避开'];}));}
+function weak130(entries){const rows=entries.filter(r=>r.group.kind==='number'&&r.group.mode==='seven'&&r.group.n>0).map(r=>{const g=r.group;return {r,delta:g.triple/g.n-g.baseTriple/g.n};}).sort((a,b)=>a.delta-b.delta).slice(0,4);return '<h4>表现偏低的三中三范围 · 供反向观察</h4>'+table(['时点／来源','类型','≥3正码／有效期','同池宽随机','差值','解释'],rows.map(({r,delta})=>{const g=r.group;return [r.slot+' '+g.source,'号码',rate(g.triple,g.n),(100*g.baseTriple/g.n).toFixed(1)+'%',(100*delta).toFixed(1)+'个百分点',g.n<12?'不足12期，先观察':'样本内比较，不能直接认定下期全避开'];}));}
 async function history129(a,b,lot,target,slot){
  let savedPeriods=[];try{savedPeriods=(await read129(lot,null)).map(r=>r.target);}catch{}
  const allPeriods=[...new Set([target,...savedPeriods,...(a.periods||[]).map(p=>Number(p.period)),...(b.periods||[]).map(p=>Number(p.period))])].filter(p=>p<=target).sort((x,y)=>y-x),chosen=Number(UP['rank_history129_'+lot])||target,period=allPeriods.includes(chosen)?chosen:target;
@@ -202,7 +217,7 @@ if(typeof document!=='undefined')document.addEventListener('click',e=>{
   if(chosen.length<5){showClickFeedback('最多4肖限制需要至少勾选5肖');return;}
   const rule={zods:chosen.slice(),min:0,max:4};UP.lx_grp_limits=UP.lx_grp_limits||[];if(!UP.lx_grp_limits.some(r=>JSON.stringify(r)===JSON.stringify(rule)))UP.lx_grp_limits.push(rule);
  }else{
-  const pool=game==='lx'?chosen:kind==='zodiac'?balls.filter(n=>chosen.includes(gz(n))):chosen,exclude=action==='exclude';
+  const pool=chosen,exclude=action==='exclude';
   const key=game==='lx'?(exclude?'lx_excl_zods':'lx_pick_n_zods'):game==='z3'?(exclude?'zm3_excl_nums':'zm3_pick_pool'):(exclude?'te_excl_nums':'te_pick_pool');
   if(game==='lx'&&exclude&&chosen.some(z=>(UP.lx_force_zods||[]).includes(z))){showClickFeedback('与必选生肖冲突，请先调整必选');return;}
   if(!exclude&&game==='z3'){
