@@ -69,7 +69,7 @@ function show(){
  }else h+='<p>已选择'+selected.length+'项，请至少选2项。</p>';
  h+='<details><summary>已保存的资料交集</summary>'+(UP.sourceIntersectionHistory||[]).filter(x=>x.lot===CUR_LOT).slice().reverse().map(x=>'<p>第'+x.period+'期 · '+x.items.length+'项：'+CandidateDisplay.summary(x.pool)+'<br><small>'+esc(x.items.map(i=>i.label).join(' ∩ '))+'</small></p>').join('')+'</details>';
  const position=SourceJournal.position((UP.sourceForecasts||[]).filter(r=>r.lot===CUR_LOT),DR,gz);h+='<details><summary>九肖同位置排除检验</summary><p>同来源连续两期才纳入；上期特肖位置映射到本期九肖。'+(position.length?'未开出 '+position.filter(r=>r.success).length+'/'+position.length:'暂无成对已保存样本，不能证明有效。')+'</p></details>';h+='</div></section>';
- h+=window.MaterialGuide152?.panel({lot:CUR_LOT,target:+NEXT,activePeriod:period,sources,extract:candidates,draws:DR,history:UP.sourceForecasts,zodiac:gz})||'';
+ h+=window.MaterialGuide152?.panel({lot:CUR_LOT,target:+NEXT,activePeriod:period,draws:typeof __DR_FULL!=='undefined'&&__DR_FULL?__DR_FULL:DR})||'';
  document.getElementById('tabContent')?.insertAdjacentHTML('afterbegin',h);
 }
 async function load(){

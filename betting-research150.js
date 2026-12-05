@@ -9,6 +9,23 @@ const stamp=value=>{
  return Number.isFinite(time)?new Date(time+28800000).toISOString().slice(0,19).replace('T',' '):'';
 };
 const list=items=>items.map(n=>typeof n==='number'?String(n).padStart(2,'0'):esc(n)).join('、');
+function mark(items,hits=[]){
+ const hit=new Set(hits||[]);
+ return (items||[]).map(value=>{
+  const selected=hit.has(value);
+  return '<span class="focus153-value'+(selected?' focus153-hit':'')+'"'+(selected?' title="命中"':'')+'>'+
+   root.CandidateDisplay.pool([value])+(selected?'<span class="focus153-tick" aria-label="命中">✓</span>':'')+'</span>';
+ }).join('');
+}
+function actualHits(v,k){
+ const g=v.grade;
+ if(!g)return [];
+ if(k==='pool')return g.normalHits;
+ if(k==='triple')return g.tripleHits;
+ if(k==='special')return g.hits.special?[g.actualSpecial]:[];
+ if(k==='specialZodiacs')return g.hits.specialZodiacs?[g.actualZodiac]:[];
+ return g[k]||[];
+}
 const chosen=new Map();
 const key=v=>v.trigger+'|'+v.stamp;
 const checkKey=c=>'check|'+c.source+'|'+c.stamp;
@@ -36,7 +53,7 @@ function tableRows(v){
  return '<div class="bet-research151-attributes"><h4>三中三与特码 · 号码属性</h4>'+
   '<table style="width:100%;font-size:12px;table-layout:fixed;text-align:left"><colgroup><col style="width:43px"><col style="width:81px"><col></colgroup>'+
   '<thead><tr><th>号码</th><th>入选项目</th><th>属性</th></tr></thead><tbody>'+
-  rows.map(a=>'<tr><th>'+list([a.n])+'</th><td>'+types(a.n)+'</td><td>'+
+  rows.map(a=>'<tr><th>'+mark([a.n],[...actualHits(v,'pool'),...actualHits(v,'special')])+'</th><td>'+types(a.n)+'</td><td>'+
    [a.zodiac+'肖',a.wave+'波',a.element,a.size+a.parity,a.sumParity+' '+a.sum,a.head+'头 '+a.tail+'尾',a.family+'肖']
     .map(esc).join(' · ')+'</td></tr>').join('')+'</tbody></table></div>';
 }
@@ -53,7 +70,7 @@ function outcome(grade,k){
  const hit=grade.hits[k]?'准':'错';
  if(k==='pool'||k==='triple'){
   const ns=k==='pool'?grade.normalHits:grade.tripleHits;
-  return hit+' · 中 '+ns.length+' 个正码'+(ns.length?'（'+list(ns)+'）':'');
+  return hit+' · 中 '+ns.length+' 个正码'+(ns.length?'（'+mark(ns,ns)+'）':'');
  }
  if(['three','four','five'].includes(k))return hit+' · 中 '+grade[k].length+' 肖'+(grade[k].length?'（'+list(grade[k])+'）':'');
  return hit;
@@ -63,9 +80,9 @@ function detail(v,stats,check=null){
  return (check?'<p><b>'+esc(stamp(check.stamp))+' · '+esc(check.source)+'站检查</b> · 榜单未变，沿用下方版本。源站 '+esc(check.updated||'未标时')+'</p>':'')+
   '<p><b>'+esc(stamp(v.stamp))+' · '+esc(v.trigger)+'站触发'+tag+'</b></p>'+
   '<dl class="bet-research150-sets" style="margin:0">'+Object.entries(labels).map(([k,label])=>
-   '<dt><b>'+label+'</b></dt><dd style="margin:0 0 8px">'+list(v.sets[k])+
+   '<dt><b>'+label+'</b></dt><dd style="margin:0 0 8px">'+mark(v.sets[k],actualHits(v,k))+
    '<br><small>'+outcome(v.grade,k)+' · 随机基准 '+pct(v.baselines[k])+'</small></dd>').join('')+'</dl>'+
-  (v.grade?'<p>开奖结果 · 特码 '+list([v.grade.actualSpecial])+'（'+esc(v.grade.actualZodiac)+'）</p>':'')+
+  (v.grade?'<p>开奖结果 · 特码 '+mark([v.grade.actualSpecial],[v.grade.actualSpecial])+'（'+esc(v.grade.actualZodiac)+'）</p>':'')+
   tableRows(v)+'<details><summary>本版依据、概率与历史成绩</summary>'+
   '<p>号码、特肖与连肖分别评分，按榜单当前名次及金额占比、同站升降、最近 '+v.historyN+
    ' 期实际开奖的平滑频率综合评分。'+(v.model===151?'结合两站的同窗口名次表现与号码属性分布。四连和三连从五连中按整组表现延伸。':'三组连肖来自同一生肖排序。')+'特肖单独选出。</p>'+
@@ -94,7 +111,10 @@ function render(raw){
   '<div data-bet-research150-result>'+detail(current.version,research.stats,current.check)+'</div></section>';
 }
 let active=null;
-root.BettingResearch150={render(raw){active=raw;return render(raw);}};
+root.BettingResearch150={render(raw){active=raw;return render(raw);},colorNumbers:mark,markZodiacs:mark};
+const style=document.createElement('style');
+style.textContent='.focus153-value{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap;margin-right:2px}.focus153-hit{outline:2px solid #d18108;outline-offset:-1px;border-radius:6px;padding:0 2px}.focus153-tick{font-size:10px;font-weight:800;color:#855014;margin:0 1px}';
+document.head.appendChild(style);
 document.addEventListener('change',e=>{
  const select=e.target.closest?.('[data-bet-research150]');
  if(!select||!active||select.dataset.betResearch150!==active.lot+'|'+active.issue)return;

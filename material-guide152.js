@@ -1,97 +1,124 @@
 (function(root){
 'use strict';
-const keys=['te','specialZodiac','normal','z3','z3in2','z2','lx','pt','p7','exclude'];
-const games={
- te:['特码与属性','只核对特码。大小、单双、波色、五行、合数、头尾都换成具体号码集合，再比较范围大小。'],
- specialZodiac:['特肖','只核对特码的生肖。根据当年号码表换算覆盖码数，同样三肖可能覆盖 12 或 13 码。'],
- normal:['平码范围','只核对 6 个正码，至少覆盖 1 个。另记中码数量，避免把大范围天然较高的覆盖率当成预测优势。'],
- z3:['三中三／复式','只核对 6 个正码。单组三码全中；8 码池至少中三个。主三码和池子分开留成绩。'],
- z3in2:['三中二','系统按所选三码中至少两个正码记覆盖，另记实际中 2 个还是 3 个。'],
- z2:['二中二','指定的两个号码均在 6 个正码内。多个两数组分别核对。'],
- lx:['连肖','用 7 球的去重生肖核对，整组全出现才算中。三连、四连、五连分开比较。'],
- pt:['资料平特一肖','资料录入的平特一肖按正码或特码任一球出现该肖核对。大数据的仅正码平肖另看。'],
- p7:['平特号码范围','网站明确写平特号码范围时，用 7 球核对至少中 1 个，单列成绩。'],
- exclude:['排除与交集','先分清杀的是正码、特码还是生肖。排除按其适用范围计算，特码杀项取剩余码再与同类资料取交集。']
-};
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-function choose(n,k){
- if(k<0||k>n)return 0;
- let value=1;
- for(let i=1;i<=k;i++)value=value*(n-i+1)/i;
- return value;
+const supported=['xa','gc'];
+const selection=new Map();
+const cache=new Map();
+const base=['https://network-check-production-92cd.up.railway.app','https://688638.top'];
+const validPeriod=p=>Number.isInteger(p)&&p>=1&&p<=366;
+const beijing=value=>{
+ const stamp=Date.parse(value);
+ return Number.isFinite(stamp)?new Date(stamp+28800000).toISOString().slice(11,19):'';
+};
+function key(lot,period){return lot+'|'+period;}
+
+function declineText(c){
+ const observed=(c.declines||[]).flatMap(d=>{
+  const hit=d.items.filter(x=>x.hit);
+  if(!hit.length)return [];
+  return [esc(d.board)+' '+hit.map(x=>esc(x.z)+' '+x.from+'→'+x.to).join('、')];
+ });
+ return observed.length?'<small class="focus153-opened">开出降位肖 '+observed.join('<br>')+
+  (c.comparedAt?'<br>对照 '+esc(beijing(c.comparedAt)):'')+'</small>':'';
 }
-function coverage(width,drawCount,min){
- let count=0;
- for(let i=min;i<=Math.min(width,drawCount);i++)count+=choose(width,i)*choose(49-width,drawCount-i);
- return count/choose(49,drawCount);
+function timeRow(row){
+ const numbers=root.BettingResearch150.colorNumbers,zodiacs=root.BettingResearch150.markZodiacs;
+ const v=row.reference,sets=v?.sets,g=v?.grade;
+ const hits=(k,detail='')=>g?'<small class="focus153-verdict">'+(g.hits[k]?'准':'错')+detail+'</small>':'';
+ const line=(label,content,verdict='')=>'<div class="focus153-line"><small>'+label+'</small> '+content+verdict+'</div>';
+ const title=sets?'<div class="focus153-plays">'+
+  '<div>'+['five','four','three'].map((k,i)=>line(['五连','四连','三连'][i],zodiacs(sets[k],g?.[k]),hits(k,g?' '+g[k].length+'/'+sets[k].length:''))).join('')+'</div>'+
+  '<div>'+line('8码池',numbers(sets.pool,g?.normalHits),hits('pool',g?' 中'+g.normalHits.length:''))+
+  line('主三码',numbers(sets.triple,g?.tripleHits),hits('triple',g?' 中'+g.tripleHits.length:''))+'</div>'+
+  '<div>'+line('特码',numbers(sets.special,g?.hits.special?[g.actualSpecial]:[]),hits('special'))+'</div>'+
+  '<div>'+line('特肖',zodiacs(sets.specialZodiacs,g?.hits.specialZodiacs?[g.actualZodiac]:[]),hits('specialZodiacs'))+'</div>'+
+  '</div>':'<small>这次变化已留档，暂无当时的方案。</small>';
+ return '<tr data-focus153-slot="'+esc(row.slot)+'"><th scope="row"><b>'+esc(row.slot)+'</b>'+(row.closing?' <small>收尾核对</small>':'')+
+  row.captures.map(c=>'<div class="focus153-capture"><b>'+esc(c.source)+'站 '+esc(beijing(c.stamp))+'</b>'+
+   '<small>'+esc(c.changes.join('、'))+'</small>'+declineText(c)+'</div>').join('')+'</th><td>'+title+'</td></tr>';
 }
-const pct=x=>(100*x).toFixed(x<.01?3:1)+'%';
-function classify(v){
- return v.action==='exclude'?'exclude':v.game==='te'&&v.kind==='生肖'?'specialZodiac':v.game;
+function table(data){
+ const numbers=root.BettingResearch150.colorNumbers,draw=data.result;
+ const headline=draw?'<p class="focus153-draw"><b>'+esc(data.day)+' 开奖</b> '+numbers(draw.n,draw.n)+
+  ' <b>特</b> '+numbers([draw.t],[draw.t])+'</p>':'<p>'+esc(data.day)+'</p>';
+ if(!data.rows.length)return headline+'<p>原有固定时点和 21:00–21:15 暂无已采到的榜单变化。</p>';
+ return headline+
+  '<div class="focus153-scroll"><table class="focus153"><thead><tr><th scope="col">时点／实采</th><th scope="col">连肖、三中三、特码、特肖</th></tr></thead><tbody>'+
+  data.rows.map((row,i)=>{const onset=row.slot>='21:00'&&row.slot<='21:15'&&(i===0||data.rows[i-1].slot<'21:00');return (onset?'<tr class="focus153-window"><th colspan="2" scope="colgroup">21:00–21:15 变榜</th></tr>':'')+timeRow(row);}).join('')+'</tbody></table></div>';
 }
-function format(v){
- return v.values.map(x=>typeof x==='number'&&v.kind==='号码'?String(x).padStart(2,'0'):String(x)).join('、');
+async function request(lot,period){
+ let last;
+ for(const host of base){
+  try{
+   const url=host+'/api/betting/focus?'+new URLSearchParams({lot,issue:2026000+period});
+   const r=await fetch(url,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(7000)});
+   if(!r.ok)throw Error('HTTP '+r.status);
+   const data=await r.json();
+   if(data.lot!==lot||data.period!==period||!Array.isArray(data.rows))throw Error('归档期号不符');
+   return data;
+  }catch(e){last=e;}
+ }
+ throw last||Error('稍后再试');
 }
-function panel({lot,target,activePeriod,sources,extract,draws,history,zodiac}){
- const current=sources.filter(s=>s.lot===lot&&+s.period===target);
- const stats=new Map(keys.map(k=>[k,{now:new Map(),raw:0,n:0,h:0,periods:new Set()}]));
- const seen=new Set();
- let pending=0;
- for(const row of current){
-  for(const entry of row.entries){
-   const claim=extract(entry);
-   if(!claim){if(entry.status==='pending')pending++;continue;}
-   const bucket=stats.get(classify(claim));if(!bucket)continue;
-   const id=JSON.stringify([claim.action,claim.pool.slice().sort()]);
-   const group=bucket.now.get(id)||{claim,title:entry.title,hosts:new Set()};
-   let host='';
-   try{host=new URL(entry.url||row.url).hostname;}catch{}
-   if(host)group.hosts.add(host);
-   bucket.raw++;
-   bucket.now.set(id,group);
-  }
- }
- const dr=new Map((draws||[]).filter(r=>r.n?.length===6&&new Set(r.n.concat(r.t)).size===7).map(r=>[Number(r.p),r]));
- const stored=(history||[]).slice();
- for(const source of sources){
-  if(source.lot!==lot||+source.period>=target||!dr.has(+source.period))continue;
-  for(const entry of source.entries){
-   const c=extract(entry);
-   if(c)stored.push({...c,lot,period:+source.period,source:source.url,title:entry.title});
-  }
- }
- for(const r of stored){
-  if(r.lot!==lot||r.period>=target||!r.pool?.length||!dr.has(r.period))continue;
-  const bucket=stats.get(classify(r));if(!bucket)continue;
-  const id=JSON.stringify([r.source,r.title,r.period,r.game,r.action,r.pool.slice().sort()]);
-  if(seen.has(id))continue;
-  seen.add(id);
-  const audit=root.SourceJournal.grade(r,dr.get(r.period),zodiac);
-  if(!audit)continue;
-  bucket.n++;bucket.h+=audit.success?1:0;bucket.periods.add(r.period);
- }
- const validCount=[...stats.values()].reduce((a,g)=>a+g.now.size,0);
- const summary=validCount?'本期有 '+validCount+' 组可核对内容，来自 '+current.filter(s=>s.entries.some(e=>extract(e))).length+' 个入口。可按玩法查看重合和分歧。':'当前预测期缺少已验证的网页正文，待来源补齐后再做同类交叉验证。';
- let h='<section class="card" id="material-guide152"><h3>玩法分析与本期资料方案</h3><p><b>第'+target+'期</b> · '+esc(summary)+
-  (pending?' 另有 '+pending+' 项待更新。':'')+(activePeriod!==target?' 上方历史资料与这里的本期方案分开。':'')+'</p>'+
-  '<ol><li>先对齐彩种、期号和实采时间。以 20:30 和 21:00 的大数据分别做对照，保留各自的原版。</li>'+
-  '<li>按玩法比对同口径的范围、组合和排除项。两站同一组合只列一次，来源重合供核查。</li>'+
-  '<li>录入开奖后按原版复盘。比同宽随机基准，并同时记录命中次数和分母。</li></ol>'+
-  '<button data-material-betting152>查看该彩种随榜参考</button>';
- for(const k of keys){
-  const bucket=stats.get(k),[label,note]=games[k];
-  const repeated=[...bucket.now.values()].filter(v=>v.hosts.size>=2).sort((a,b)=>b.hosts.size-a.hosts.size).slice(0,3);
-  h+='<details><summary><b>'+label+'</b> · 当前 '+bucket.now.size+' 组</summary><p>'+note+'</p>'+
-   (bucket.n?'<p>网页归档及个人留存复核 '+bucket.h+'/'+bucket.n+'（'+pct(bucket.h/bucket.n)+'），涉及 '+bucket.periods.size+
-    ' 期。按逐条内容计算，同一资料去重。历史回读也列入这个口径。</p>':'<p>当前无已保存并完成开奖核对的样本。</p>')+
-   (repeated.length?'<p>来源重合 '+repeated.map(v=>esc(v.title+'【'+format(v.claim)+'】')+'（'+v.hosts.size+' 域名）').join(' · ')+'</p>':'')+
-   '</details>';
- }
- const examples=[['12 个特码',12/49],['3 肖覆盖 12 码',12/49],['8 码池至少中 3 个正码',coverage(8,6,3)],
-  ['主三码全中',coverage(3,6,3)],['指定三码至少中二',coverage(3,6,2)],['二中二',coverage(2,6,2)]];
- return h+'<details><summary>同宽随机基准与解释</summary><p>按 49 个号码等概率、6 个正码不放回计算。多组或多版本分别核对，重叠组合的概率不能直接相加。</p><ul>'+
-  examples.map(([label,rate])=>'<li>'+label+' '+pct(rate)+'</li>').join('')+'</ul></details></section>';
+function refreshDelay(){
+ const time=beijing(new Date().toISOString());
+ return time>='21:00:00'&&time<'21:17:00'?30000:180000;
+}
+function targetSection(panel){
+ return panel?.isConnected&&panel.dataset.lot===CUR_LOT;
+}
+function update(panel){
+ if(!targetSection(panel))return;
+ const [lot,period]=[panel.dataset.lot,+panel.dataset.period];
+ const out=panel.querySelector('[data-focus153-output]');
+ if(!out||!supported.includes(lot))return;
+ const id=key(lot,period),entry=cache.get(id);
+ if(entry?.data)out.innerHTML=table(entry.data);
+ if(entry?.error)out.innerHTML='<p role="status">采集档案读取未完成，请稍后刷新。</p>'+(entry.data?table(entry.data):'');
+ if(entry?.busy||entry&&Date.now()-entry.at<refreshDelay())return;
+ cache.set(id,{...entry,busy:true,at:Date.now()});
+ request(lot,period).then(data=>{
+  cache.set(id,{data,at:Date.now()});
+  const current=document.getElementById('material-guide152');
+  if(targetSection(current)&&current.dataset.lot===lot&&+current.dataset.period===period)
+   current.querySelector('[data-focus153-output]').innerHTML=table(data);
+ }).catch(()=>{
+  cache.set(id,{data:entry?.data,error:true,at:Date.now()});
+  const current=document.getElementById('material-guide152');
+  if(targetSection(current)&&current.dataset.lot===lot&&+current.dataset.period===period)
+   current.querySelector('[data-focus153-output]').innerHTML=(entry?.data?table(entry.data):'')+
+    '<p role="status">采集档案读取未完成，请稍后刷新。</p>';
+ });
+ if(cache.size>40)cache.delete(cache.keys().next().value);
+}
+function panel({lot,target,activePeriod,draws}){
+ const recent=(draws||[]).map(d=>+d.p).filter(validPeriod).sort((a,b)=>b-a).slice(0,12);
+ const period=selection.get(lot)||(validPeriod(activePeriod)?activePeriod:target);
+ const choices=[...new Set([target,period,...recent])].filter(validPeriod);
+ const html='<section class="card" id="material-guide152" data-lot="'+esc(lot)+'" data-period="'+period+'">'+
+  '<h3>玩法分析与本期资料方案</h3>'+
+  (supported.includes(lot)?'<label>期号 <select data-material-period153>'+
+   choices.map(p=>'<option value="'+p+'"'+(p===period?' selected':'')+'>'+p+'期'+(p===target?'（本期）':'')+'</option>').join('')+
+   '</select></label> <small>原有固定时点 · 21:00–21:15 每 3 分钟检查 · 有变化才列出 · ✓ 表示命中</small>'+
+   '<div data-focus153-output><p>正在读取变榜留档…</p></div>':
+   '<p>这个彩种暂无可用于该表的 A/B 榜单留档。</p>')+'</section>';
+ queueMicrotask(()=>update(document.getElementById('material-guide152')));
+ return html;
 }
 root.MaterialGuide152={panel};
-document.addEventListener('click',e=>{if(e.target.closest?.('[data-material-betting152]'))switchTab('betting');});
+document.addEventListener('change',e=>{
+ if(!e.target.matches?.('[data-material-period153]'))return;
+ const box=e.target.closest('#material-guide152'),period=+e.target.value;
+ if(!box||!validPeriod(period))return;
+ selection.set(box.dataset.lot,period);
+ box.dataset.period=period;
+ box.querySelector('[data-focus153-output]').innerHTML='<p>正在读取变榜留档…</p>';
+ update(box);
+});
+setInterval(()=>{
+ if(!document.hidden)update(document.getElementById('material-guide152'));
+},30000);
+const style=document.createElement('style');style.textContent="\n.focus153-scroll{overflow:auto;max-width:100%}.focus153{border-collapse:collapse;width:100%;font-size:12px}\n.focus153 th,.focus153 td{vertical-align:top;text-align:left;border-bottom:1px solid #d5e0eb;padding:6px}\n.focus153 thead th{background:#edf4fc;color:#225078}.focus153 tbody th{width:24%;min-width:82px}\n.focus153 .focus153-window th{background:#edf4fc;color:#225078}.focus153-capture{margin-top:5px;font-weight:400}.focus153-capture small{display:block;color:#466076}\n.focus153-capture .focus153-opened{color:#79541d}.focus153-plays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}\n.focus153-line{margin:2px 0}.focus153-line>small:first-child{color:#345874;font-weight:700;white-space:nowrap}\n.focus153-verdict{color:#444b63;margin-left:4px;white-space:nowrap}.focus153-draw{margin:7px 0}\n@media(max-width:600px){.focus153-plays{grid-template-columns:1fr}.focus153 tbody th{width:31%;min-width:76px}.focus153 th,.focus153 td{padding:5px 4px}}";
+document.head.appendChild(style);
 })(window);
