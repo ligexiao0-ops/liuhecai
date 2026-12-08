@@ -190,9 +190,9 @@ function periodClockView(model,scopes){
 }
 function observed(pool,draw,kind,zod,date){
  if(!pool||!draw||(kind==='zodiac'&&!inZodiacYear(date)))return '—';
- const hit=kind==='number'?draw.n.filter(n=>pool.includes(n)):[...new Set(draw.n.map(zod))].filter(z=>pool.includes(z));
+ const hit=kind==='number'?draw.n.filter(n=>pool.includes(n)):[...new Set(draw.n.concat(draw.t).map(zod))].filter(z=>pool.includes(z));
  const special=kind==='number'?draw.t:zod(draw.t);
- return (kind==='number'?'正码 ':'平肖 ')+hit.length+' 个'+(hit.length?'【'+list(hit)+'】':'')+' · '+(kind==='number'?'特码':'特肖')+(pool.includes(special)?'中 '+fmt(special):'未中');
+ return (kind==='number'?'正码 ':'七球去重 ')+hit.length+(kind==='number'?' 个':' 肖')+(hit.length?'【'+list(hit)+'】':'')+' · '+(kind==='number'?'特码':'特肖')+(pool.includes(special)?'中 '+fmt(special):'未中');
 }
 function poolControls(pool,label,model,apply,sourceId){
  const copy='<button type="button" data-bet-copy="'+pool.join(',')+'">复制号码</button>';
@@ -258,7 +258,7 @@ function view(model,{zod,apply}){
  return out.join('');
 }
 function panel(lot,period){
- return '<details id="bet-paired141" class="card" data-pair-scope141="'+lot+'|'+period+'"><summary><b>按时点对照 · '+(lot==='la'?'B站映射与正码覆盖':'映射交集、升降与正码覆盖')+'</b></summary>'+
+ return '<details id="bet-paired141" class="card" data-pair-scope141="'+lot+'|'+period+'"><summary><b>按时点对照 · '+(lot==='la'?'B站映射与正码覆盖':'A/B 前五、映射交集与正码覆盖')+'</b></summary>'+
   '<p><label>核对时点 <select data-pair-slot143>'+root.BettingSlots82.analysisSlots.map(slot=>'<option'+(slot===finalSlot?' selected':'')+'>'+slot+'</option>').join('')+'</select></label> <button type="button" data-pair-refresh141>重读两站留存</button></p><div data-pair-output141></div></details>';
 }
 
@@ -267,7 +267,11 @@ function paint(panel,out,context){
  const slot=panel.querySelector('[data-pair-slot143]').value;
  const model=build(context.sources,{...context,slot,zod:gz});
  const apply=context.period===NEXT&&!winCurOff()&&!model.current.conflict&&!model.current.draw&&!!model.current.date;
- const markup=view(model,{zod:gz,apply});
+ const current=root.BettingEvidence155?.markets(context.sources,{...context,zod:gz});
+ const extra=current&&context.lot!=='la'?'<section data-betting155-comparison><h3>A/B 最新有效榜单 · 前五与映射交集</h3><p>两站可用各自时点。上期到本期的映射在各站内部同刻进行；本期榜单用于开奖前观察，21:30、21:35在排名表中另行核对。</p>'+
+  ['z3','lx'].map(game=>root.BettingEvidence155.rankTable(current,game,{zod:gz,draw:current.current.draw,attrs:n=>({'生肖':gz(n),'五行':gwx(n)})})+
+  '<details><summary>'+ (game==='lx'?'生肖':'号码') +'前五历史核对与结论</summary>'+root.BettingEvidence155.historyHtml(root.BettingEvidence155.learn(context.sources,{period:context.period,game,zod:gz,slot}),game)+'</details>').join('')+'</section>':'';
+ const markup=extra+view(model,{zod:gz,apply});
  if(rendered.get(out)===markup)return;
  const state=root.PracticalActions?.captureView();
  out.innerHTML=markup;
@@ -285,7 +289,7 @@ async function refresh(panel,{force=false}={}){
  if(!rendered.has(out)){notice.hidden=false;notice.textContent='正在读取两站已存快照…';}
  button.disabled=true;
  const draws=(typeof __DR_FULL!=='undefined'&&__DR_FULL?__DR_FULL:DR).slice();
- const request=Promise.allSettled(stations.map(source=>lot==='la'&&source==='A'?{periods:[],reports:[]}:root.BettingData71.study125(lot,source,draws,target,{force})));
+ const request=Promise.allSettled(stations.map(source=>lot==='la'&&source==='A'?{periods:[],reports:[]}:root.BettingData71.study125(lot,source,draws,period,{force})));
  requests.set(panel,request);
  try{
   const reads=await request;

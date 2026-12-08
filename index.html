@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.54">
+<meta name="app-version" content="10.1011.55">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -12176,9 +12176,14 @@ function renderLX(){
   var _lx7groups=_lx7.length===7?combNK(_lx7,5).filter(function(g){return isValidLxCombo135(g,5,force,exclLX);}):[];
   // 四连肖优化：从主选五连肖中去掉评分最弱生肖（rk值最大者）生成四连肖
   var lx5Weak=lx5.filter(function(x){return force.indexOf(x.z)<0;}).sort(function(a,b){return b.rk-a.rk;})[0];
-  var lx4=lx5Weak?lx5.filter(function(x){return x!==lx5Weak;}):pickN(4);
+  function appliedShort155(size){
+    const row=appliedLx137?.linkedBySize?.[size]?.[0];
+    const group=(row||[]).map(z=>zSc.find(x=>x.z===z)).filter(Boolean);
+    return isValidLxCombo135(group,size,force,exclLX)?group:null;
+  }
+  var lx4=appliedShort155(4)||(lx5Weak?lx5.filter(function(x){return x!==lx5Weak;}):pickN(4));
   if(!isValidLxCombo135(lx4,4,force,exclLX))lx4=pickN(4);
-  const lx3=pickN(3)||[];
+  const lx3=appliedShort155(3)||pickN(3)||[];
   // 二连肖：独立设定
   const l2force=UP.l2_force_zods||[],l2excl=UP.l2_excl_zods||[];
   const lx2=pickN(2,l2force.length?l2force:force,l2excl.length?l2excl:exclLX); // 【v10.0812.07-#526】excl→exclLX
@@ -12189,7 +12194,7 @@ function renderLX(){
 
   const sameCnt=items=>cur7Z.filter(z=>items.map(x=>x.z).includes(z)).length;
   let h='<div class="sec-title">🔗 连肖（五连/四连/三连/二连/平特一肖，预测第'+NEXT+'期）</div>'+renderPlayActionPanel('lx')+(window.NormalEvidence121?.panel('lx',zSc.filter(x=>!exclLX.includes(x.z)).map(x=>x.z))||'')+
-     '<div class="card" style="background:#e8f4ff;font-size:10px;line-height:1.7">注：连肖评分只跟生肖维度（冷热/遗漏/缺席/庄家）相关，不引入波色因素。</div>';
+     '<div class="card" style="background:#e8f4ff;font-size:10px;line-height:1.7">连肖按七球生肖去重核对。上方评分列出冷热遗漏和有历史支持的 A/B 榜单信号。</div>';
 
   // ===== 传统生肖五行历史对照分析 =====
   if(DR.length>=3){
@@ -19639,18 +19644,19 @@ if(_authed){
 <script src="betting-attributes72.js?v=10101120"></script>
 <script src="betting-zodiac74.js?v=10101120"></script>
 <script src="betting-reader78.js?v=10101146"></script>
-<script src="betting-live85.js?v=10101134"></script>
+<script src="betting-live85.js?v=10101155"></script>
 <script src="betting-changes79.js?v=10101120"></script>
 <script src="betting-slots82.js?v=10101149"></script>
 <script src="betting-focus88.js?v=10101139"></script>
 <script src="betting-period94.js?v=10101149"></script>
 <script src="betting-match117.js?v=10101120"></script>
 <script src="betting-review123.js?v=10101139"></script>
-<script src="betting-timeline134.js?v=10101154"></script>
+<script src="betting-timeline134.js?v=10101155"></script>
+<script src="betting-evidence155.js?v=10101155"></script>
 <script src="betting-research150.js?v=10101153"></script>
-<script src="betting-ui71.js?v=10101154"></script>
+<script src="betting-ui71.js?v=10101155"></script>
 <script src="betting-lab133.js?v=10101139"></script>
-<script src="betting-paired141.js?v=10101154"></script>
+<script src="betting-paired141.js?v=10101155"></script>
 <script src="rank-study125.js?v=10101154"></script>
 <script src="betting-guide135.js?v=10101139"></script>
 <script src="normal-evidence121.js?v=10101135"></script>
@@ -19663,9 +19669,9 @@ if(_authed){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-zodiac-copy75]');if(b)navigator.clipboard.writeText(b.dataset.zodiacCopy75.split(',').map(n=>String(n).padStart(2,'0')).join('，')).then(()=>showClickFeedback('已复制号码，不含次数')).catch(()=>showClickFeedback('复制失败'));});
 document.addEventListener('DOMContentLoaded',()=>{const base=window.render;window.render=function(){const result=base.apply(this,arguments);if(['lx','pt'].includes(activeTab)&&!document.getElementById('zodiac-copy75'))document.getElementById('tabContent')?.insertAdjacentHTML('beforeend','<section id="zodiac-copy75" class="card"><h3>各生肖近期常见号码 · 正码／特码分开</h3><p>正码 '+commonZodiacNumbers('zm')+'</p><p>特码 '+commonZodiacNumbers('te')+'</p><small>括号为次数，📋仅复制所列号码。平肖仅指6正码生肖；连肖仍按7球去重。</small></section>');return result;};});
 </script>
-<script src="applied-model137.js?v=10101149"></script>
+<script src="applied-model137.js?v=10101155"></script>
 <script src="betting-calibration149.js?v=10101149"></script>
-<script src="applied-research137.js?v=10101149"></script>
+<script src="applied-research137.js?v=10101155"></script>
 <script src="history-mapping138.js?v=10101145"></script>
 <script src="attribute-evidence138.js?v=10101144"></script>
 <script src="research-tools138.js?v=10101144"></script>

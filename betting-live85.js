@@ -13,6 +13,26 @@ function normalize(numbers,zodiacs,issue,type){
  const sums=Object.fromEntries(ANIMALS.map(a=>[a,0]));for(const x of n)sums[ANIMALS[(6-(x.n-1)%12+12)%12]]+=x.money;
  return {numbers:n,zodiacs:z,websiteUpdatedAt:[...times][0],zodiac2026Verified:String(issue).startsWith('2026')&&z.every(x=>Math.abs(sums[x.z]-x.money)<.01),resultSeenAtCollection:ns.some(x=>x.win!==null&&x.win!==undefined&&Number(x.win)>=0)};
 }
+function comparison(previous,current){
+ if(!previous||!current)return null;
+ const compare=(key,value)=>{
+  const a=previous[key],b=current[key];
+  if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length)return null;
+  const id=row=>typeof row==='object'?row[value]:row,prior=new Map(a.map(row=>[id(row),row.money]));
+  return {ranks:b.filter((row,i)=>id(row)!==id(a[i])).length,amounts:b.filter(row=>Number.isFinite(row.money)&&Number.isFinite(prior.get(id(row)))&&prior.get(id(row))!==row.money).length};
+ };
+ return {number:compare('numbers','n'),zodiac:compare('zodiacs','z'),
+  sameClock:previous.websiteUpdatedAt===current.websiteUpdatedAt,previousAt:previous.collectedAt};
+}
+function readStatus(result){
+ if(result.cached)return '本次复用刚完成的读取，请看实际读取时间。';
+ const changes=result.comparison;
+ if(!changes?.number||!changes.zodiac)return '已读取当时可见的源站榜单，暂无同一期对照。';
+ const {number,zodiac}=changes;
+ if(number.ranks||zodiac.ranks||number.amounts||zodiac.amounts)
+  return (changes.sameClock?'原站标时相同，':'')+'与上次相比：号码变动 '+number.ranks+' 个名次，生肖变动 '+zodiac.ranks+' 个名次；金额变动 '+number.amounts+' 个号码、'+zodiac.amounts+' 个生肖。';
+ return changes.sameClock?'已重新读取，榜单与上次相同。原站仍显示上述时间。':'已重新读取，原站标时更新，榜单内容与上次相同。';
+}
 function create({fetch:request,now=()=>Date.now()}={}){
  async function get(path){let r;try{r=await request(API+path,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});}catch(e){throw Error(e.name==='TimeoutError'?'连接原站超时；晚间已采记录不受影响':'无法连接原站公开接口（网络或跨域限制）；晚间已采记录不受影响');}if(!r.ok)throw Error('原站返回 HTTP '+r.status+'；未绕过访问限制');const d=await r.json();if(!d||typeof d!=='object'||Number(d.code??200)!==200)throw Error('原站接口返回失败状态');return d;}
  async function direct(lot){
@@ -25,8 +45,24 @@ function create({fetch:request,now=()=>Date.now()}={}){
   const snapshot=normalize(numbers,zodiacs,issue,type),collectedAt=new Date(now()).toISOString();
   return {lot,issue,period,sourcePage:SOURCE,sourceApi:API,collectedAt,persisted:false,snapshot:{...snapshot,collectedAt,id:'live-'+lot+'-'+issue+'-'+collectedAt}};
  }
- async function read(lot,source='A'){if(source==='B'){const r=await request('https://688638.top/api/betting/b-latest?lot='+lot,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(35000)});const x=await r.json();if(!r.ok)throw Error(x.error||'B站读取失败');if(x.sourceId!=='B'||x.lot!==lot||x.snapshot?.numbers?.length!==49||x.snapshot?.zodiacs?.length!==12)throw Error('B站完整性校验未通过');return x;}if(!['xa','gc'].includes(lot))throw Error('该原站仅有新澳与港彩');let serverError;for(const base of ['https://688638.top','https://network-check-production-92cd.up.railway.app']){try{const r=await request(base+'/api/betting/latest?lot='+lot,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(20000)});if(!r.ok){const d=await r.json().catch(()=>({}));const e=Error(d.error||'服务端 HTTP '+r.status);e.retryAt=d.retryAt;throw e;}const x=await r.json();if(x.lot!==lot||!x.snapshot||x.snapshot.numbers?.length!==49||x.snapshot.zodiacs?.length!==12||x.issue%1000!==x.period)throw Error('服务端榜单格式不符');return {...x,transport:'server'};}catch(e){serverError=e;if(/HTTP (403|429)/.test(e.message))throw e;}}try{return await direct(lot);}catch(e){throw Error('服务端与原站直连均未取得新榜单：'+serverError.message+'；'+e.message);}}
+ async function read(lot,source='A'){
+  if(!['xa','gc','la'].includes(lot)||source==='A'&&lot==='la')throw Error('A站仅有新澳与港彩');
+  let error;
+  for(const base of ['https://network-check-production-92cd.up.railway.app','https://688638.top']){
+   try{
+    const endpoint=source==='B'?'b-latest':'latest';
+    const r=await request(base+'/api/betting/'+endpoint+'?lot='+lot+'&fresh=1',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(25000)});
+    const x=await r.json().catch(()=>({}));
+    if(!r.ok){const failure=Error(x.error||'服务端 HTTP '+r.status);failure.status=r.status;failure.retryAt=x.retryAt;throw failure;}
+    if(x.lot!==lot||source==='B'&&x.sourceId!=='B'||x.snapshot?.numbers?.length!==49||x.snapshot?.zodiacs?.length!==12||x.issue%1000!==x.period)throw Error('服务端榜单彩种、期号或数据不完整');
+    return {...x,sourceId:source,transport:'server'};
+   }catch(e){error=e;if([403,429].includes(e.status)||/原站.*(?:HTTP 403|HTTP 429)/.test(e.message))throw e;}
+  }
+  if(source==='B')throw Error('B站未取得完整新榜单：'+(error?.message||'服务不可用'));
+  try{return {...await direct(lot),sourceId:'A',transport:'direct'};}
+  catch(e){throw Error('服务器与原站直连均未取得新榜单：'+(error?.message||'服务不可用')+'；'+e.message);}
+ }
  return {read};
 }
-root.BettingLive85={create,normalize};if(typeof module!=='undefined')module.exports=root.BettingLive85;
+root.BettingLive85={create,normalize,comparison,readStatus};if(typeof module!=='undefined')module.exports=root.BettingLive85;
 })(typeof window==='undefined'?globalThis:window);

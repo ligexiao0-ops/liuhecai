@@ -38,8 +38,8 @@ function generate(input,game,market={},zodOrContext){
   const tail=history.slice(-31);if(context.requireConsecutive!==false&&tail.every(r=>r._id!==null)&&tail.some((r,i)=>i&&r._id!==tail[i-1]._id+1))return unavailable('historyGapInLast31',quality);
   const domain=game==='lx'?animals:balls,last=history.at(-1),current=features(history,game,zod),previous=features(history.slice(0,-1),game,zod),previousValues=outcome(last,game,zod),historyPools=previous.ranks.map((rank,i)=>migrate(rank,current.ranks[i],previousValues));
   const sources=['A','B'],rankKinds={A:game==='lx'?'zodiacs':'numbers',B:game==='lx'?'zodiacs':'numbers'},sourceMarket=source=>market?.[source]||{};
-  if(game==='lx'){const b=sourceMarket('B'),nowFlat=marketRank(b.now,'flatZodiacs',animals),oldFlat=marketRank(b.previous,'flatZodiacs',animals),oldAny=oldFlat||marketRank(b.previous,'zodiacs',animals);if(nowFlat&&(oldFlat||!oldAny))rankKinds.B='flatZodiacs';}
-  const ranked=Object.fromEntries(sources.map(source=>{const m=sourceMarket(source),key=rankKinds[source];return [source,{now:marketRank(m.now,key,domain),previous:marketRank(m.previous,key,domain),early:marketRank(m.early,key,domain)}];})),bettingPools=sources.map(source=>migrate(ranked[source].previous,ranked[source].now,previousValues));
+  if(game==='lx'&&!context.marketEvidence){const b=sourceMarket('B'),nowFlat=marketRank(b.now,'flatZodiacs',animals),oldFlat=marketRank(b.previous,'flatZodiacs',animals),oldAny=oldFlat||marketRank(b.previous,'zodiacs',animals);if(nowFlat&&(oldFlat||!oldAny))rankKinds.B='flatZodiacs';}
+  const ranked=Object.fromEntries(sources.map(source=>{const m=sourceMarket(source),key=rankKinds[source];return [source,{now:marketRank(m.now,key,domain),previous:marketRank(m.previous,key,domain),early:marketRank(m.early,key,domain)}];})),bettingPools=sources.map(source=>migrate(ranked[source].previous,marketRank(sourceMarket(source).mappedNow,rankKinds[source],domain)||ranked[source].now,previousValues));
   quality.missingCurrent=sources.filter(source=>!ranked[source].now);quality.missingPrevious=sources.filter(source=>!ranked[source].previous);quality.missingEarly=sources.filter(source=>!ranked[source].early);
   const facts=domain.map(value=>{
    const historyMap=mean(historyPools.map(pool=>Number(pool.includes(value))));
@@ -52,8 +52,11 @@ function generate(input,game,market={},zodOrContext){
    const marketMatch=marketRanks.every(rank=>rank!==null&&rank<=10);
    const historyMatch=historyRanks.some(rank=>rank<=10)||historyMap>0;
    const overlapPriority=game==='z3'&&marketMatch&&historyMatch;
-   const scoreF=.5*base+historyMap/6+bettingMap/6+(1-marketCold)/6+(overlapPriority?1/24:0);
-   return {value,base,historyMap,bettingMap,marketCold,frequency:f.frequency,omission:f.omission,omissionLowerBound:f.omissionLowerBound,bettingBySource,coldBySource,declineBySource,marketRanks,historyRanks,overlapPriority,scoreH:base,scoreF,scoreR:.5*base+(1-historyMap)/6+(1-bettingMap)/6+marketCold/6};});
+   const evidence=context.marketEvidence?.(value),weighted=evidence?.reduce((sum,entry)=>sum+entry.points,0)||0;
+   const scoreF=context.marketEvidence
+    ? .84*base+.16*historyMap+Math.max(-.15,Math.min(.15,weighted))
+    : .5*base+historyMap/6+bettingMap/6+(1-marketCold)/6+(overlapPriority?1/24:0);
+   return {value,base,evidence,historyMap,bettingMap,marketCold,frequency:f.frequency,omission:f.omission,omissionLowerBound:f.omissionLowerBound,bettingBySource,coldBySource,declineBySource,marketRanks,historyRanks,overlapPriority,scoreH:base,scoreF,scoreR:.5*base+(1-historyMap)/6+(1-bettingMap)/6+marketCold/6};});
   const arm=key=>facts.slice().sort((a,b)=>b[key]-a[key]||domain.indexOf(a.value)-domain.indexOf(b.value)).map(r=>r.value);
   return {available:true,reason:null,H:arm('scoreH'),F:arm('scoreF'),R:arm('scoreR'),facts,historyPools,bettingPools,rankKinds,quality};
  }catch(error){return unavailable('calculationUnavailable',{message:String(error?.message||error)});}
@@ -73,6 +76,6 @@ function chooseNumberPool(rank,size,allowed,poolValid,options={}){
 function combinations(values,size){const result=[];function walk(start,pool,cost){if(pool.length===size){result.push({pool:pool.slice(),cost});return;}for(let i=start;i<=values.length-(size-pool.length);i++){pool.push(values[i]);walk(i+1,pool,cost+i);pool.pop();}}walk(0,[],0);return result;}
 function diversified(candidates,count){const chosen=[],limit=Math.max(0,Math.min(100,Math.floor(Number(count)||0)));while(chosen.length<limit&&candidates.length){let index=0,best=Infinity;for(let i=0;i<candidates.length;i++){const item=candidates[i],penalty=chosen.reduce((sum,old)=>{const overlap=item.pool.filter(v=>old.includes(v)).length;return sum+overlap*overlap;},0),score=item.cost+penalty;if(score<best){best=score;index=i;}}chosen.push(candidates.splice(index,1)[0].pool.slice());}return chosen;}
 function chooseTriples(rank,pool,poolValid,tripleValid,count=6){const eligible=cleanRank(pool,balls),ranked=cleanRank(rank,balls),values=ranked.filter(n=>eligible.includes(n)).concat(eligible.filter(n=>!ranked.includes(n)));if(values.length<3)return metadata([],{actualCount:0,candidateCount:0,searchLimited:false});const candidates=combinations(values,3).filter(row=>test(poolValid,row.pool)&&test(tripleValid,row.pool)),total=candidates.length,result=diversified(candidates,count);return metadata(result,{actualCount:result.length,candidateCount:total,searchLimited:false});}
-function chooseLinked(rank,count=3,valid){const values=cleanRank(rank,animals);if(values.length<5)return metadata([],{actualCount:0,candidateCount:0,searchLimited:false});const candidates=combinations(values,5).filter(row=>test(valid,row.pool)),total=candidates.length,result=diversified(candidates,count);return metadata(result,{actualCount:result.length,candidateCount:total,searchLimited:false});}
+function chooseLinked(rank,count=3,valid,size=5){const values=cleanRank(rank,animals);if(![3,4,5].includes(size)||values.length<size)return metadata([],{actualCount:0,candidateCount:0,searchLimited:false});const candidates=combinations(values,size).filter(row=>test(valid,row.pool)),total=candidates.length,result=diversified(candidates,count);return metadata(result,{actualCount:result.length,candidateCount:total,searchLimited:false});}
 const api={version:'137-fixed',generate,chooseNumberPool,chooseTriples,chooseLinked};root.AppliedModel137=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
