@@ -1,13 +1,11 @@
 {
-  "checkedAt": "2026-12-18T01:52:44.880205+08:00",
+  "checkedAt": "2026-12-18T02:01:16.524124+08:00",
   "lot": "gc",
   "source": "香港赛马会官方",
   "mode": "next-day",
   "enabled": true,
   "status": "success",
-  "added": [
-    133
-  ],
+  "added": [],
   "conflicts": [],
   "normalOrder": "官方公布列表顺序，不宣称为落球顺序",
   "otherLots": "新澳/老澳来源未接通，保留手工录入",
@@ -23,9 +21,7 @@
     "2026125": "2026-11-28",
     "2026124": "2026-11-24"
   },
-  "pending": [
-    133
-  ],
+  "pending": [],
   "latestPeriod": 133,
   "sourceLatestPeriod": 133
 }
