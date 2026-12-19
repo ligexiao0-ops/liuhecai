@@ -55,7 +55,7 @@ function packet(game,value){const ctx=ctxOr(value);if(!ctx||!root.AppliedModel13
  const generated=root.AppliedModel137.generate(ctx.rows,game,src.market,{zod:ctx.zod,marketEvidence});
  const p={available:generated.available!==false,reason:generated.reason,ctx,src,generated,key,calibration,report};
  outputCache.set(key,p);
- if(outputCache.size>24)outputCache.delete(outputCache.keys().next().value);
+ if(outputCache.size>12)outputCache.delete(outputCache.keys().next().value);
  return p;
 }
 function armOf(arm,game){return ARMS.includes(arm)?arm:mode(game)==='legacy'?'H':mode(game);}
@@ -102,13 +102,17 @@ function linked(value,arm){
 function baseOutput(p,game,arm){return {game,arm,modelVersion:VERSION,strategy:'applied137-'+game+'-'+arm,label:LABEL[arm]+'实选',sourceFingerprint:p.key,facts:p.generated.facts,historyPools:p.generated.historyPools,bettingPools:p.generated.bettingPools,rankKinds:p.generated.rankKinds,sourceData:p.src.metadata,clock:p.src.slot,hasMarket:p.src.metadata.some(m=>m.ready),target:p.ctx.meta.targetPeriod,sourcePeriod:p.ctx.meta.sourcePeriod};}
 function safeTime(ctx){const s=sources(ctx),cut=Date.parse(s.date+'T21:30:00+08:00'),all=typeof __DR_FULL!=='undefined'&&__DR_FULL?__DR_FULL:typeof DR==='undefined'?ctx.rows:DR;return {ok:['xa','gc'].includes(ctx.lot)&&!backfill()&&!(typeof winCurOff==='function'&&winCurOff()>0)&&ctx.meta.targetPeriod===ctx.meta.sourcePeriod+1&&Math.max(...all.map(r=>+r.p))===+ctx.meta.sourcePeriod&&!all.some(r=>+r.p===+ctx.meta.targetPeriod)&&Number.isFinite(cut)&&Date.now()<cut&&!s.settled,cut,settled:s.settled};}
 function recordGenerated(game,output,value){const ctx=ctxOr(value);if(!ctx||!output?.sourceFingerprint||!Array.isArray(output.pool)||!ARMS.includes(output.arm)||!safeTime(ctx).ok||typeof UP==='undefined')return false;if(output.game!==game||output.modelVersion!==VERSION||Number(output.target)!==Number(ctx.meta.targetPeriod)||Number(output.sourcePeriod)!==Number(ctx.meta.sourcePeriod)||output.sourceFingerprint!==packet(game,ctx).key)return false;const target=Number(ctx.meta.targetPeriod),fp=output.sourceFingerprint,id=[VERSION,ctx.lot,target,game,output.arm,fp].join('|');UP.practice_forecasts=UP.practice_forecasts||[];if(UP.practice_forecasts.some(r=>r.recordId===id))return false;const at=new Date().toISOString();UP.practice_forecasts.push({recordId:id,lot:ctx.lot,sourcePeriod:ctx.meta.sourcePeriod,targetPeriod:target,game,arm:output.arm,strategy:output.strategy,modelVersion:VERSION,sourceFingerprint:fp,pool:output.pool.slice(),broad:output.broad?.slice(),core:output.core?.slice(),triples:output.triples?.map(g=>g.slice()),groups:output.groups?.map(g=>g.slice()),linkedBySize:output.linkedBySize,label:output.label,action:'track',savedAt:at,generatedAt:at,validUntil:safeTime(ctx).cut,retrospective:false,prospective137:true,clock:output.clock,sourceData:output.sourceData,historyPools:output.historyPools,bettingPools:output.bettingPools,selectionParameters:{constraints:prefsKey(),mode:output.arm,clock:output.clock,numberCount:output.pool.length,groupCount:output.groups?.length||output.triples?.length||1},activeMode:mode(game),selected:mode(game)===output.arm,empty:!output.pool.length,reason:output.reason||null,search:output.search||null,source:'系统生成批次；实际采用另存操作记录'});if(!pendingSave){pendingSave=true;const savedPrefs=UP;Promise.resolve().then(()=>{pendingSave=false;if(typeof UP!=='undefined'&&UP===savedPrefs&&typeof saveData==='function')saveData();});}return true;}
+function stamps155(data){
+ return data?.map(d=>d&&[d.periods?.length,d.periods?.[0]?.last?.id,d.periods?.[0]?.result?.date,
+  d.raw?.snapshots?.length,d.raw?.snapshots?.at(-1)?.id]);
+}
 async function ensureData(value,force=false){
  const ctx=ctxOr(value);if(!ctx||!['xa','gc'].includes(ctx.lot)||typeof BettingData71==='undefined')return;
  const key=ctx.lot+'|'+ctx.meta.targetPeriod,old=marketCache.get(key);if(old?.busy||!force&&old?.checkedAt&&Date.now()-old.checkedAt<120000)return;marketCache.set(key,{...old,busy:true});
  try{
-  const rs=await Promise.allSettled(['A','B'].map(s=>BettingData71.study125(ctx.lot,s,ctx.rows,ctx.meta.targetPeriod,{force}))),data=rs.map(r=>r.status==='fulfilled'?r.value:null),changed=hash(old?.data?.map(d=>[d?.periods,d?.raw?.observations]))!==hash(data.map(d=>[d?.periods,d?.raw?.observations]));
+  const rs=await Promise.allSettled(['A','B'].map(s=>BettingData71.study125(ctx.lot,s,ctx.rows,ctx.meta.targetPeriod,{force}))),data=rs.map(r=>r.status==='fulfilled'?r.value:null),changed=JSON.stringify(stamps155(old?.data))!==JSON.stringify(stamps155(data));
   marketCache.set(key,{busy:false,data,checkedAt:Date.now(),error:rs.some(r=>r.status==='rejected')?'部分来源未读到；缺失项目保持中性，不使用旧期替代':''});
-  if(marketCache.size>6)marketCache.delete(marketCache.keys().next().value);
+  if(marketCache.size>3)marketCache.delete(marketCache.keys().next().value);
   if(changed){sourceRevision++;outputCache.clear();if(typeof CUR_LOT!=='undefined'&&ctx.lot===CUR_LOT&&ctx.meta.targetPeriod===NEXT&&typeof activeTab!=='undefined'&&['te','tea','pa','zm3','lx','plan','rev'].includes(activeTab))render();}
  }catch(e){marketCache.set(key,{busy:false,data:null,checkedAt:Date.now(),error:'此次两站读取失败，使用历史特征；可点击刷新重试'});console.error('[applied137 source]',e);}
  finally{const entry=marketCache.get(key);if(entry)entry.busy=false;}

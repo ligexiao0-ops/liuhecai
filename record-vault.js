@@ -69,11 +69,100 @@ function scope(lot,up){if(!scopes.has(up))scopes.set(up,root.PrivateSync&&root.P
 function database(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const q=indexedDB.open('liuhecai-records-v61',1);q.onupgradeneeded=()=>q.result.createObjectStore('history');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});return dbPromise;}
 async function read(lot){const db=await database();return new Promise((resolve,reject)=>{const q=db.transaction('history').objectStore('history').get(lot);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});}
 function localPrefs(up){const x={...up,_recordVault61:true};for(const f of fields)delete x[f];return x;}
+const queuedHistory=new WeakSet(),filterJobs=new Map();
+function filterKey156(lot){return LOTTERIES[lot].up_key+'_filters_v156';}
+function trimPublicCache156(){
+ const keys=[];
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);
+  if(key?.startsWith('public-betting78:'))keys.push(key);
+ }
+ keys.forEach(key=>localStorage.removeItem(key));
+}
+function writeFilters156(key,text){
+ try{if(localStorage.getItem(key)!==text)localStorage.setItem(key,text);}
+ catch(error){
+  if(error?.name!=='QuotaExceededError')throw error;
+  trimPublicCache156();
+  localStorage.setItem(key,text);
+ }
+}
+function applyPreferences(lot,up){
+ try{
+  const saved=JSON.parse(localStorage.getItem(filterKey156(lot))||'null');
+  if(saved?.prefs&&Number(saved.at)>=Number(up._syncedAt||0))Object.assign(up,saved.prefs);
+ }catch(e){}
+}
+function savePreferences(lot,up){
+ const key=filterKey156(lot),storageKey='filters:'+scope(lot,up);
+ const prefs=localPrefs(up),at=Number(up._syncedAt)||Date.now(),item={at,prefs};
+ try{writeFilters156(key,JSON.stringify(item));}
+ catch(e){
+  status('筛选正在尝试保存到独立记录库。');
+  if(typeof showClickFeedback==='function')showClickFeedback('本机缓存空间不足，正在保存到独立记录库');
+ }
+ filterJobs.set(storageKey,item);
+ if(filterJobs.get(storageKey)===item)database().then(db=>{
+  if(filterJobs.get(storageKey)!==item)return;
+  const tx=db.transaction('history','readwrite');
+  const store=tx.objectStore('history'),request=store.get(storageKey);
+  request.onsuccess=()=>{if(Number(request.result?.at||0)<=at)store.put(item,storageKey);};
+  tx.oncomplete=()=>{if(filterJobs.get(storageKey)===item)filterJobs.delete(storageKey);};
+  tx.onerror=()=>{if(filterJobs.get(storageKey)===item)filterJobs.delete(storageKey);};
+ }).catch(e=>{if(filterJobs.get(storageKey)===item)filterJobs.delete(storageKey);});
+}
+function scheduleHistory(lot,up){
+ if(queuedHistory.has(up))return;
+ queuedHistory.add(up);
+ queueMicrotask(()=>{if(queuedHistory.delete(up))persist(lot,up);});
+}
 function status(message){root.RecordVault.lastMessage=message;const el=document.getElementById('record-vault-status');if(el)el.textContent=message;}
-async function persist(lot,up){const storageKey=scope(lot,up);const hydration=hydrations.get(up);if(hydration)await hydration;if(failedReads.has(up))return;compact(up);const data={lot,at:new Date().toISOString()};for(const f of fields)data[f]=(up[f]||[]).slice();let sig=JSON.stringify(fields.map(f=>data[f]));if(last.get(scope(lot,up))===sig)return;const item={up,data,sig};pending.set(storageKey,item);try{const db=await database();if(pending.get(storageKey)!==item)return;item.running=true;await new Promise((resolve,reject)=>{const tx=db.transaction('history','readwrite');const store=tx.objectStore('history'),existing=store.get(storageKey);existing.onsuccess=()=>{for(const f of fields)data[f]=mergeField(f,data[f],existing.result&&existing.result[f]);store.put(data,storageKey);};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});sig=JSON.stringify(fields.map(f=>data[f]));for(const f of fields)up[f]=mergeField(f,up[f],data[f]);last.set(storageKey,sig);if(typeof CUR_LOT!=='undefined'&&CUR_LOT===lot&&UP===up&&JSON.stringify(fields.map(f=>up[f]||[]))===sig){const cfg=LOTTERIES[lot];localStorage.setItem(cfg.up_key,JSON.stringify(localPrefs(up)));try{const safe=JSON.parse(localStorage.getItem(cfg.up_key+'_safe')||'{}');localStorage.setItem(cfg.up_key+'_safe',JSON.stringify(localPrefs(safe)));}catch(e){}status('历史已保存到本机独立记录库，可导出备份。');}if(pending.get(storageKey)===item)pending.delete(storageKey);}catch(e){if(pending.get(storageKey)===item)pending.delete(storageKey);status('独立记录库未保存成功；保留原本机记录，请导出备份。');console.warn('[record vault]',e);}}
-function restore(lot,up){if(restored.has(up))return;restored.add(up);try{const backup=JSON.parse(localStorage.getItem(LOTTERIES[lot].up_key+'_safe')||'{}');recoverDrafts(lot,backup,false);mergeHistory(up,backup);}catch(e){}try{recoverDrafts(lot,up,scope(lot,up)===lot);}catch(e){}compact(up);const task=read(scope(lot,up)).then(data=>{let changed=false;for(const f of fields){const before=up[f]||[];up[f]=mergeField(f,up[f],data&&data[f]);changed=changed||JSON.stringify(before)!==JSON.stringify(up[f]);}if(changed&&CUR_LOT===lot&&UP===up&&window._appInited){status('已从独立记录库恢复历史；未补造原推荐。');render();}}).catch(e=>{failedReads.add(up);status('记录库读取失败，已暂停写入保护旧历史；请导出本机现有记录。');});hydrations.set(up,task);task.then(()=>{if(hydrations.get(up)===task)hydrations.delete(up);persist(lot,up);});}
+async function persist(lot,up){
+ queuedHistory.delete(up);
+ const storageKey=scope(lot,up),hydration=hydrations.get(up);
+ if(hydration)await hydration;
+ if(failedReads.has(up))return;
+ const data={lot,at:new Date().toISOString()};
+ for(const f of fields)data[f]=mergeField(f,up[f],[]);
+ const signature=JSON.stringify(fields.map(f=>data[f]));
+ if(last.get(storageKey)===signature)return;
+ const item={data};pending.set(storageKey,item);
+ try{
+  const db=await database();
+  if(pending.get(storageKey)!==item)return;
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('history','readwrite'),store=tx.objectStore('history'),existing=store.get(storageKey);
+   existing.onsuccess=()=>{
+    for(const f of fields)data[f]=mergeField(f,data[f],existing.result?.[f]);
+    store.put(data,storageKey);
+   };
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });
+  for(const f of fields)up[f]=mergeField(f,up[f],data[f]);
+  last.set(storageKey,JSON.stringify(fields.map(f=>data[f])));
+  if(typeof CUR_LOT!=='undefined'&&CUR_LOT===lot&&UP===up){
+   const cfg=LOTTERIES[lot];
+   try{
+    // Legacy inline histories are trimmed only after the IndexedDB transaction commits.
+    const legacy=JSON.parse(localStorage.getItem(cfg.up_key)||'{}');
+    if(fields.some(f=>Array.isArray(legacy[f])))localStorage.setItem(cfg.up_key,JSON.stringify(localPrefs(legacy)));
+    const safe=JSON.parse(localStorage.getItem(cfg.up_key+'_safe')||'{}');
+    if(fields.some(f=>Array.isArray(safe[f])))localStorage.setItem(cfg.up_key+'_safe',JSON.stringify(localPrefs(safe)));
+   }catch(e){}
+   status('历史已保存到本机独立记录库，可导出备份。');
+  }
+ }catch(e){status('独立记录库未保存成功；本次内存中的历史可导出。');console.warn('[record vault]',e);}
+ finally{if(pending.get(storageKey)===item)pending.delete(storageKey);}
+}
+function restore(lot,up){if(restored.has(up))return;restored.add(up);try{const backup=JSON.parse(localStorage.getItem(LOTTERIES[lot].up_key+'_safe')||'{}');recoverDrafts(lot,backup,false);mergeHistory(up,backup);}catch(e){}try{recoverDrafts(lot,up,scope(lot,up)===lot);}catch(e){}compact(up);const storageKey=scope(lot,up);
+ const task=Promise.all([read(storageKey),read('filters:'+storageKey).catch(()=>null)]).then(([data,saved])=>{
+ let changed=false;
+ if(saved?.prefs&&Number(saved.at)>Number(up._syncedAt||0)){Object.assign(up,saved.prefs);changed=true;}for(const f of fields){const before=up[f]||[];up[f]=mergeField(f,up[f],data&&data[f]);changed=changed||JSON.stringify(before)!==JSON.stringify(up[f]);}if(changed&&CUR_LOT===lot&&UP===up&&window._appInited){status('已从独立记录库恢复历史；未补造原推荐。');render();}}).catch(e=>{failedReads.add(up);status('记录库读取失败，已暂停写入保护旧历史；请导出本机现有记录。');});hydrations.set(up,task);task.then(()=>{if(hydrations.get(up)===task)hydrations.delete(up);persist(lot,up);});}
 function exportAll(){const payload=window.BackupTransfer?BackupTransfer.payload(CUR_LOT,UP):{lot:CUR_LOT,exportedAt:new Date().toISOString(),practice_forecasts:UP.practice_forecasts||[],practical_actions:UP.practical_actions||[]};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='三彩历史-'+CUR_LOT+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function preferences(lot,up){return last.get(scope(lot,up))===JSON.stringify(fields.map(f=>up[f]||[]))?localPrefs(up):up;}
-root.RecordVault={fields,archiveFields,archivePeriod,compact,merge,mergeField,mergeHistory,recoverDrafts,persist,restore,exportAll,preferences,read,ready:up=>hydrations.get(up)||Promise.resolve(),lastMessage:'正在读取本机历史记录库。'};
+root.RecordVault={fields,archiveFields,archivePeriod,compact,localPrefs,applyPreferences,savePreferences,scheduleHistory,merge,mergeField,mergeHistory,recoverDrafts,persist,restore,exportAll,preferences,read,ready:up=>hydrations.get(up)||Promise.resolve(),lastMessage:'正在读取本机历史记录库。'};
 if(typeof module!=='undefined')module.exports=root.RecordVault;
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&typeof UP!=='undefined'&&typeof CUR_LOT!=='undefined'&&queuedHistory.has(UP))persist(CUR_LOT,UP);
+});
 })(typeof window==='undefined'?globalThis:window);

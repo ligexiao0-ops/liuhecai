@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.55">
+<meta name="app-version" content="10.1011.56">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -303,7 +303,7 @@ textarea{border:1px solid #ddd;border-radius:5px;padding:6px;font-size:11px;widt
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="new-hk-data.js?v=10101120"></script>
 <script src="xa-corrections63.js?v=10101120"></script>
-<script src="record-vault.js?v=10101143"></script>
+<script src="record-vault.js?v=10101156"></script>
 <script src="exclusion-study.js?v=10101120"></script>
 <script src="combo-limits.js?v=10101120"></script><script src="score-projects.js?v=10101120"></script>
 <script>
@@ -730,24 +730,14 @@ function loadData(){
     copyKeys.forEach(function(k){
       try{var v=localStorage.getItem(k);if(v){localStorage.setItem(k+'_safe',v);}}catch(e){}
     });
-    localStorage.setItem('_data_version',DATA_VERSION);
+    try{localStorage.setItem('_data_version',DATA_VERSION);}catch(e){}
   }
   // ===== 加载评分权重（开奖后可动态调整）=====
   try{var sw=localStorage.getItem('_score_weights');if(sw){var psw=JSON.parse(sw);Object.keys(SCORE_W).forEach(function(k){if(psw[k]!==undefined)SCORE_W[k]=psw[k];});}}catch(e){}
-  // 优先用localStorage（上次刷新时缓存的最新数据）
-  var fromLocal=false;
-  try{
-    var s=localStorage.getItem(cfg.dr_key);
-    if(s){var parsed=JSON.parse(s);if(parsed&&parsed.length>0){DR=parsed;fromLocal=true;}}
-  }catch(e){}
-  if(!fromLocal){
-    // 尝试从安全备份恢复（防止DATA_VERSION清空时误删）
-    try{
-      var sb=localStorage.getItem(cfg.dr_key+'_safe');
-      if(sb){var parsed2=JSON.parse(sb);if(parsed2&&parsed2.length>0){DR=parsed2;fromLocal=true;}}
-    }catch(e){}
-  }
-  if(!fromLocal){DR=getFallbackDR();}
+  // 同时读取主缓存和安全副本，保存中途失败时从两者合并缺期。
+  const mainRows=readDrawCache156(cfg.dr_key),safeRows=readDrawCache156(cfg.dr_key+'_safe');
+  DR=[...new Map(safeRows.concat(mainRows).map(r=>[r.p,r])).values()];
+  if(!DR.length)DR=getFallbackDR();
   // The 2026-10-06 files are the authoritative snapshot.  Remove stale local
   // rows inside that range, overwrite corrected rows, and preserve only records
   // entered after the snapshot's latest period.
@@ -769,19 +759,11 @@ function loadData(){
       });
     }
   }catch(e){}
-  if(window.RecordVault)RecordVault.restore(CUR_LOT,UP);
+  if(window.RecordVault){RecordVault.applyPreferences(CUR_LOT,UP);RecordVault.restore(CUR_LOT,UP);}
   // 【v10.0815.01-#558】DR 加载后立即按期间排序：此前 DR.sort 仅在 refreshFromServer 合并云端新数据时执行，
   // 本地加载(localStorage/基准INIT_DR)路径未排序，一旦 localStorage 里 DR 乱序/截断就会"数据会乱/期号错乱"。
   // 此处兜底，确保任何来源的数据都顺序正确，所有"近N期/遗漏/连号"计算才可靠。
   DR.sort(function(a,b){return a.p-b.p;});
-  // 【v10.0901.04】本地缓存兜底过滤：旧版本已把别彩种的期号写进过 localStorage，
-  // 不清理的话一刷新"串号"又会复活并再次被推上云端。只剔除不属于本彩种期号段的记录（不影响正常数据）。
-  var _drBefore=DR.length;
-  DR=DR.filter(function(r){return _periodBelongsToLot(CUR_LOT,r.p);});
-  if(DR.length!==_drBefore){
-    console.warn('[串号防护] 本地'+LOTTERIES[CUR_LOT].name+'缓存中发现 '+(_drBefore-DR.length)+' 条不属于本彩种的期号，已剔除并回写');
-    try{localStorage.setItem(cfg.dr_key,JSON.stringify(DR));localStorage.setItem(cfg.dr_key+'_safe',JSON.stringify(DR));}catch(e){}
-  }
   // Reject impossible draws (duplicate numbers or out-of-range values) before
   // omission, hot/cold and walk-forward calculations use them.
   var _validBefore=DR.length;
@@ -800,10 +782,10 @@ function loadData(){
   if(CUR_LOT==='la'&&!localStorage.getItem('la_image_fix_20261015')){
     var correction=[{"p": 280, "d": "10/07", "n": [25, 39, 4, 16, 10, 31], "t": 7}, {"p": 281, "d": "10/08", "n": [37, 47, 12, 22, 23, 35], "t": 24}, {"p": 282, "d": "10/09", "n": [25, 10, 4, 29, 38, 41], "t": 37}, {"p": 283, "d": "10/10", "n": [11, 32, 39, 18, 1, 30], "t": 10}, {"p": 284, "d": "10/11", "n": [4, 32, 25, 26, 33, 45], "t": 11}, {"p": 285, "d": "10/12", "n": [25, 11, 21, 15, 29, 7], "t": 34}, {"p": 286, "d": "10/13", "n": [35, 27, 10, 33, 44, 49], "t": 1}];
     var priorPending=cloudState('la').pending;
-    localStorage.setItem('la_image_fix_20261015_backup',JSON.stringify({rows:DR,pending:priorPending,at:new Date().toISOString()}));
+    try{localStorage.setItem('la_image_fix_20261015_backup',JSON.stringify({rows:DR,pending:priorPending,at:new Date().toISOString()}));}catch(e){}
     var repaired={};DR.forEach(function(r){repaired[r.p]=r;});correction.forEach(function(r){repaired[r.p]=r;delete priorPending[r.p];});
-    DR=Object.values(repaired).sort(function(a,b){return a.p-b.p;});storePending('la');cacheCloudRows('la',DR);
-    localStorage.setItem('la_image_fix_20261015','done');
+    DR=Object.values(repaired).sort(function(a,b){return a.p-b.p;});
+    try{storePending('la');cacheCloudRows('la',DR);localStorage.setItem('la_image_fix_20261015','done');}catch(e){}
   }
   DR=cloudInit(CUR_LOT,DR);
   // 后台只读拉取最新云端记录
@@ -825,11 +807,11 @@ function loadData(){
   }
 }
 // 同步状态: idle/syncing/synced/error
-var SYNC_STATUS='idle',SYNC_MSG='',LAST_SYNC_AT=0,_syncDebounceTimer=null,PREFS_CLOUD_DISABLED=true;
+var SYNC_STATUS='idle',SYNC_MSG='',LAST_SYNC_AT=0,_syncDebounceTimers=new Map(),PREFS_CLOUD_DISABLED=true;
 function missingPrefsTable(err){var m=String((err&&err.message)||err||'');return /user_prefs/i.test(m)&&(/schema cache/i.test(m)||/PGRST205/i.test(m)||/does not exist/i.test(m));}
-function scheduleCloudSync(delay){
-  try{if(_syncDebounceTimer)clearTimeout(_syncDebounceTimer);}catch(e){}
-  _syncDebounceTimer=setTimeout(function(){_syncDebounceTimer=null;syncAllToServer();},delay==null?700:delay);
+function scheduleCloudSync(delay,lot=CUR_LOT){
+  clearTimeout(_syncDebounceTimers.get(lot));
+  _syncDebounceTimers.set(lot,setTimeout(function(){_syncDebounceTimers.delete(lot);syncAllToServer(lot);},delay??700));
 }
 // 【v10.0901.02】跨彩种串号防护：三个彩种共用一张 lottery_records 表，
 // 一旦把 A 彩种的 DR 误标成 B 彩种的 lot_type 推送，就会互相污染。
@@ -849,8 +831,8 @@ var LOT_BAND={gcMax:130,xaMin:140};
 function _saveLotBand(){try{localStorage.setItem('_lot_band',JSON.stringify(LOT_BAND));}catch(e){}}
 function _periodBelongsToLot(lot,p){
   p=+p; if(!(p>0))return false;
-  if(lot==='xgc')return Number.isInteger(p)&&p<=366;
-  if(lot==='gc') return p<=LOT_BAND.gcMax;   // 港彩期号段
+  // 港彩和新港彩按独立彩种字段、开奖日期和期号校验。不同彩种可以有相同期号。
+  if(lot==='xgc'||lot==='gc')return Number.isInteger(p)&&p<=366;
   return p>=LOT_BAND.xaMin;                   // 新奥/老奥期号段
 }
 // 某彩种内置权威种子数据里的最早期号（INIT_DR 是硬编码的干净源头，不受任何污染影响）
@@ -866,23 +848,8 @@ function _minSeedPeriod(lots){
 // 但新奥下界最多只能顶到"新奥/老奥真实数据最早期号-1"，否则会误伤真实数据。
 // 真顶不动了（两段已无间隔）就拒绝并大声告警——串号比录不进去严重得多，宁可拒绝。
 function _autoWidenBand(lot,p){
-  if(lot==='xgc')return _periodBelongsToLot(lot,p);
+  if(lot==='xgc'||lot==='gc')return _periodBelongsToLot(lot,p);
   p=+p; if(!(p>0))return false;
-  if(lot==='gc'&&p>LOT_BAND.gcMax){
-    var g=p+15, xaSeed=_minSeedPeriod(['xa','la']);
-    var maxX=xaSeed?xaSeed-1:Infinity;      // 新奥下界的天花板
-    if(g>=LOT_BAND.xaMin){
-      var nx=Math.min(g+5,maxX);
-      if(!(nx>LOT_BAND.xaMin)){
-        console.error('[期号段] 港彩期号'+p+'已把两段挤到一起（新奥段无法再上移到'+nx+'），拒绝录入以免串号。请清理新奥/老奥历史数据或调整段边界。');
-        return false;
-      }
-      LOT_BAND.xaMin=nx;
-    }
-    if(g<LOT_BAND.xaMin){LOT_BAND.gcMax=g;_saveLotBand();return true;}
-    console.error('[期号段] 港彩期号'+p+'放宽失败，拒绝录入');
-    return false;
-  }
   if(lot!=='gc'&&p<LOT_BAND.xaMin){
     var x=p-15;
     if(x>LOT_BAND.gcMax){LOT_BAND.xaMin=x;_saveLotBand();return true;}
@@ -906,7 +873,10 @@ function _upsertChunked(recs,chunk){
   if(chunks.length===0)return Promise.resolve();
   return chunks.reduce(function(chain,ck){
     return chain.then(function(){
-      return sb.from('lottery_records').upsert(ck,{onConflict:'lot_type,period'});
+      return sb.from('lottery_records').upsert(ck,{onConflict:'lot_type,period'}).then(function(result){
+        if(result?.error)throw new Error(result.error.message||'云端开奖记录写入失败');
+        return result;
+      });
     });
   },Promise.resolve());
 }
@@ -922,7 +892,11 @@ function startAutoRefresh(){
 var CLOUD_SYNC={};
 function recordSignature(r){return JSON.stringify([r.p,r.d,r.n,r.t]);}
 function dataSetSignature(rows){return (rows||[]).map(recordSignature).join('\n');}
-function validCloudRecord(lot,r){return r&&_periodBelongsToLot(lot,r.p)&&Number.isInteger(r.p)&&Array.isArray(r.n)&&r.n.length===6&&r.n.concat([r.t]).every(function(n){return Number.isInteger(n)&&n>=1&&n<=49;})&&new Set(r.n.concat([r.t])).size===7;}
+function readDrawCache156(key){
+  try{const rows=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(rows)?rows.filter(r=>r&&Number.isInteger(r.p)):[];}
+  catch(e){return [];}
+}
+function validCloudRecord(lot,r){return r&&parseRecordDate(r.d)&&_periodBelongsToLot(lot,r.p)&&Number.isInteger(r.p)&&Array.isArray(r.n)&&r.n.length===6&&r.n.concat([r.t]).every(function(n){return Number.isInteger(n)&&n>=1&&n<=49;})&&new Set(r.n.concat([r.t])).size===7;}
 function authoritativeRows(lot){return lot==='xa'?INIT_DR_XA:lot==='la'?INIT_DR_LA:lot==='xgc'?NewHongKongData.records:lot==='gc'?INIT_DR_GC:[];}
 function mergeAuthoritativeSnapshot(lot,rows){
   var seed=authoritativeRows(lot).map(function(r){return {p:r.p,d:r.d,n:r.n.slice(),t:r.t};});
@@ -965,14 +939,22 @@ function cloudMerge(lot,local,server){
   Object.keys(s.pending).forEach(function(k){map[k]=s.pending[k];});
   return Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return a.p-b.p;});
 }
-function cacheCloudRows(lot,rows){var cfg=LOTTERIES[lot];try{var previous=localStorage.getItem(cfg.dr_key);if(previous&&previous!==JSON.stringify(rows)){var key=cfg.dr_key+'_revision_backups',history=JSON.parse(localStorage.getItem(key)||'[]');history.push({at:new Date().toISOString(),lot:lot,rows:JSON.parse(previous)});localStorage.setItem(key,JSON.stringify(history.slice(-12)));}}catch(e){console.warn('开奖记录备份失败',e);}localStorage.setItem(cfg.dr_key,JSON.stringify(rows));localStorage.setItem(cfg.dr_key+'_safe',JSON.stringify(rows));cloudBaseline(lot,rows);}
-function syncAllToServer(){
+function cacheCloudRows(lot,rows){
+  const cfg=LOTTERIES[lot],text=JSON.stringify(rows);
+  try{
+    if(localStorage.getItem(cfg.dr_key)!==text)localStorage.setItem(cfg.dr_key,text);
+    if(localStorage.getItem(cfg.dr_key+'_safe')!==text)localStorage.setItem(cfg.dr_key+'_safe',text);
+  }catch(e){console.warn('开奖记录本机缓存暂未写入',e);}
+  cloudBaseline(lot,rows);
+}
+function syncAllToServer(lot=CUR_LOT){
   if(!sb){SYNC_STATUS='error';SYNC_MSG='未连接云端，修改保存在本机';updateSyncUI();return Promise.resolve();}
-  var lot=CUR_LOT,s=cloudState(lot);
+  var s=cloudState(lot);
   if(s.writing){s.writeAgain=true;return Promise.resolve();}
-  var pending=JSON.parse(JSON.stringify(s.pending)),prefs=JSON.parse(JSON.stringify(UP));
+  var pending=JSON.parse(JSON.stringify(s.pending));
+  var prefs=PREFS_CLOUD_DISABLED?null:RecordVault.localPrefs(UP);
   var recs=Object.keys(pending).map(function(k){var r=pending[k];return {lot_type:lot,period:r.p,date:r.d,n1:r.n[0],n2:r.n[1],n3:r.n[2],n4:r.n[3],n5:r.n[4],n6:r.n[5],t:r.t};});
-  s.writing=true;s.epoch++;SYNC_STATUS='syncing';updateSyncUI();
+  s.writing=true;s.epoch++;if(lot===CUR_LOT){SYNC_STATUS='syncing';updateSyncUI();}
   return (recs.length?_upsertChunked(recs):Promise.resolve()).then(function(){
     Object.keys(pending).forEach(function(k){if(s.pending[k]&&recordSignature(s.pending[k])===recordSignature(pending[k]))delete s.pending[k];});
     storePending(lot);
@@ -983,20 +965,22 @@ function syncAllToServer(){
     if(lot===CUR_LOT){SYNC_STATUS='synced';SYNC_MSG=PREFS_CLOUD_DISABLED?'开奖记录已同步；账号同步见上方☁面板':'';updateSyncUI();}
   }).catch(function(e){if(lot===CUR_LOT){SYNC_STATUS='error';SYNC_MSG=e.message||'云端写入失败，待上传修改已保留';updateSyncUI();}}).finally(function(){
     s.writing=false;s.epoch++;
-    if(lot===CUR_LOT){if(s.writeAgain){s.writeAgain=false;syncAllToServer();}else refreshFromServer();}
+    if(s.writeAgain){s.writeAgain=false;syncAllToServer(lot);}else if(lot===CUR_LOT)refreshFromServer();
   });
 }
 function refreshFromServer(){
+  if(document.hidden)return Promise.resolve();
   if(!sb){SYNC_STATUS='error';SYNC_MSG='未连接(需Supabase)';updateSyncUI();return Promise.resolve();}
   var lot=CUR_LOT,s=cloudState(lot),epoch=s.epoch,request=++s.request;
   if(s.writing)return Promise.resolve();
   SYNC_STATUS='syncing';updateSyncUI();
-  return sb.from('lottery_records').select('period,date,n1,n2,n3,n4,n5,n6,t').eq('lot_type',lot).order('period',{ascending:true}).then(function(res){
+  return sb.from('lottery_records').select('lot_type,period,date,n1,n2,n3,n4,n5,n6,t').eq('lot_type',lot).order('period',{ascending:true}).then(function(res){
     if(lot!==CUR_LOT||s.writing||s.epoch!==epoch||s.request!==request)return;
     if(res.error||!Array.isArray(res.data))throw new Error((res.error||{}).message||'云端读取失败');
-    var server=res.data.map(function(r){return {p:r.period,d:r.date,n:[r.n1,r.n2,r.n3,r.n4,r.n5,r.n6],t:r.t};}).filter(function(r){return validCloudRecord(lot,r);});
+    var server=res.data.filter(r=>r.lot_type===lot).map(function(r){return {p:r.period,d:r.date,n:[r.n1,r.n2,r.n3,r.n4,r.n5,r.n6],t:r.t};}).filter(function(r){return validCloudRecord(lot,r);});
     var beforeDataSig=dataSetSignature(DR),mergedRows=cloudMerge(lot,DR,server),dataChanged=dataSetSignature(mergedRows)!==beforeDataSig;
-    DR=mergedRows;cacheCloudRows(lot,DR);LAST_SYNC_AT=Date.now();
+    if(dataChanged){DR=mergedRows;cacheCloudRows(lot,DR);}
+    LAST_SYNC_AT=Date.now();
     s.verified={time:Date.now(),latest:server.length?server[server.length-1]:null,count:server.length};
     SYNC_STATUS=Object.keys(s.pending).length?'error':'synced';SYNC_MSG=Object.keys(s.pending).length?'本机有待上传修改':'已读取云端最新记录';updateSyncUI();
     if(dataChanged){_renderZ3Cache=null;_z3StaticCache=null;calcDerived();if(window._appInited)render();}
@@ -2948,19 +2932,21 @@ function saveData({preferencesOnly=false}={}){
   // 必须始终落盘并同步云端，不再被 _isAdmin 会话门控。否则访问码登录或会话过期时 saveData 静默
   // 返回，导致开奖录入、排除设定全部丢失，数据只剩 INIT_DR 基期（表现为"只剩221期/改了不变/刷新即丢"）。
   if(__winActive){console.warn('[窗口回退模式] 已跳过saveData，防止截断后的DR覆盖真实数据');return;}
-  const cfg=LOTTERIES[CUR_LOT];
-  if(!preferencesOnly)queueRecordChanges(CUR_LOT,DR);
-  if(window.RecordVault){RecordVault.compact(UP);RecordVault.persist(CUR_LOT,UP);}
-  UP._syncedAt=Date.now();
-  try{var prefsText=JSON.stringify(window.RecordVault?RecordVault.preferences(CUR_LOT,UP):UP),oldPrefs=localStorage.getItem(cfg.up_key);if(oldPrefs&&oldPrefs!==prefsText){try{JSON.parse(oldPrefs);localStorage.setItem(cfg.up_key+'_safe',oldPrefs);}catch(backupError){console.warn('筛选备份未写入',backupError);}}localStorage.setItem(cfg.up_key,prefsText);}catch(e){console.error('筛选保存失败',e);if(typeof showClickFeedback==='function')showClickFeedback('⚠ 筛选未保存：浏览器空间不足，请导出备份');}
-  if(!preferencesOnly){
-    try{localStorage.setItem(cfg.dr_key,JSON.stringify(DR));}catch(e){}
-    try{localStorage.setItem(cfg.dr_key+'_safe',JSON.stringify(DR));}catch(e){}
+  const lot=CUR_LOT;
+  UP._syncedAt=Math.max(Date.now(),(Number(UP._syncedAt)||0)+1);
+  RecordVault.savePreferences(lot,UP);
+  if(preferencesOnly)return;
+  RecordVault.scheduleHistory(lot,UP);
+  try{queueRecordChanges(lot,DR);}catch(e){console.warn('待上传开奖暂未写入本机',e);}
+  const state=cloudState(lot);
+  if(Object.keys(state.pending).length){
+    cacheCloudRows(lot,DR);
+    scheduleCloudSync(700,lot);
   }
-  scheduleCloudSync(700);
 }
-function resetData(){if(!requireAdmin())return;if(!confirm('确认恢复'+LOTTERIES[CUR_LOT].name+'初始数据？'))return;const cfg=LOTTERIES[CUR_LOT];localStorage.removeItem(cfg.dr_key);localStorage.removeItem(cfg.up_key);localStorage.removeItem(cfg.up_key+'_safe');loadData();calcDerived();render();}
+function resetData(){if(!requireAdmin())return;if(!confirm('确认恢复'+LOTTERIES[CUR_LOT].name+'初始数据？'))return;const cfg=LOTTERIES[CUR_LOT];localStorage.removeItem(cfg.dr_key);localStorage.removeItem(cfg.up_key);localStorage.removeItem(cfg.up_key+'_safe');localStorage.removeItem(cfg.up_key+'_filters_v156');loadData();calcDerived();render();}
 function switchLottery(lot){
+  _renderZ3Cache=null;_z3StaticCache=null;
   CUR_LOT=lot;
   _autoLoggedKey=''; // 重置自动记录标记，允许新彩种记录
   BASE_DATE=new Date(LOTTERIES[CUR_LOT].base_date);
@@ -2970,7 +2956,7 @@ function switchLottery(lot){
   calcDerived();
   renderLotteryBar();
   render();
-  refreshFromServer();
+  // loadData already starts the cloud refresh.
   // Auto-refresh: poll server every 60 seconds for new records
   startAutoRefresh();
 }
@@ -19629,12 +19615,12 @@ if(_authed){
 <script src="candidate-materials-ui.js?v=10101120"></script><script src="image-entry-ui.js?v=10101120"></script>
 <script src="practice-evidence-ui.js?v=10101120"></script>
 <script src="tail-practice-study.js?v=10101120"></script>
-<script src="exclusion-study-ui.js?v=10101120"></script>
+<script src="exclusion-study-ui.js?v=10101156"></script>
 <script src="new-hk-ui.js?v=10101120"></script>
 <script src="record-vault-ui.js?v=10101143"></script>
-<script src="backup-transfer.js?v=10101145"></script>
+<script src="backup-transfer.js?v=10101156"></script>
 <script src="data-quality-ui.js?v=10101120"></script>
-<script src="private-sync.js?v=10101143"></script>
+<script src="private-sync.js?v=10101156"></script>
 <script src="constraint-tracker.js?v=10101120"></script>
 <script src="exact-combos-ui.js?v=10101137"></script>
 <script src="random-triples69.js?v=10101146"></script>
@@ -19643,7 +19629,7 @@ if(_authed){
 <script src="betting-analysis71.js?v=10101134"></script>
 <script src="betting-attributes72.js?v=10101120"></script>
 <script src="betting-zodiac74.js?v=10101120"></script>
-<script src="betting-reader78.js?v=10101146"></script>
+<script src="betting-reader78.js?v=10101156"></script>
 <script src="betting-live85.js?v=10101155"></script>
 <script src="betting-changes79.js?v=10101120"></script>
 <script src="betting-slots82.js?v=10101149"></script>
@@ -19651,10 +19637,10 @@ if(_authed){
 <script src="betting-period94.js?v=10101149"></script>
 <script src="betting-match117.js?v=10101120"></script>
 <script src="betting-review123.js?v=10101139"></script>
-<script src="betting-timeline134.js?v=10101155"></script>
+<script src="betting-timeline134.js?v=10101156"></script>
 <script src="betting-evidence155.js?v=10101155"></script>
 <script src="betting-research150.js?v=10101153"></script>
-<script src="betting-ui71.js?v=10101155"></script>
+<script src="betting-ui71.js?v=10101156"></script>
 <script src="betting-lab133.js?v=10101139"></script>
 <script src="betting-paired141.js?v=10101155"></script>
 <script src="rank-study125.js?v=10101154"></script>
@@ -19671,7 +19657,7 @@ document.addEventListener('DOMContentLoaded',()=>{const base=window.render;windo
 </script>
 <script src="applied-model137.js?v=10101155"></script>
 <script src="betting-calibration149.js?v=10101149"></script>
-<script src="applied-research137.js?v=10101155"></script>
+<script src="applied-research137.js?v=10101156"></script>
 <script src="history-mapping138.js?v=10101145"></script>
 <script src="attribute-evidence138.js?v=10101144"></script>
 <script src="research-tools138.js?v=10101144"></script>

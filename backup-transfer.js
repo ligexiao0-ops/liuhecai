@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const vault=root.RecordVault||(typeof require==='function'?require('./record-vault'):null);
-const games=new Set(['te','z3','z2','z3in2','normal','lx','pt','tc']),fields=vault.fields,keys=new Set(['recordId','lot','sourcePeriod','targetPeriod','game','modelVersion','arm','strategy','action','label','source','savedAt','method','maxHits','minHits','sourceFingerprint','pool','broad','core','triples','normalPool','specialPool','values','retrospective','groups','sourceId','slot','exclusionPool','sourceKind','sourceMode','originDrawPeriod','referenceMode','manualReference']);
-const filterKey=k=>/^(te_|zm3_|lx_|l2_|pt_|z2_|tc_|tailStudy|exactTripleMode|exactTailOnly|exclusionNegative|z3GroupDraft59|applied137_modes$)/.test(k)&&!/(password|secret|token|api.?key)/i.test(k),filters=up=>Object.fromEntries(Object.entries(up).filter(([k])=>filterKey(k)));
+const games=new Set(['te','z3','z2','z3in2','normal','lx','pt','tc']),fields=vault.fields,keys=new Set(['recordId','lot','sourcePeriod','targetPeriod','game','modelVersion','arm','strategy','action','label','source','savedAt','method','maxHits','minHits','sourceFingerprint','pool','broad','core','triples','normalPool','specialPool','values','retrospective','groups','sourceId','slot','exclusionPool','sourceKind','sourceMode','originDrawPeriod','referenceMode','manualReference','prospective137','generatedAt','validUntil','linkedBySize','empty','reason','search','clock','sourceData','historyPools','bettingPools','selectionParameters','activeMode','selected']);
+const filterKey=k=>!fields.includes(k)&&/^(te_|zm3_|lx_|l2_|pt_|z2_|tc_|tailStudy|exactTripleMode|exactTailOnly|exclusionNegative|z3GroupDraft59|applied137_(?:modes|clock)$|intersectionDrafts$|practical_[a-z0-9_]+)/.test(k)&&!/(password|secret|token|api.?key)/i.test(k),filters=up=>Object.fromEntries(Object.entries(up).filter(([k])=>filterKey(k)));
 const archiveKeys={
  intersectionHistory:['key','lot','targetPeriod','game','texts','sources','result','createdAt'],
  sourceIntersectionHistory:['key','lot','period','items','pool','savedAt'],
@@ -61,8 +61,9 @@ function prepare(data,lot,{allowEmpty=false,skipInvalidArchives=false}={}){
    }
    if(!plain(r)||r.lot!==lot||!games.has(r.game)||!Number.isInteger(r.targetPeriod)||r.targetPeriod<1)throw Error('发现彩种、期号或玩法不合法的记录');
    const test=['lx','pt'].includes(r.game)?animal:ball;
-   if(!numberPool(r.pool,test)||!r.pool.length)throw Error('发现无效号码／生肖；未导入任何内容。');
+   if(!numberPool(r.pool,test)||!r.pool.length&&!(r.prospective137===true&&r.empty===true&&r.recordId))throw Error('发现无效号码／生肖；未导入任何内容。');
    if(r.groups!==undefined&&(!Array.isArray(r.groups)||!r.groups.every(g=>numberPool(g,test))))throw Error('原推荐分组格式不正确');
+   if(r.linkedBySize!==undefined&&(!plain(r.linkedBySize)||Object.entries(r.linkedBySize).some(([size,groups])=>!['3','4','5'].includes(size)||!Array.isArray(groups)||groups.some(g=>!numberPool(g,animal)||g.length!==+size))))throw Error('连肖分组格式不正确');
    if(r.exclusionPool!==undefined&&!numberPool(r.exclusionPool))throw Error('累计正码排除号码格式不正确');
    return pick(r,keys);
   }).filter(Boolean);
@@ -76,7 +77,7 @@ function payload(lot,up){
   ...Object.fromEntries(fields.map(field=>[field,up[field]||[]]))};
 }
 
-root.BackupTransfer={prepare,payload};if(typeof module!=='undefined')module.exports=root.BackupTransfer;if(typeof document==='undefined')return;
+root.BackupTransfer={prepare,payload,filters};if(typeof module!=='undefined')module.exports=root.BackupTransfer;if(typeof document==='undefined')return;
 let staged=null,importing=false;Object.defineProperty(root.BackupTransfer,'busy',{get:()=>importing});
 function show(){const box=document.getElementById('record-vault-panel');if(!box||document.getElementById('backup-transfer63'))return;const el=document.createElement('div');el.id='backup-transfer63';el.innerHTML='<button type="button" data-backup-select>导入本彩备份</button><input type="file" accept="application/json,.json" id="backup-file63" hidden><label><input type="checkbox" id="backup-filters63">同时采用备份中的筛选（覆盖当前筛选）</label><p id="backup-preview63" style="font-size:11px">可导出／导入同彩种JSON备份；账号同步请使用上方☁面板。</p><button type="button" data-backup-apply hidden>确认合并历史</button>';box.appendChild(el);el.querySelector('[data-backup-select]').disabled=importing;el.querySelector('#backup-file63').disabled=importing;el.querySelector('#backup-filters63').disabled=importing;}
 document.addEventListener('change',async e=>{if(e.target.id!=='backup-file63'||importing)return;staged=null;const file=e.target.files[0],lot=CUR_LOT,status=document.getElementById('backup-preview63'),button=document.querySelector('[data-backup-apply]');button.hidden=true;if(!file)return;try{if(file.size>10*1024*1024)throw Error('备份超过10MB，请按彩种分开导出。');const plan=prepare(JSON.parse(await file.text()),lot);if(CUR_LOT!==lot)throw Error('彩种已切换，请重新选择备份。');staged=plan;status.textContent='将合并'+plan.total+'条原记录，重复记录不重复计入；可采用'+Object.keys(plan.prefs).length+'项筛选。原始期号、版本和保存时间保持不变。';button.hidden=false;}catch(err){status.textContent=err.message;}});
