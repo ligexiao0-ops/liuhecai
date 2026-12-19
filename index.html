@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.56">
+<meta name="app-version" content="10.1011.57">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -303,7 +303,7 @@ textarea{border:1px solid #ddd;border-radius:5px;padding:6px;font-size:11px;widt
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="new-hk-data.js?v=10101120"></script>
 <script src="xa-corrections63.js?v=10101120"></script>
-<script src="record-vault.js?v=10101156"></script>
+<script src="record-vault.js?v=10101157"></script>
 <script src="exclusion-study.js?v=10101120"></script>
 <script src="combo-limits.js?v=10101120"></script><script src="score-projects.js?v=10101120"></script>
 <script>
@@ -2944,7 +2944,7 @@ function saveData({preferencesOnly=false}={}){
     scheduleCloudSync(700,lot);
   }
 }
-function resetData(){if(!requireAdmin())return;if(!confirm('确认恢复'+LOTTERIES[CUR_LOT].name+'初始数据？'))return;const cfg=LOTTERIES[CUR_LOT];localStorage.removeItem(cfg.dr_key);localStorage.removeItem(cfg.up_key);localStorage.removeItem(cfg.up_key+'_safe');localStorage.removeItem(cfg.up_key+'_filters_v156');loadData();calcDerived();render();}
+function resetData(){if(!requireAdmin())return;if(!confirm('确认恢复'+LOTTERIES[CUR_LOT].name+'初始数据？'))return;const cfg=LOTTERIES[CUR_LOT];localStorage.removeItem(cfg.dr_key);localStorage.removeItem(cfg.up_key);localStorage.removeItem(cfg.up_key+'_safe');RecordVault.savePreferences(CUR_LOT,{_syncedAt:Math.max(Date.now(),(Number(UP._syncedAt)||0)+1)});loadData();calcDerived();render();}
 function switchLottery(lot){
   _renderZ3Cache=null;_z3StaticCache=null;
   CUR_LOT=lot;
@@ -19620,7 +19620,7 @@ if(_authed){
 <script src="record-vault-ui.js?v=10101143"></script>
 <script src="backup-transfer.js?v=10101156"></script>
 <script src="data-quality-ui.js?v=10101120"></script>
-<script src="private-sync.js?v=10101156"></script>
+<script src="private-sync.js?v=10101157"></script>
 <script src="constraint-tracker.js?v=10101120"></script>
 <script src="exact-combos-ui.js?v=10101137"></script>
 <script src="random-triples69.js?v=10101146"></script>

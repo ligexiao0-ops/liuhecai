@@ -87,9 +87,9 @@ function writeFilters156(key,text){
   localStorage.setItem(key,text);
  }
 }
-function applyPreferences(lot,up){
+function applyPreferences(lot,up,key=LOTTERIES[lot].up_key){
  try{
-  const saved=JSON.parse(localStorage.getItem(filterKey156(lot))||'null');
+  const saved=JSON.parse(localStorage.getItem(key+'_filters_v156')||'null');
   if(saved?.prefs&&Number(saved.at)>=Number(up._syncedAt||0))Object.assign(up,saved.prefs);
  }catch(e){}
 }
