@@ -32,7 +32,7 @@ function markets(data,{lot,period,expectedDay,draws,zod,slot='latest'}){
   const changes=current.date?timeline.changeSnapshots(p,current.date):new Map();
   const times=slot==='latest'?fixed.concat([...changes.keys()]).sort().reverse():[slot];
   const get=(row,time,date)=>{if(!date)return null;const s=timeline.clock(row,time,'number',date).snapshot;
-   return s&&!s.resultSeenAtCollection&&values(s,'zodiac').length===12?s:null;};
+   return s&&!root.BettingSlots82.initialBoard159(s)&&!s.resultSeenAtCollection&&values(s,'zodiac').length===12?s:null;};
   const available=times.map(time=>({time,snapshot:get(p,time,current.date)})).filter(r=>r.snapshot);
   const latest=available[0]||{};
   const paired=pair?available.map(x=>({...x,before:get(prev,x.time,prior.date)})).find(x=>x.before):null;
@@ -105,18 +105,21 @@ function learn(data,{period,game,zod,slot='21:00'}){
   });
   row.signal=signals(row.pair.map((r,i)=>({latest:r.snapshot,mappedNow:r.snapshot,previous:before?.[i]?.snapshot,early:early[i]})),before?prior.draw:null,game,zod);
  }
- const cut=Math.floor(rows.length*.7),train=rows.slice(0,cut),check=rows.slice(cut);
+ const recentCount=Math.min(15,Math.ceil(rows.length*.35));
+ const cut=rows.length-recentCount,train=rows.slice(0,cut),check=rows.slice(cut);
  const factors=Object.keys(names).map(key=>{
   const pick=row=>row.signal.pools[key],a=measure(train,pick,actual,base,extra),b=measure(check,pick,actual,base,extra);
   const total=measure(rows,pick,actual,base,extra);
-  const supported=a.n>=15&&b.n>=7&&a.samples>=30&&b.samples>=15&&a.z*a.lift>0&&Math.abs(a.z)>=1.96&&a.lift*b.lift>0;
-  return {key,name:names[key],train:a,check:b,total,weight:supported?Math.max(-.075,Math.min(.075,(a.lift+b.lift)*.28)):0};
+  const agreed=a.lift*b.lift>0;
+  const supported=a.n>=15&&b.n>=7&&a.samples>=30&&b.samples>=15&&Math.abs(a.z)>=1.96&&agreed;
+  const weight=supported?Math.max(-.075,Math.min(.075,(a.lift+b.lift)*.28)):0;
+  return {key,name:names[key],train:a,check:b,total,weight};
  });
  const rankRows=stations.flatMap((source,i)=>Array.from({length:5},(_,index)=>{
   const pick=row=>[row.signal.ranks[i][index]];
   return {source,rank:index+1,...measure(rows,pick,actual,base,extra)};
  }));
- return {slot,n:rows.length,rankRows,factors,baseline:base};
+ return {slot,n:rows.length,rankRows,factors,baseline:base,recent:check.length,lastPeriod:rows.at(-1)?.issue%1000};
 }
 function score(signal,learned,value){
  return (learned?.factors||[]).filter(f=>signal.pools[f.key]?.includes(value)).map(f=>({name:f.name,points:f.weight,
@@ -129,12 +132,17 @@ function table(head,rows,label){
 const metric=m=>m.samples?m.hits+'/'+m.samples+' · 基准 '+m.expected.toFixed(1)+' 次':'—';
 function historyHtml(report,game){
  if(!report?.n)return '<p>暂无两站同一期、同刻且开奖相符的样本。</p>';
- const supported=report.factors.filter(r=>r.weight);
- const finding=supported.length?'历史前后段同方向的项目：'+supported.map(r=>r.name+(r.weight>0?'高于基准':'低于基准')).join('、')+'。':'目前这批记录不足以确认任何集合稳定优于或低于基准。';
- return '<p><b>'+esc(finding)+'</b></p><p>'+esc(report.slot)+' · 两站同一批 '+report.n+' 期。'+(game==='lx'?'七球生肖每期去重；特肖另算。':'正码只核对六球，特码另算。')+'</p>'+
+ const high=report.factors.filter(r=>r.weight>0).sort((a,b)=>b.weight-a.weight);
+ const low=report.factors.filter(r=>r.weight<0).sort((a,b)=>a.weight-b.weight);
+ const finding='优先参考 '+(high.map(r=>r.name).join('、')||'暂缺稳定偏高信号')+
+  '。降低优先 '+(low.map(r=>r.name).join('、')||'暂缺稳定偏低信号')+'。';
+ const estimates=report.factors.filter(r=>r.check.n>=7&&r.check.samples>=15).sort((a,b)=>b.check.lift-a.check.lift);
+ const recentLine=estimates.length>=2?'<p>近期观测较高 '+esc(estimates[0].name)+' '+metric(estimates[0].check)+
+  '；较低 '+esc(estimates.at(-1).name)+' '+metric(estimates.at(-1).check)+'。</p>':'';
+ return '<p><b>'+esc(finding)+'</b></p>'+recentLine+'<p>'+esc(report.slot)+' · 两站同一批 '+report.n+' 期，核对至第'+report.lastPeriod+'期，近期 '+report.recent+' 期。'+(game==='lx'?'七球生肖每期去重；特肖另算。':'正码只核对六球，特码另算。')+'</p>'+
   table(['站／名次',game==='lx'?'七球生肖命中／样本':'正码出现／样本','特码／特肖'],report.rankRows.map(r=>[r.source+' · 第'+r.rank+'名',metric(r),r.extraHits+'/'+r.n]),'前五各名次历史核对')+
-  table(['对照集合','全段命中／候选×期','前70%','后30%','评分影响'],report.factors.map(r=>[r.name,metric(r.total),metric(r.train),metric(r.check),r.weight?(r.weight*100).toFixed(1)+'分':'0 分']),'两站同批核对')+
-  '<small>按期切分前后段。样本不足、方向不一致或历史差异过小的项目计 0 分。前五名对照与总榜同一口径。</small>';
+  table(['对照集合','全段命中／候选×期','较早样本','最近样本','评分影响'],report.factors.map(r=>[r.name,metric(r.total),metric(r.train),metric(r.check),r.weight?(r.weight*100).toFixed(1)+'分':'0 分']),'两站同批核对')+
+  '<small>按开奖顺序把最近最多15期作为复核段。样本不足、方向不一致或历史差异过小的项目计 0 分。前五名对照与总榜同一口径。</small>';
 }
 function rankTable(current,game,{attrs,zod,draw}){
  const kind=game==='lx'?'zodiac':'number',signal=signals(current.stations,current.prior.draw,game,zod);

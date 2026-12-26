@@ -2,7 +2,7 @@
 const all=Array.from({length:49},(_,i)=>i+1),animals=[...'鼠牛虎兔龙蛇马羊猴鸡狗猪'];
 const C=(n,k)=>{if(n<k)return 0;let v=1;for(let i=1;i<=k;i++)v=v*(n-k+i)/i;return v;},any=(size,k)=>1-C(49-size,k)/C(49,k);
 function validDraw(d){return !!d&&Array.isArray(d.n)&&d.n.length===6&&new Set(d.n.concat(d.t)).size===7&&d.n.concat(d.t).every(n=>Number.isInteger(n)&&n>0&&n<50);}
-function validRanks(s){return !!s&&Array.isArray(s.numbers)&&s.numbers.length===49&&new Set(s.numbers).size===49&&s.numbers.every(n=>Number.isInteger(n)&&n>=1&&n<=49)&&Array.isArray(s.zodiacs)&&s.zodiacs.length===12&&new Set(s.zodiacs).size===12&&s.zodiacs.every(z=>animals.includes(z));}
+function validRanks(s){return !!s&&!s.initialBoard159&&!s.partial159&&!root.BettingSlots82?.initialBoard159?.(s)&&Array.isArray(s.numbers)&&s.numbers.length===49&&new Set(s.numbers).size===49&&s.numbers.every(n=>Number.isInteger(n)&&n>=1&&n<=49)&&Array.isArray(s.zodiacs)&&s.zodiacs.length===12&&new Set(s.zodiacs).size===12&&s.zodiacs.every(z=>animals.includes(z));}
 const same=(a,b)=>a.t===b.t&&a.n.slice().sort((x,y)=>x-y).join()===b.n.slice().sort((x,y)=>x-y).join();
 function interval(h,n){if(!n)return null;const z=1.96,p=h/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,e=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return [Math.max(0,c-e),Math.min(1,c+e)];}
 const strategies=[{id:'nh5',label:'热门前5码',kind:'number',count:5},{id:'nh10',label:'热门前10码',kind:'number',count:10},{id:'nc5',label:'冷门后5码',kind:'number',count:5,cold:true},{id:'nc10',label:'冷门后10码',kind:'number',count:10,cold:true},{id:'zh1',label:'热门第1肖',kind:'zodiac',count:1},{id:'zh3',label:'热门前3肖',kind:'zodiac',count:3},{id:'zc1',label:'冷门第1肖',kind:'zodiac',count:1,cold:true},{id:'zc3',label:'冷门后3肖',kind:'zodiac',count:3,cold:true}];

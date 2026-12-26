@@ -9,16 +9,16 @@ const validDraw=d=>d?.n?.length===6&&unique(d.n.concat(d.t)).length===7&&d.n.con
 const same=(a,b)=>a.t===b.t&&a.n.slice().sort((x,y)=>x-y).join()===b.n.slice().sort((x,y)=>x-y).join();
 function day(row){const d=String(row?.date||row?.d||'');return /^\d{4}-\d\d-\d\d/.test(d)?d.slice(0,10):/^\d\d\/\d\d$/.test(d)?'2026-'+d.replace('/','-'):null;}
 function result(p,manual){const locals=(manual||[]).filter(d=>Number(d.p)===Number(p?.period)),local=locals[0],remote=p?.result;if(locals.some(d=>!validDraw(d)||validDraw(local)&&!same(local,d))||local&&!validDraw(local)||validDraw(local)&&validDraw(remote)&&(!same(local,remote)||day(local)&&day(remote)&&day(local)!==day(remote)))return {draw:null,reason:'开奖记录冲突'};return {draw:validDraw(local)?local:validDraw(remote)?remote:null,reason:null};}
-function snapshotReason138(s,slot,kind,expectedDay,now=Date.now()){
+function snapshotReason138(s,slot,kind,expectedDay,now=Date.now(),archiveView=false){
  if(!s||!valid(s,kind))return '榜单不完整';
  const collected=Date.parse(s.collectedAt),scheduled=Date.parse(s.scheduledAt),delay=collected-scheduled;
  if(!Number.isFinite(collected)||!Number.isFinite(scheduled)||typeof s.scheduledAt!=='string'||delay<0||delay>60000||s.scheduledAt.slice(11,16)!==slot)return '非有效准点记录';
  if(collected>now)return '采集时间在未来';
- const actual=new Date(collected+28800000).toISOString().slice(0,10);if(actual!==s.scheduledAt.slice(0,10)||expectedDay&&s.scheduledAt.slice(0,10)!==expectedDay||root.BettingSlots82&&expectedDay&&!root.BettingSlots82.observedOn(s,expectedDay))return '旧日期榜单，仅供回看';
+ const actual=new Date(collected+28800000).toISOString().slice(0,10);if(actual!==s.scheduledAt.slice(0,10)||expectedDay&&s.scheduledAt.slice(0,10)!==expectedDay||root.BettingSlots82&&expectedDay&&!archiveView&&!root.BettingSlots82.observedOn(s,expectedDay))return '旧日期榜单，仅供回看';
  return null;
 }
 const earlySlot=slot=>slot>'21:00'&&slot<='21:15';
-function changeSnapshots(p,expectedDay,now=Date.now()){
+function changeSnapshots(p,expectedDay,now=Date.now(),archiveView=false){
  const changes=new Map();
  for(const s of p?.snapshots||[]){
   const at=Date.parse(s.collectedAt);
@@ -35,9 +35,9 @@ function withRaw(period,raw,lot,source){
  if(!period||!raw||Number(raw.issue)!==Number(period.issue)||raw.period!==undefined&&Number(raw.period)!==Number(period.period)||raw.lot&&lot&&raw.lot!==lot||raw.sourceId&&source&&raw.sourceId!==source)return period;
  return {...period,snapshots:raw.snapshots||[],observations:raw.observations||period.observations,timeSlots:{...period.timeSlots,...raw.timeSlots}};
 }
-function observedSnapshot(p,slot,kind='number',expectedDay,now=Date.now()){
+function observedSnapshot(p,slot,kind='number',expectedDay,now=Date.now(),archiveView=false){
  const known=[...(Array.isArray(p?.snapshots)?p.snapshots:[]),p?.first,p?.last,p?.retained,p?.eveningLast,p?.snapshot].filter(Boolean);
- for(const o of (Array.isArray(p?.observations)?p.observations:[]).slice().sort((a,b)=>Date.parse(a?.collectedAt)-Date.parse(b?.collectedAt))){if(typeof o?.scheduledAt!=='string'||o.scheduledAt.slice(11,16)!==slot||o.phase!==(slot==='21:35'?'final':'evening'))continue;const snap=known.find(s=>s.id===o.snapshotId);if(!snap)continue;const candidate={...snap,collectedAt:o.collectedAt,scheduledAt:o.scheduledAt,resultSeenAtCollection:!!o.resultSeen,confirmedObservation138:true};if(!snapshotReason138(candidate,slot,kind,expectedDay,now))return candidate;}return null;
+ for(const o of (Array.isArray(p?.observations)?p.observations:[]).slice().sort((a,b)=>Date.parse(a?.collectedAt)-Date.parse(b?.collectedAt))){if(typeof o?.scheduledAt!=='string'||o.scheduledAt.slice(11,16)!==slot||o.phase!==(slot==='21:35'?'final':'evening'))continue;const snap=known.find(s=>s.id===o.snapshotId);if(!snap)continue;const candidate={...snap,collectedAt:o.collectedAt,scheduledAt:o.scheduledAt,resultSeenAtCollection:!!o.resultSeen,confirmedObservation138:true};if(!snapshotReason138(candidate,slot,kind,expectedDay,now,archiveView))return candidate;}return null;
 }
 function captureDays156(raw){
  return unique((raw?.snapshots||[]).flatMap(s=>{
@@ -58,17 +58,17 @@ function baseline19(p,kind,date,now){
  }).sort((a,b)=>Date.parse(a.collectedAt)-Date.parse(b.collectedAt));
  return options.length?{...options[0],scheduledAt:date+'T19:00:00+08:00',baseline19:true}:null;
 }
-function clock(p,slot,kind,expectedDay,now=Date.now(),allowBaseline=false){
+function clock(p,slot,kind,expectedDay,now=Date.now(),allowBaseline=false,archiveView=false){
  if(earlySlot(slot)){
   const snapshot=changeSnapshots(p,expectedDay,now).get(slot);
   return snapshot&&valid(snapshot,kind)?{snapshot,reason:null}:{snapshot:null,reason:'该分钟没有完整的变榜快照'};
  }
- const thin=p?.timeSlots?.[slot],reason=thin?snapshotReason138(thin,slot,kind,expectedDay,now):null;
+ const thin=p?.timeSlots?.[slot],reason=thin?snapshotReason138(thin,slot,kind,expectedDay,now,archiveView):null;
  if(thin&&!reason){
   const full=p?.snapshots?.find(s=>s.id===thin.id);
   return {snapshot:full?{...full,collectedAt:thin.collectedAt,scheduledAt:thin.scheduledAt}:thin,reason:null};
  }
- const confirmed=observedSnapshot(p,slot,kind,expectedDay,now);if(confirmed)return {snapshot:{...confirmed,recoveredInvalidThin138:!!thin},reason:null};
+ const confirmed=observedSnapshot(p,slot,kind,expectedDay,now,archiveView);if(confirmed)return {snapshot:{...confirmed,recoveredInvalidThin138:!!thin},reason:null};
  const base=allowBaseline&&slot==='19:00'?baseline19(p,kind,expectedDay,now):null;
  if(base)return {snapshot:base,reason:null};
  return {snapshot:null,reason:reason||'未采到（无法确认是否变化）'};
@@ -83,8 +83,9 @@ function build({periods,issue,kind='number',manual=[],zod,raw,previousRaw,expect
  const previous=withRaw(priorPeriod,previousRaw,lot,source),old=result(previous,manual),current=result(p,manual);
  const oldDay=day(old.draw)||previousDay,newDay=viewDay||day(current.draw)||expectedDay;
  const columns=slots.concat([...changeSnapshots(p,newDay).keys()]).sort().map(slot=>{
-  const now=clock(p,slot,kind,newDay,Date.now(),true),before=clock(previous,slot,kind,oldDay),mapping=[];
-  const seen=now.snapshot?.resultSeenAtCollection||before.snapshot?.resultSeenAtCollection||now.snapshot?.baseline19||!!viewDay&&viewDay!==expectedDay;
+  const now=clock(p,slot,kind,newDay,Date.now(),true,lot==='gc'&&!!viewDay),before=clock(previous,slot,kind,oldDay),mapping=[];
+  const seen=root.BettingSlots82?.initialBoard159?.(now.snapshot)||root.BettingSlots82?.initialBoard159?.(before.snapshot)||
+   lot==='gc'&&now.snapshot&&root.BettingSlots82&&!root.BettingSlots82.observedOn(now.snapshot,newDay)||now.snapshot?.resultSeenAtCollection||before.snapshot?.resultSeenAtCollection||now.snapshot?.baseline19||!!viewDay&&viewDay!==expectedDay;
   const ready=slot<='21:15'&&now.snapshot&&before.snapshot&&old.draw&&!old.reason&&!seen&&oldDay&&newDay&&oldDay<newDay;
   if(ready){const oldRanks=values(before.snapshot,kind),newRanks=values(now.snapshot,kind);old.draw.n.concat(old.draw.t).forEach((n,i)=>{const value=kind==='number'?n:zod(n),rank=oldRanks.indexOf(value)+1;if(rank>0)mapping.push({position:i===6?'特':'正'+(i+1),number:n,value,rank,mapped:newRanks[rank-1]});});}
   return {slot,...now,previousSnapshot:before.snapshot,previousObserver:!!before.snapshot?.resultSeenAtCollection,previousReason:old.reason||(!old.draw?'上期开奖未齐':seen?'采时已见结果，仅核对':before.reason),mapping,pool:mapping.length===7?unique(mapping.map(x=>x.mapped)):null,special:mapping.find(x=>x.position==='特')?.mapped??null};});
@@ -98,7 +99,7 @@ function build({periods,issue,kind='number',manual=[],zod,raw,previousRaw,expect
   c.reference=lastSuccess?{slot:lastSuccess.slot,snapshot:lastSuccess.snapshot}:null;
   const sameCurrent=sameRanks(c.snapshot,lastSuccess?.snapshot,kind);
   const sameOld=sameRanks(c.previousSnapshot,lastSuccess?.previousSnapshot,kind);
-  c.collectionStatus=c.snapshot?.baseline19?'19:00 基准补采 · 实采 '+new Date(Date.parse(c.snapshot.collectedAt)+28800000).toISOString().slice(11,19):!c.snapshot?(c.reason||'未取得，无法确认变化'):!lastSuccess?'已成功读取':sameCurrent?'已采集，排名较'+lastSuccess.slot+'未变':c.snapshot.websiteUpdatedAt&&c.snapshot.websiteUpdatedAt===lastSuccess.snapshot.websiteUpdatedAt?'原站更新时间相同，实存排名有变化':'已采集，排名较'+lastSuccess.slot+'有变化';
+  c.collectionStatus=root.BettingSlots82?.initialBoard159?.(c.snapshot)?'源站初始化 · 金额为零':c.snapshot?.baseline19?'19:00 基准补采 · 实采 '+new Date(Date.parse(c.snapshot.collectedAt)+28800000).toISOString().slice(11,19):!c.snapshot?(c.reason||'未取得，无法确认变化'):!lastSuccess?'已成功读取':sameCurrent?'已采集，排名较'+lastSuccess.slot+'未变':c.snapshot.websiteUpdatedAt&&c.snapshot.websiteUpdatedAt===lastSuccess.snapshot.websiteUpdatedAt?'原站更新时间相同，实存排名有变化':'已采集，排名较'+lastSuccess.slot+'有变化';
   if(c.pool&&lastSuccess?.pool&&sameCurrent){
    c.mappingStatus=sameOld?'两期榜单排名均未变，映射一致':'本期排名未变，上期同刻榜单排名有变化';
   }

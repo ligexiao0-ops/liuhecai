@@ -22,6 +22,11 @@ function confirmedHongKongPeriod(date){
  for(const [issue,known] of hkDates)if(known===date)return issue%1000;
  return null;
 }
+function initialBoard159(s){
+ if(!s)return false;
+ return !!s.initialBoard159||s.numbers?.length===49&&s.numbers.every(x=>x?.money===0)||
+  s.zodiacAmounts?.length===12&&s.zodiacAmounts.every(x=>x?.money===0);
+}
 function observedOn(s,date){
  const collected=Date.parse(s?.collectedAt),updated=String(s?.websiteUpdatedAt||'');
  return !!date&&Number.isFinite(collected)&&collected<=Date.now()&&chinaDay(collected)===date&&(!updated||!day(updated)||day(updated)===date);
@@ -31,7 +36,7 @@ function reports(periods,manual,zod,B,{target,targetDay}={}){return analysisSlot
  const unique=[...new Map(periods.map(p=>[String(p.issue),p])).values()],counts={total:unique.length,duplicateRows:periods.length-unique.length,missing:0,invalid:0,late:0,postResult:0,dateMismatch:0};const eligible=[];
  const drawDays=new Map((manual||[]).map(r=>[Number(r.p),day(r.date||r.d)]));
  for(const p of unique){
-  const snap=p.timeSlots?.[slot];if(!snap){counts.missing++;continue;}if(!B.validRanks(snap)){counts.invalid++;continue;}
+  const snap=p.timeSlots?.[slot];if(!snap){counts.missing++;continue;}if(initialBoard159(snap)||!B.validRanks(snap)){counts.invalid++;continue;}
   const delay=Date.parse(snap.collectedAt)-Date.parse(snap.scheduledAt);
   if(!Number.isFinite(delay)||delay<0||delay>60000||snap.scheduledAt?.slice(11,16)!==slot){counts.late++;continue;}
   if(snap.resultSeenAtCollection){counts.postResult++;continue;}
@@ -53,5 +58,5 @@ function commonIssues(series,key=row=>Number(row.issue)){
  return new Set([...first].filter(issue=>rest.every(issues=>issues.has(issue))));
 }
 
-root.BettingSlots82={slots,analysisSlots,commonIssues,extract,reports,day,chinaDay,expectedDay,confirmedHongKongDay,confirmedHongKongPeriod,setHongKongDates,observedOn};if(typeof module!=='undefined')module.exports=root.BettingSlots82;
+root.BettingSlots82={slots,analysisSlots,commonIssues,extract,reports,day,chinaDay,expectedDay,confirmedHongKongDay,confirmedHongKongPeriod,setHongKongDates,observedOn,initialBoard159};if(typeof module!=='undefined')module.exports=root.BettingSlots82;
 })(typeof window==='undefined'?globalThis:window);

@@ -54,7 +54,9 @@ function create({fetch:request,now=()=>Date.now()}={}){
     const r=await request(base+'/api/betting/'+endpoint+'?lot='+lot+'&fresh=1',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(25000)});
     const x=await r.json().catch(()=>({}));
     if(!r.ok){const failure=Error(x.error||'服务端 HTTP '+r.status);failure.status=r.status;failure.retryAt=x.retryAt;throw failure;}
-    if(x.lot!==lot||source==='B'&&x.sourceId!=='B'||x.snapshot?.numbers?.length!==49||x.snapshot?.zodiacs?.length!==12||x.issue%1000!==x.period)throw Error('服务端榜单彩种、期号或数据不完整');
+    const usable=x.snapshot&&(x.snapshot.numbers?.length===49&&x.snapshot.zodiacs?.length===12||
+      source==='B'&&x.snapshot.partial159&&(x.snapshot.numbers?.length>0||x.snapshot.zodiacs?.length>0));
+    if(x.lot!==lot||source==='B'&&x.sourceId!=='B'||!usable||x.issue%1000!==x.period)throw Error('服务端榜单彩种、期号或数据不完整');
     return {...x,sourceId:source,transport:'server'};
    }catch(e){error=e;if([403,429].includes(e.status)||/原站.*(?:HTTP 403|HTTP 429)/.test(e.message))throw e;}
   }
