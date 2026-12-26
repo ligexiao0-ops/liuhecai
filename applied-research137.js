@@ -29,7 +29,7 @@ function sources(ctx,game){const entry=marketCache.get(ctx.lot+'|'+ctx.meta.targ
     latestSlot:station.latestSlot,mappedSlot:station.mappedSlot,collectedAt:station.latest?.collectedAt||null,websiteUpdatedAt:station.latest?.websiteUpdatedAt||null};
   });
  }
- return {market,metadata,entry,date,slot,comparison,settled:!!entry?.data?.some((d,i)=>d?.lot===ctx.lot&&d?.sourceId===['A','B'][i]&&Array.isArray(d.periods)&&d.periods.some(p=>Number(p.issue)===2026000+target&&Number(p.period)===target&&p.result)),fingerprint:hash([ctx.lot,target,slot,market])};}
+ return {market,metadata,entry,date,slot,comparison,settled:!!entry?.data?.some((d,i)=>d?.lot===ctx.lot&&d?.sourceId===['A','B'][i]&&Array.isArray(d.periods)&&d.periods.some(p=>Number(p.issue)===(Number(target)>1000?Number(target):2026000+Number(target))&&Number(p.period)===target&&p.result)),fingerprint:hash([ctx.lot,target,slot,market])};}
 function historyValid(rows){return rows?.length>=31&&rows.slice(-31).every((r,i,a)=>r.n?.length===6&&new Set(r.n.concat(r.t)).size===7&&r.n.concat(r.t).every(n=>Number.isInteger(n)&&balls.includes(n))&&(!i||Number(r.p)===Number(a[i-1].p)+1));}
 function packet(game,value){const ctx=ctxOr(value);if(!ctx||!root.AppliedModel137||!historyValid(ctx.rows))return {available:false,reason:'需要最近31期连续且完整的开奖记录，缺期不补造',ctx};const src=sources(ctx,game),calibration={};
  const evidence=root.BettingCalibration149;

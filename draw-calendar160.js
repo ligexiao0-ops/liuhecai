@@ -1,0 +1,64 @@
+(function(root){'use strict';
+const legacyYear=2026, horseStart='2026-02-17', goatStart='2027-02-06';
+const zodiacOrder=[...'鼠牛虎兔龙蛇马羊猴鸡狗猪'];
+function day(value,year=legacyYear){
+ const m=String(value||'').trim().match(/^(?:(20\d\d)[/-])?(\d{1,2})[/-](\d{1,2})(?:$|[ T])/);
+ if(!m)return null;
+ const date=`${m[1]||year}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`,time=Date.parse(date);
+ return Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===date?date:null;
+}
+function validIssue(value){const n=Number(value);return Number.isInteger(n)&&n>=2025001&&n<2100000&&n%1000>=1&&n%1000<=366;}
+function issue(period,date){
+ const n=Number(period);
+ if(validIssue(n))return n;
+ const d=day(date);
+ return Number.isInteger(n)&&n>=1&&n<=366?Number(d?.slice(0,4)||legacyYear)*1000+n:null;
+}
+function recordKey(value){return validIssue(value)?Math.floor(Number(value)/1000)===legacyYear?Number(value)%1000:Number(value):null;}
+function label(period){return Number.isInteger(Number(period))&&Number(period)>0?String(Number(period)%1000).padStart(2,'0'):'';}
+function stepDay(value,offset=0,weekdays){
+ const d=new Date(value+'T00:00:00Z'),step=Math.sign(offset);
+ if(!Number.isFinite(+d))return null;
+ for(let i=0;i<Math.abs(offset);i++){do{d.setUTCDate(d.getUTCDate()+step);}while(weekdays?.length&&!weekdays.includes(d.getUTCDay()));}
+ return d.toISOString().slice(0,10);
+}
+function nextIssue(value,targetDay){
+ const current=issue(value),year=Number(targetDay?.slice(0,4));
+ if(!current||!Number.isInteger(year))return null;
+ return year===Math.floor(current/1000)?current+1:year*1000+1;
+}
+function isNextIssue(previous,next){
+ const a=Number(previous),b=Number(next);
+ return validIssue(a)&&validIssue(b)&&(b===a+1||
+  a%1000>=100&&b%1000===1&&Math.floor(b/1000)===Math.floor(a/1000)+1);
+}
+function previousIssue(value,records){
+ const n=Number(value);
+ if(!validIssue(n))return null;
+ if(n%1000>1)return n-1;
+ const last=records.filter(r=>Math.floor(Number(r.issue)/1000)===Math.floor(n/1000)-1&&
+  /^20\d\d-12-(29|30|31)$/.test(r.result?.date||'')).map(r=>Number(r.issue));
+ return last.length?Math.max(...last):null;
+}
+function periodOn(dayValue,weekdays){
+ const d=day(dayValue);
+ if(!d)return null;
+ if(!weekdays?.length)return Math.round((Date.parse(d)-Date.parse(d.slice(0,4)+'-01-01'))/86400000)+1;
+ if(!weekdays.includes(new Date(d).getUTCDay()))return null;
+ let count=0;
+ for(let i=d.slice(0,4)+'-01-01';i<=d;i=stepDay(i,1))if(weekdays.includes(new Date(i).getUTCDay()))count++;
+ return count;
+}
+function validNumbers(numbers,special){
+ return Array.isArray(numbers)&&numbers.length===6&&new Set([...numbers,special]).size===7&&
+  [...numbers,special].every(n=>Number.isInteger(n)&&n>=1&&n<=49);
+}
+function zodiacFor(n,date){
+ const d=day(date);
+ if(!Number.isInteger(n)||n<1||n>49||!d||d<horseStart||d>='2028-01-26')return null;
+ const first=d<goatStart?6:7;
+ return zodiacOrder[(first-(n-1)%12+12)%12];
+}
+const api={legacyYear,horseStart,goatStart,day,issue,recordKey,validIssue,label,stepDay,nextIssue,isNextIssue,previousIssue,periodOn,validNumbers,zodiacFor};
+root.DrawCalendar160=api;if(typeof module!=='undefined')module.exports=api;
+})(typeof window==='undefined'?globalThis:window);

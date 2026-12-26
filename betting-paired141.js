@@ -5,7 +5,8 @@ const poolNames=['A站映射','B站映射','A∩B 交集','A∪B 并集'];
 const fmt=value=>typeof value==='number'?String(value).padStart(2,'0'):value;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const signature=draw=>JSON.stringify([...draw.n].sort((a,b)=>a-b).concat(draw.t));
-const inZodiacYear=date=>date>='2026-02-17'&&date<='2026-12-31';
+const issueOf=p=>Number(p)>1000?Number(p):2026000+Number(p);
+const inZodiacYear=date=>date>='2026-02-17'&&date<='2027-02-05';
 
 function resolveDraw(rows){
  if(!rows.length)return {draw:null,date:null,conflict:false};
@@ -97,10 +98,10 @@ function movements(before,after,kind){
  };
 }
 
-function build(sources,{lot,period,expectedDay,draws=[],zod,slot=finalSlot,histories=root.BettingSlots82.analysisSlots.map(time=>normalHistory(sources,2026000+period,time))}){
+function build(sources,{lot,period,expectedDay,draws=[],zod,slot=finalSlot,histories=root.BettingSlots82.analysisSlots.map(time=>normalHistory(sources,issueOf(period),time))}){
  if(!root.BettingSlots82.analysisSlots.includes(slot))slot=finalSlot;
  const context=p=>{
-  const records=sources.map(source=>source.periods.find(row=>Number(row.period)===p&&Number(row.issue)===2026000+p));
+  const records=sources.map(source=>source.periods.find(row=>Number(row.issue)===issueOf(p)));
   const results=draws.filter(row=>Number(row.p)===p).concat(records.map(row=>row?.result).filter(Boolean));
   // Use the actual draw date for past issues, including a draw rescheduled by the Hong Kong calendar.
   const result=resolveDraw(results),date=result.conflict?null:result.date||
@@ -112,7 +113,9 @@ function build(sources,{lot,period,expectedDay,draws=[],zod,slot=finalSlot,histo
   };
   return {...result,date,snapshot};
  };
- const current=context(period),previous=context(period-1);
+ const previousIssue=root.DrawCalendar160?.previousIssue(issueOf(period),sources.flatMap(s=>s.periods));
+ const priorKey=previousIssue?(previousIssue>=2027001?previousIssue:previousIssue%1000):period-1;
+ const current=context(period),previous=context(priorKey);
  const dateOrder=previous.date&&current.date&&previous.date<current.date;
  const kinds=['number','zodiac'].map(kind=>{
   const final=stations.map((_,i)=>current.snapshot(i,slot,kind));
@@ -303,8 +306,8 @@ async function refresh(panel,{force=false}={}){
   notice.textContent=missing.length?'本次'+missing.join('、')+'读取失败。':'';
   notice.hidden=!notice.textContent;
   const sources=reads.map(result=>result.status==='fulfilled'?result.value:{periods:[],reports:[]});
-  const histories=root.BettingSlots82.analysisSlots.map(slot=>normalHistory(sources,2026000+period,slot));
-  const context={sources,lot,period,histories,expectedDay:root.BettingSlots82.expectedDay(lot,period,period===target?pToDate(period):null),draws};
+  const histories=root.BettingSlots82.analysisSlots.map(slot=>normalHistory(sources,issueOf(period),slot));
+  const context={sources,lot,period,histories,expectedDay:root.BettingSlots82.expectedDay(lot,period,period===target?recordDay160(period):null),draws};
   retained.set(panel,context);
   paint(panel,out,context);
  }catch{

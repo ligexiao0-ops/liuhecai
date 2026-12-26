@@ -1,5 +1,6 @@
 (function(root){
 'use strict';
+const issueOf=p=>Number(p)>1000?Number(p):2026000+Number(p);
 // Predeclared exclusion observations. No fitted weights and no automatic hard exclusion.
 const balls=Array.from({length:49},(_,i)=>i+1),animals=[...'鼠牛虎兔龙蛇马羊猴鸡狗猪'];
 const slots=['19:00','19:30','20:00','20:30','21:00'];
@@ -68,7 +69,7 @@ function separate(tests){const cut=Math.floor(tests.length*.7);return {...summar
 function canonical(periods,slot,manual=[]){
  const by=new Map(),bad=new Set(),local=new Map(),localBad=new Set();let duplicateRows=0,invalidRows=0;
  for(const d of manual){const p=Number(d?.p);if(!Number.isInteger(p))continue;if(!drawValid(d)||local.has(p)&&!sameDraw(local.get(p),d))localBad.add(p);else if(!local.has(p))local.set(p,d);}
- for(const p of Array.isArray(periods)?periods:[]){const issue=Number(p?.issue),period=Number(p?.period);if(!Number.isInteger(issue)||issue!==2026000+period||period<1||period>366){invalidRows++;continue;}
+ for(const p of Array.isArray(periods)?periods:[]){const issue=Number(p?.issue),period=Number(p?.period);if(!Number.isInteger(issue)||issue!==issueOf(period)||period<1||period>366){invalidRows++;continue;}
   const old=by.get(issue);if(old){duplicateRows++;if(!!old.result!==!!p.result||old.result&&p.result&&(!drawValid(old.result)||!drawValid(p.result)||!sameDraw(old.result,p.result))||JSON.stringify([numbers(old.timeSlots?.[slot]),...Object.keys(animalModes).map(mode=>rankedAnimals(old.timeSlots?.[slot],mode))])!==JSON.stringify([numbers(p.timeSlots?.[slot]),...Object.keys(animalModes).map(mode=>rankedAnimals(p.timeSlots?.[slot],mode))]))bad.add(issue);}
   else by.set(issue,{...p,issue,period});
  }
@@ -86,20 +87,20 @@ function study(data,options={}){
  if(!['xa','gc'].includes(lot)||!['A','B'].includes(source)||data?.lot!==lot||data?.sourceId!==source)return empty('彩种或来源身份不符，未借用另一站资料');
  quality.identity=true;const rows=canonical(data.periods,slot,options.manual),historical=[];quality.duplicateRows=rows.duplicateRows;quality.invalidRows=rows.invalidRows;
  for(const [issue,p] of [...rows.by].sort((a,b)=>a[0]-b[0])){
-  if(!Number.isFinite(target)||issue>2026000+target||!options.includeSettled&&issue===2026000+target)continue;quality.total++;
+  if(!Number.isFinite(target)||issue>issueOf(target)||!options.includeSettled&&issue===issueOf(target))continue;quality.total++;
   if(rows.bad.has(issue)){quality.conflicts++;continue;}
   const draw=rows.local.get(p.period)||p.result;if(!drawValid(draw)){quality.pending++;continue;}
   const date=normalizedDay(draw.date||draw.d),checked=snapshot(p,slot,date,now,observer);
   if(!checked.value){if(checked.reason==='未采到该时点')quality.missing++;else quality.invalidSnapshot++;continue;}
   historical.push({issue,period:p.period,date,draw,s:checked.value});quality.matched++;
  }
- const p=rows.by.get(2026000+target),date=normalizedDay(options.date),currentResult=p?.result||rows.local.get(target),currentSnapshot=snapshot(p,slot,date,now,observer),current={available:false,reason:!p?'本期尚无独立档案':rows.bad.has(2026000+target)?'本期档案或开奖结果冲突':currentResult?'本期开奖结果已更新，仅供核对':currentSnapshot.reason,date,settled:!!currentResult,snapshot:currentSnapshot.value};
- current.available=!!p&&!rows.bad.has(2026000+target)&&!currentResult&&!!currentSnapshot.value;
+ const p=rows.by.get(issueOf(target)),date=normalizedDay(options.date),currentResult=p?.result||rows.local.get(target),currentSnapshot=snapshot(p,slot,date,now,observer),current={available:false,reason:!p?'本期尚无独立档案':rows.bad.has(issueOf(target))?'本期档案或开奖结果冲突':currentResult?'本期开奖结果已更新，仅供核对':currentSnapshot.reason,date,settled:!!currentResult,snapshot:currentSnapshot.value};
+ current.available=!!p&&!rows.bad.has(issueOf(target))&&!currentResult&&!!currentSnapshot.value;
  const rules=definitions.map(d=>{
-  const tests=[];for(const row of historical){if(lotteryYearKeys.includes(d.key)&&(row.date<'2026-02-17'||row.date>'2026-12-31'))continue;const c=candidate(row.s,d.key,d.span,d.mode,attrs);if(!c)continue;tests.push({issue:row.issue,period:row.period,date:row.date,...evaluate(c.pool,row.draw),values:c.values,pool:c.pool,normalNumbers:row.draw.n.slice(),specialNumber:row.draw.t});}
+  const tests=[];for(const row of historical){if(lotteryYearKeys.includes(d.key)&&(row.date<'2026-02-17'||row.date>'2027-02-05'))continue;const c=candidate(row.s,d.key,d.span,d.mode,attrs);if(!c)continue;tests.push({issue:row.issue,period:row.period,date:row.date,...evaluate(c.pool,row.draw),values:c.values,pool:c.pool,normalNumbers:row.draw.n.slice(),specialNumber:row.draw.t});}
   const c=current.available?candidate(current.snapshot,d.key,d.span,d.mode,attrs):null;return {...d,...separate(tests),current:c};
  });
- quality.wrongZodiacYear=historical.filter(r=>r.date<'2026-02-17'||r.date>'2026-12-31').length;
+ quality.wrongZodiacYear=historical.filter(r=>r.date<'2026-02-17'||r.date>'2027-02-05').length;
  return {lot,source,slot,target,observer,quality,current,rules};
 }
 function priority(report){

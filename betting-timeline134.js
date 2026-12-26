@@ -8,7 +8,7 @@ const sameRanks=(a,b,kind)=>!!a&&!!b&&values(a,kind).join(',')===values(b,kind).
 const validDraw=d=>d?.n?.length===6&&unique(d.n.concat(d.t)).length===7&&d.n.concat(d.t).every(n=>balls.includes(n));
 const same=(a,b)=>a.t===b.t&&a.n.slice().sort((x,y)=>x-y).join()===b.n.slice().sort((x,y)=>x-y).join();
 function day(row){const d=String(row?.date||row?.d||'');return /^\d{4}-\d\d-\d\d/.test(d)?d.slice(0,10):/^\d\d\/\d\d$/.test(d)?'2026-'+d.replace('/','-'):null;}
-function result(p,manual){const locals=(manual||[]).filter(d=>Number(d.p)===Number(p?.period)),local=locals[0],remote=p?.result;if(locals.some(d=>!validDraw(d)||validDraw(local)&&!same(local,d))||local&&!validDraw(local)||validDraw(local)&&validDraw(remote)&&(!same(local,remote)||day(local)&&day(remote)&&day(local)!==day(remote)))return {draw:null,reason:'开奖记录冲突'};return {draw:validDraw(local)?local:validDraw(remote)?remote:null,reason:null};}
+function result(p,manual){const locals=(manual||[]).filter(d=>Number(d.p)===(p?.issue>=2027001?Number(p.issue):Number(p?.period))),local=locals[0],remote=p?.result;if(locals.some(d=>!validDraw(d)||validDraw(local)&&!same(local,d))||local&&!validDraw(local)||validDraw(local)&&validDraw(remote)&&(!same(local,remote)||day(local)&&day(remote)&&day(local)!==day(remote)))return {draw:null,reason:'开奖记录冲突'};return {draw:validDraw(local)?local:validDraw(remote)?remote:null,reason:null};}
 function snapshotReason138(s,slot,kind,expectedDay,now=Date.now(),archiveView=false){
  if(!s||!valid(s,kind))return '榜单不完整';
  const collected=Date.parse(s.collectedAt),scheduled=Date.parse(s.scheduledAt),delay=collected-scheduled;
@@ -77,9 +77,10 @@ function numberDetails(n,opts){if(!balls.includes(n))return '';let a={};try{a=ty
 function numberHtml(n,opts){return '<span class="bet-number138">'+esc(fmt(n))+'<small class="bet-attrs138">'+esc(numberDetails(n,opts))+'</small></span>';}
 function itemHtml(value,model,opts){return model.kind==='number'?numberHtml(value,opts):esc(value);}
 function build({periods,issue,kind='number',manual=[],zod,raw,previousRaw,expectedDay,previousDay,lot,source,viewDay}){
- const period=(Array.isArray(periods)?periods:[]).find(p=>Number(p?.issue)===Number(issue)&&Number(p.issue)===2026000+Number(p.period));if(!period)return null;
+ const period=(Array.isArray(periods)?periods:[]).find(p=>Number(p?.issue)===Number(issue)&&Number(p.issue)%1000===Number(p.period));if(!period)return null;
  const p=withRaw(period,raw,lot,source);
- const priorPeriod=(Array.isArray(periods)?periods:[]).find(p=>Number(p?.issue)===Number(issue)-1&&Number(p.issue)===2026000+Number(p.period));
+ const previousIssue=root.DrawCalendar160?.previousIssue(Number(issue),periods)??Number(issue)-1;
+ const priorPeriod=(Array.isArray(periods)?periods:[]).find(p=>Number(p?.issue)===previousIssue&&Number(p.issue)%1000===Number(p.period));
  const previous=withRaw(priorPeriod,previousRaw,lot,source),old=result(previous,manual),current=result(p,manual);
  const oldDay=day(old.draw)||previousDay,newDay=viewDay||day(current.draw)||expectedDay;
  const columns=slots.concat([...changeSnapshots(p,newDay).keys()]).sort().map(slot=>{
@@ -105,16 +106,16 @@ function build({periods,issue,kind='number',manual=[],zod,raw,previousRaw,expect
   }
   if(c.snapshot)lastSuccess=c;
  }
- return {issue:Number(issue),period:p.period,kind,columns,currentDraw:current.draw,viewDay:newDay,currentReason:current.reason,previousIssue:Number(issue)-1};
+ return {issue:Number(issue),period:p.period,kind,columns,currentDraw:current.draw,viewDay:newDay,currentReason:current.reason,previousIssue};
 }
 function copy(pool,kind){return pool?.length?'<button '+(kind==='number'?'data-bet-copy':'data-bet-copy-z')+'="'+pool.join(',')+'">复制</button>':'';}
 function actions(column,model,opts,mode='seven'){
  const values=mode==='special'?(column.special===null?[]:[column.special]):column.pool||[];
  if(model.kind!=='number')return copy(values,model.kind);
- const pool=values,sourcePeriod=Number(model.period),targetPeriod=Number(opts.target),referenceMode=sourcePeriod<targetPeriod?'retrospective':'current';
+ const pool=values,sourcePeriod=model.issue>=2027001?model.issue:Number(model.period),targetPeriod=Number(opts.target),referenceMode=sourcePeriod<targetPeriod?'retrospective':'current';
  if(column.slot>'21:15')return '<small>仅核对当日留存和开奖</small>';
  const label=(opts.source||'A')+'站 第'+sourcePeriod+'期 '+column.slot+' '+(mode==='special'?'上期特号单名次映射':'上期七球位次映射');
- const context={lot:opts.lot||'xa',targetPeriod,sourcePeriod,sourceId:opts.source||'A',slot:column.slot,kind:model.kind,sourceMode:mode,originDrawPeriod:model.previousIssue%1000,referenceMode,sourceSettled:!!model.currentDraw,observer:column.slot>='21:30'||column.previousObserver||!!column.snapshot?.resultSeenAtCollection,validUntil:column.snapshot?Date.parse(column.snapshot.scheduledAt.slice(0,10)+'T21:30:00+08:00'):null,blockedReason:column.slot>='21:30'?'21:30起仅供核对，不作为本期或下期选号排除':opts.historical?'当前是历史回看，请回到当前预测期操作':model.currentReason?'当前期开奖结果冲突，暂不可应用':sourcePeriod===targetPeriod&&!opts.expectedDay?'缺少本期开奖日期，仅供核对':!pool.length?column.reason||column.previousReason||'缺少完整同刻映射，暂不可排除':''};
+ const context={lot:opts.lot||'xa',targetPeriod,sourcePeriod,sourceId:opts.source||'A',slot:column.slot,kind:model.kind,sourceMode:mode,originDrawPeriod:model.previousIssue>=2027001?model.previousIssue:model.previousIssue%1000,referenceMode,sourceSettled:!!model.currentDraw,observer:column.slot>='21:30'||column.previousObserver||!!column.snapshot?.resultSeenAtCollection,validUntil:column.snapshot?Date.parse(column.snapshot.scheduledAt.slice(0,10)+'T21:30:00+08:00'):null,blockedReason:column.slot>='21:30'?'21:30起仅供核对，不作为本期或下期选号排除':opts.historical?'当前是历史回看，请回到当前预测期操作':model.currentReason?'当前期开奖结果冲突，暂不可应用':sourcePeriod===targetPeriod&&!opts.expectedDay?'缺少本期开奖日期，仅供核对':!pool.length?column.reason||column.previousReason||'缺少完整同刻映射，暂不可排除':''};
  if(typeof PracticalActions==='undefined'||typeof PracticalActions.excludeButtons!=='function')return copy(values,model.kind)+'<div class="practical-exclude135"><button disabled>排除正码</button> <button disabled>排除特码</button><div class="practical-reason135">操作组件尚未就绪，请刷新页面。</div></div>';
  return copy(values,model.kind)+PracticalActions.excludeButtons(pool,label,context,{allowNormalPool:model.kind==='number'});
 }

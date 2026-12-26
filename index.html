@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.59">
+<meta name="app-version" content="10.1011.60">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -273,7 +273,7 @@ textarea{border:1px solid #ddd;border-radius:5px;padding:6px;font-size:11px;widt
     <h3 style="margin-bottom:6px">➕ 录入今日开奖号码</h3>
     <div style="font-size:11px;color:#888;margin-bottom:12px">
       自动编号：第<b id="modal-next-p">?</b>期 &nbsp;|&nbsp; 日期：<b id="modal-date">?</b>
-      <div id="modal-2027-warn" style="color:#e67e22;margin-top:2px;display:none">⚠️ 2027年起期数重置为01期，生肖五行按新年更换</div>
+      <div id="modal-2027-warn" style="color:#e67e22;margin-top:2px;display:none">公历新年从 01 期开始。生肖和五行仍按农历属性表核对。</div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
       <label style="font-size:10px">期号<input id="record-period" type="number" min="1" style="width:100%;padding:5px"></label>
@@ -300,6 +300,7 @@ textarea{border:1px solid #ddd;border-radius:5px;padding:6px;font-size:11px;widt
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="draw-calendar160.js?v=10101160"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="new-hk-data.js?v=10101120"></script>
 <script src="xa-corrections63.js?v=10101120"></script>
@@ -345,7 +346,7 @@ const DZ_ZOD=["鼠","牛","虎","兔","龙","蛇","马","羊","猴","鸡","狗",
 // 参考日期：2026-06-30 = 亥日(猪,地支索引11)
 const DZ_REF=new Date(2026,5,30);
 const DZ_REF_IDX=11;
-function getDayZod(dateStr){var pts=dateStr.split('/');var d=new Date(2026,parseInt(pts[0])-1,parseInt(pts[1]));var days=Math.round((d-DZ_REF)/86400000);return DZ_ZOD[((DZ_REF_IDX+days)%12+12)%12];}
+function getDayZod(dateStr){const d=DrawCalendar160.day(dateStr);if(!d)return '?';const days=(Date.parse(d)-Date.parse('2026-06-30'))/86400000;return DZ_ZOD[((DZ_REF_IDX+days)%12+12)%12];}
 function getDayChong(dateStr){var zd=getDayZod(dateStr);return ZOD_CHONG[zd]||'?';}
 
 // ===== 彩种配置 =====
@@ -485,9 +486,9 @@ const INIT_DR_XA=[
 ];
 // ===== 初始数据：老奥彩 =====
 const INIT_DR_LA=[
-  {p:159,d:"06/08",n:[35,35,41,39,37,46],t:12},
+  
   {p:160,d:"06/09",n:[27,46,41,2,19,16],t:25},
-  {p:161,d:"06/10",n:[16,15,2,36,48,1],t:16},
+  
   {p:162,d:"06/11",n:[27,21,11,32,8,5],t:31},
   {p:163,d:"06/12",n:[10,12,31,46,19,26],t:27},
   {p:164,d:"06/13",n:[19,15,17,46,18,36],t:42},
@@ -505,7 +506,7 @@ const INIT_DR_LA=[
   {p:176,d:"06/25",n:[13,44,22,24,11,15],t:16},
   {p:177,d:"06/26",n:[32,10,41,31,38,20],t:36},
   {p:178,d:"06/27",n:[27,10,47,8,48,41],t:38},
-  {p:179,d:"06/28",n:[38,29,4,38,23,11],t:32},
+  
   {p:180,d:"06/29",n:[29,13,14,42,24,3],t:33},
   {p:181,d:"06/30",n:[3,48,40,38,8,18],t:30},
   {p:182,d:"07/01",n:[7,12,39,20,8,49],t:43},
@@ -522,7 +523,7 @@ const INIT_DR_LA=[
   {p:193,d:"07/12",n:[39,32,21,45,15,12],t:40},
   {p:194,d:"07/13",n:[31,14,35,36,16,49],t:38},
   {p:195,d:"07/14",n:[39,6,37,11,45,42],t:47},
-  {p:196,d:"07/15",n:[46,19,48,19,17,43],t:12},
+  
   {p:197,d:"07/16",n:[10,48,40,16,1,27],t:29},
   {p:198,d:"07/17",n:[40,23,7,28,48,43],t:26},
   {p:199,d:"07/18",n:[25,46,2,6,15,42],t:22},
@@ -736,7 +737,7 @@ function loadData(){
   try{var sw=localStorage.getItem('_score_weights');if(sw){var psw=JSON.parse(sw);Object.keys(SCORE_W).forEach(function(k){if(psw[k]!==undefined)SCORE_W[k]=psw[k];});}}catch(e){}
   // 同时读取主缓存和安全副本，保存中途失败时从两者合并缺期。
   const mainRows=readDrawCache156(cfg.dr_key),safeRows=readDrawCache156(cfg.dr_key+'_safe');
-  DR=[...new Map(safeRows.concat(mainRows).map(r=>[r.p,r])).values()];
+  DR=[...new Map(safeRows.concat(mainRows).filter(r=>validCloudRecord(CUR_LOT,r)).map(r=>[r.p,r])).values()];
   if(!DR.length)DR=getFallbackDR();
   // The 2026-10-06 files are the authoritative snapshot.  Remove stale local
   // rows inside that range, overwrite corrected rows, and preserve only records
@@ -811,7 +812,7 @@ var SYNC_STATUS='idle',SYNC_MSG='',LAST_SYNC_AT=0,_syncDebounceTimers=new Map(),
 function missingPrefsTable(err){var m=String((err&&err.message)||err||'');return /user_prefs/i.test(m)&&(/schema cache/i.test(m)||/PGRST205/i.test(m)||/does not exist/i.test(m));}
 function scheduleCloudSync(delay,lot=CUR_LOT){
   clearTimeout(_syncDebounceTimers.get(lot));
-  _syncDebounceTimers.set(lot,setTimeout(function(){_syncDebounceTimers.delete(lot);syncAllToServer(lot);},delay??700));
+  _syncDebounceTimers.set(lot,setTimeout(function(){_syncDebounceTimers.delete(lot);if(sb)syncAllToServer(lot).catch(()=>{});},delay??700));
 }
 // 【v10.0901.02】跨彩种串号防护：三个彩种共用一张 lottery_records 表，
 // 一旦把 A 彩种的 DR 误标成 B 彩种的 lot_type 推送，就会互相污染。
@@ -831,6 +832,7 @@ var LOT_BAND={gcMax:130,xaMin:140};
 function _saveLotBand(){try{localStorage.setItem('_lot_band',JSON.stringify(LOT_BAND));}catch(e){}}
 function _periodBelongsToLot(lot,p){
   p=+p; if(!(p>0))return false;
+  if(DrawCalendar160.validIssue(p))return DrawCalendar160.recordKey(p)===p;
   // 港彩和新港彩按独立彩种字段、开奖日期和期号校验。不同彩种可以有相同期号。
   if(lot==='xgc'||lot==='gc')return Number.isInteger(p)&&p<=366;
   return p>=LOT_BAND.xaMin;                   // 新奥/老奥期号段
@@ -873,8 +875,10 @@ function _upsertChunked(recs,chunk){
   if(chunks.length===0)return Promise.resolve();
   return chunks.reduce(function(chain,ck){
     return chain.then(function(){
-      return sb.from('lottery_records').upsert(ck,{onConflict:'lot_type,period'}).then(function(result){
+      return sb.from('lottery_records').upsert(ck,{onConflict:'lot_type,period'}).select('lot_type,period,date,n1,n2,n3,n4,n5,n6,t').then(function(result){
         if(result?.error)throw new Error(result.error.message||'云端开奖记录写入失败');
+        const confirmed=new Map((result?.data||[]).map(r=>[r.lot_type+'|'+r.period,recordSignature(cloudRecord160(r))]));
+        if(ck.some(r=>confirmed.get(r.lot_type+'|'+r.period)!==recordSignature(cloudRecord160(r))))throw new Error('云端未确认本次开奖记录，待上传修改已保留');
         return result;
       });
     });
@@ -890,18 +894,22 @@ function startAutoRefresh(){
 }
 // v10.0928.03: pull cloud records without uploading stale device caches.
 var CLOUD_SYNC={};
-function recordSignature(r){return JSON.stringify([r.p,r.d,r.n,r.t]);}
+function recordSignature(r){return JSON.stringify([r.p,DrawCalendar160.day(r.d,2026),r.n,r.t]);}
+function cloudRecord160(r){return {p:r.period,d:r.date,n:[r.n1,r.n2,r.n3,r.n4,r.n5,r.n6],t:r.t};}
 function dataSetSignature(rows){return (rows||[]).map(recordSignature).join('\n');}
 function readDrawCache156(key){
   try{const rows=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(rows)?rows.filter(r=>r&&Number.isInteger(r.p)):[];}
   catch(e){return [];}
 }
-function validCloudRecord(lot,r){return r&&parseRecordDate(r.d)&&_periodBelongsToLot(lot,r.p)&&Number.isInteger(r.p)&&Array.isArray(r.n)&&r.n.length===6&&r.n.concat([r.t]).every(function(n){return Number.isInteger(n)&&n>=1&&n<=49;})&&new Set(r.n.concat([r.t])).size===7;}
+function validCloudRecord(lot,r){
+  const date=DrawCalendar160.day(r?.d);
+  return !!date&&Number.isInteger(r.p)&&_periodBelongsToLot(lot,r.p)&&
+    Number(date.slice(0,4))===(r.p>1000?Math.floor(r.p/1000):2026)&&DrawCalendar160.validNumbers(r.n,r.t);
+}
 function authoritativeRows(lot){return lot==='xa'?INIT_DR_XA:lot==='la'?INIT_DR_LA:lot==='xgc'?NewHongKongData.records:lot==='gc'?INIT_DR_GC:[];}
 function mergeAuthoritativeSnapshot(lot,rows){
-  var seed=authoritativeRows(lot).map(function(r){return {p:r.p,d:r.d,n:r.n.slice(),t:r.t};});
-  if(!seed.length)return (rows||[]).slice();
-  var max=seed[seed.length-1].p,map={};
+  var seed=authoritativeRows(lot).filter(r=>validCloudRecord(lot,r)).map(function(r){return {p:r.p,d:r.d,n:r.n.slice(),t:r.t};});
+  var map={};
   seed.forEach(function(r){map[r.p]=r;});
   (rows||[]).forEach(function(r){if(validCloudRecord(lot,r))map[r.p]=r;});
   return Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return a.p-b.p;});
@@ -910,33 +918,45 @@ function cloudState(lot){
   if(!CLOUD_SYNC[lot]){
     var pending={};try{pending=JSON.parse(localStorage.getItem(LOTTERIES[lot].dr_key+'_pending_v2')||'{}');}catch(e){}
     if(!pending||typeof pending!=='object'||Array.isArray(pending))pending={};
-    var seed=authoritativeRows(lot),maxSeed=seed.length?seed[seed.length-1].p:0;
     Object.keys(pending).forEach(function(k){if(!validCloudRecord(lot,pending[k]))delete pending[k];});
-    CLOUD_SYNC[lot]={pending:pending,baseline:{},writing:false,writeAgain:false,epoch:0,request:0,verified:null};
+    var entered={};try{entered=JSON.parse(localStorage.getItem(LOTTERIES[lot].dr_key+'_entered160')||'{}')||{};}catch(e){}
+    Object.keys(entered).forEach(function(k){if(!validCloudRecord(lot,entered[k]))delete entered[k];});
+    CLOUD_SYNC[lot]={pending:pending,entered:entered,baseline:{},writing:null,epoch:0,request:0,verified:null,retryAt:0,deleting:new Set()};
   }
   return CLOUD_SYNC[lot];
 }
 function storePending(lot){localStorage.setItem(LOTTERIES[lot].dr_key+'_pending_v2',JSON.stringify(cloudState(lot).pending));}
+function storeEntered160(lot){localStorage.setItem(LOTTERIES[lot].dr_key+'_entered160',JSON.stringify(cloudState(lot).entered));}
 function cloudBaseline(lot,rows){var s=cloudState(lot);s.baseline={};rows.forEach(function(r){s.baseline[r.p]=recordSignature(r);});}
 function cloudInit(lot,rows){
   var s=cloudState(lot),map={};rows.forEach(function(r){map[r.p]=r;});
-  Object.keys(s.pending).forEach(function(k){map[k]=s.pending[k];});
+  Object.assign(map,s.entered,s.pending);
   var merged=Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return a.p-b.p;});
   cloudBaseline(lot,merged);return merged;
 }
 function queueRecordChanges(lot,rows){
   var s=cloudState(lot);
-  rows.forEach(function(r){if(validCloudRecord(lot,r)&&s.baseline[r.p]!==recordSignature(r))s.pending[r.p]=JSON.parse(JSON.stringify(r));});
-  storePending(lot);cloudBaseline(lot,rows);
+  rows.forEach(function(r){if(validCloudRecord(lot,r)&&s.baseline[r.p]!==recordSignature(r)){const copy=JSON.parse(JSON.stringify(r));s.pending[r.p]=copy;s.entered[r.p]=copy;}});
+  storePending(lot);storeEntered160(lot);cloudBaseline(lot,rows);
 }
 function cloudMerge(lot,local,server){
-  var s=cloudState(lot),seed=authoritativeRows(lot),maxSeed=seed.length?seed[seed.length-1].p:0,map={};
+  var s=cloudState(lot),map={};
   mergeAuthoritativeSnapshot(lot,local).forEach(function(r){map[r.p]=r;});
-  // Cloud rows inside the audited snapshot never override the supplied files.
-  // Valid records entered after the snapshot remain live and continue syncing.
-  server.forEach(function(r){if(validCloudRecord(lot,r)&&!s.pending[r.p])map[r.p]=r;});
-  // 内置数据仅填补缺期，不再覆盖本机修订、云端记录或待上传记录。
-  Object.keys(s.pending).forEach(function(k){map[k]=s.pending[k];});
+  var confirmed=false;
+  server.forEach(function(r){
+    if(!validCloudRecord(lot,r))return;
+    const previous=map[r.p];
+    map[r.p]=r;
+    if(!s.pending[r.p]&&s.entered[r.p]&&recordSignature(s.entered[r.p])===recordSignature(r)){
+      if(s.entered[r.p].drop)map[r.p]={...r,drop:s.entered[r.p].drop};
+      delete s.entered[r.p];confirmed=true;
+    }else if(previous?.drop&&recordSignature(previous)===recordSignature(r)){
+      map[r.p]={...r,drop:previous.drop};
+    }
+  });
+  if(confirmed)try{storeEntered160(lot);}catch(e){console.warn('开奖确认缓存暂未写入',e);}
+  Object.assign(map,s.entered,s.pending);
+  s.deleting.forEach(p=>delete map[p]);
   return Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return a.p-b.p;});
 }
 function cacheCloudRows(lot,rows){
@@ -948,14 +968,14 @@ function cacheCloudRows(lot,rows){
   cloudBaseline(lot,rows);
 }
 function syncAllToServer(lot=CUR_LOT){
-  if(!sb){SYNC_STATUS='error';SYNC_MSG='未连接云端，修改保存在本机';updateSyncUI();return Promise.resolve();}
+  if(!sb){SYNC_STATUS='error';SYNC_MSG='未连接云端，修改保存在本机';updateSyncUI();return Promise.reject(new Error(SYNC_MSG));}
   var s=cloudState(lot);
-  if(s.writing){s.writeAgain=true;return Promise.resolve();}
+  if(s.writing)return s.writing.then(()=>Object.keys(s.pending).length?syncAllToServer(lot):undefined);
   var pending=JSON.parse(JSON.stringify(s.pending));
   var prefs=PREFS_CLOUD_DISABLED?null:RecordVault.localPrefs(UP);
   var recs=Object.keys(pending).map(function(k){var r=pending[k];return {lot_type:lot,period:r.p,date:r.d,n1:r.n[0],n2:r.n[1],n3:r.n[2],n4:r.n[3],n5:r.n[4],n6:r.n[5],t:r.t};});
-  s.writing=true;s.epoch++;if(lot===CUR_LOT){SYNC_STATUS='syncing';updateSyncUI();}
-  return (recs.length?_upsertChunked(recs):Promise.resolve()).then(function(){
+  s.epoch++;if(lot===CUR_LOT){SYNC_STATUS='syncing';updateSyncUI();}
+  s.writing=(recs.length?_upsertChunked(recs):Promise.resolve()).then(function(){
     Object.keys(pending).forEach(function(k){if(s.pending[k]&&recordSignature(s.pending[k])===recordSignature(pending[k]))delete s.pending[k];});
     storePending(lot);
     if(PREFS_CLOUD_DISABLED)return {error:null};
@@ -963,21 +983,23 @@ function syncAllToServer(lot=CUR_LOT){
   }).then(function(res){
     if(res&&res.error){if(missingPrefsTable(res.error)){PREFS_CLOUD_DISABLED=true;}else throw new Error(res.error.message||'设置同步失败');}
     if(lot===CUR_LOT){SYNC_STATUS='synced';SYNC_MSG=PREFS_CLOUD_DISABLED?'开奖记录已同步；账号同步见上方☁面板':'';updateSyncUI();}
-  }).catch(function(e){if(lot===CUR_LOT){SYNC_STATUS='error';SYNC_MSG=e.message||'云端写入失败，待上传修改已保留';updateSyncUI();}}).finally(function(){
-    s.writing=false;s.epoch++;
-    if(s.writeAgain){s.writeAgain=false;syncAllToServer(lot);}else if(lot===CUR_LOT)refreshFromServer();
+  }).catch(function(e){s.retryAt=Date.now()+60000;if(lot===CUR_LOT){SYNC_STATUS='error';SYNC_MSG=e.message||'云端写入失败，待上传修改已保留';updateSyncUI();}throw e;}).finally(function(){
+    s.writing=null;s.epoch++;
+    if(lot===CUR_LOT)refreshFromServer();
   });
+  return s.writing;
 }
 function refreshFromServer(){
   if(document.hidden)return Promise.resolve();
   if(!sb){SYNC_STATUS='error';SYNC_MSG='未连接(需Supabase)';updateSyncUI();return Promise.resolve();}
   var lot=CUR_LOT,s=cloudState(lot),epoch=s.epoch,request=++s.request;
   if(s.writing)return Promise.resolve();
+  if(Object.keys(s.pending).length&&Date.now()>=s.retryAt)return syncAllToServer(lot).catch(()=>{});
   SYNC_STATUS='syncing';updateSyncUI();
   return sb.from('lottery_records').select('lot_type,period,date,n1,n2,n3,n4,n5,n6,t').eq('lot_type',lot).order('period',{ascending:true}).then(function(res){
     if(lot!==CUR_LOT||s.writing||s.epoch!==epoch||s.request!==request)return;
     if(res.error||!Array.isArray(res.data))throw new Error((res.error||{}).message||'云端读取失败');
-    var server=res.data.filter(r=>r.lot_type===lot).map(function(r){return {p:r.period,d:r.date,n:[r.n1,r.n2,r.n3,r.n4,r.n5,r.n6],t:r.t};}).filter(function(r){return validCloudRecord(lot,r);});
+    var server=res.data.filter(r=>r.lot_type===lot).map(cloudRecord160).filter(function(r){return validCloudRecord(lot,r);});
     var beforeDataSig=dataSetSignature(DR),mergedRows=cloudMerge(lot,DR,server),dataChanged=dataSetSignature(mergedRows)!==beforeDataSig;
     if(dataChanged){DR=mergedRows;cacheCloudRows(lot,DR);}
     LAST_SYNC_AT=Date.now();
@@ -1002,7 +1024,7 @@ function refreshFromServer(){
 function manualSync(){
   showClickFeedback('⏳ 正在双向同步...');
   if(!sb){showClickFeedback('⚠️ 云端未连接');return;}
-  if(Object.keys(cloudState(CUR_LOT).pending).length)syncAllToServer();else refreshFromServer();
+  if(Object.keys(cloudState(CUR_LOT).pending).length)syncAllToServer().catch(()=>{});else refreshFromServer();
   setTimeout(function(){showClickFeedback(SYNC_STATUS==='synced'?'✅ 同步完成':'⚠️ 同步异常');},2000);
 }
 function fixDatesNow(){
@@ -1064,7 +1086,7 @@ function fixWrongLotData(){
   var myRange=validRanges[CUR_LOT];
   var removed=[];
   var newDR=DR.filter(function(r){
-    if(r.p<myRange.min||r.p>myRange.max){
+    if(!DrawCalendar160.validIssue(r.p)&&(r.p<myRange.min||r.p>myRange.max)){
       removed.push({p:r.p,d:r.d,n:r.n,t:r.t});
       return false;
     }
@@ -1082,7 +1104,7 @@ function fixWrongLotData(){
   DR=newDR;
   saveData();
   calcDerived();render();
-  syncAllToServer();
+  syncAllToServer().catch(()=>{});
   alert('✅ 已清理'+removed.length+'条异种数据。\n当前 DR 剩余：'+DR.length+' 条记录。');
 }
 
@@ -1147,8 +1169,8 @@ const COMBOS=[
 ];
 
 // ===== 基础函数 =====
-const gz=n=>{for(const z in ZM)if(ZM[z].includes(n))return z;return"?";};
-const gwx=n=>{for(const w in WX)if(WX[w].includes(n))return w;return"?";};
+const gz=(n,date)=>{const mapped=typeof date==="string"&&DrawCalendar160.zodiacFor(n,date);if(mapped)return mapped;for(const z in ZM)if(ZM[z].includes(n))return z;return"?";};
+const gwx=(n,date)=>{if(typeof date==="string"&&DrawCalendar160.day(date)>=DrawCalendar160.goatStart)return "待核对";for(const w in WX)if(WX[w].includes(n))return w;return"?";};
 const gwv=n=>{for(const w in WV)if(WV[w].includes(n))return w;return"?";};
 const gfam=n=>WILD.includes(gz(n))?"野":"家";
 const gsz=n=>n<=24?"小":"大";
@@ -2611,18 +2633,37 @@ function nextDrawDate(afterDate){
   for(var i=0;i<14;i++){if(dd.indexOf(d.getDay())>=0)break;d.setDate(d.getDate()+1);}
   return d;
 }
-function knownHongKongDates(){var map={};(CUR_LOT==='gc'?DR:[]).forEach(function(r){if(r&&parseRecordDate(r.d))map[r.p]={p:r.p,d:r.d};});INIT_DR_GC.forEach(function(r){map[r.p]={p:r.p,d:r.d};});map[97]={p:97,d:'09/08'};return Object.values(map).sort(function(a,b){return a.p-b.p;});}
+function knownHongKongDates(){var map={};INIT_DR_GC.forEach(function(r){map[r.p]={p:r.p,d:r.d};});map[97]={p:97,d:'09/08'};(CUR_LOT==='gc'?DR:[]).forEach(function(r){if(r&&parseRecordDate(r.d))map[r.p]={p:r.p,d:r.d};});return Object.values(map).sort(function(a,b){return a.p-b.p;});}
 function pToDate(p){
   return pToDateByBase(p);
 }
 function parseRecordDate(v){
-  var s=String(v||'').trim().replace(/-/g,'/'),a=s.split('/').map(function(x){return parseInt(x,10);}),base=new Date(LOTTERIES[CUR_LOT].base_date),y,m,d;
-  if(a.length===3){y=a[0];m=a[1];d=a[2];}else if(a.length===2){y=base.getFullYear();m=a[0];d=a[1];if(m<base.getMonth()+1-6)y++;}else return null;
-  var dt=new Date(y,m-1,d);return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d?dt:null;
+  const day=DrawCalendar160.day(v);
+  if(!day)return null;
+  const [y,m,d]=day.split('-').map(Number);
+  return new Date(y,m-1,d);
 }
 function periodForRecordDate(v){
   var dt=parseRecordDate(v),cfg=LOTTERIES[CUR_LOT];if(!dt)return null;
-  if(CUR_LOT==='gc'){var rows=knownHongKongDates(),canonical=String(dt.getMonth()+1).padStart(2,'0')+'/'+String(dt.getDate()).padStart(2,'0'),iso=dt.getFullYear()+'-'+canonical.replace('/','-'),confirmed=window.BettingSlots82?.confirmedHongKongPeriod(iso),exact=rows.filter(function(r){return r.d===canonical;});if(confirmed)return confirmed;if(exact.length===1)return exact[0].p;var anchor=rows.at(-1),date=anchor&&parseRecordDate(anchor.d);if(!date||dt<=date)return null;var period=anchor.p;while(date<dt){date.setDate(date.getDate()+1);if(cfg.draw_days.includes(date.getDay()))period++;}return cfg.draw_days.includes(dt.getDay())&&!window.BettingSlots82?.confirmedHongKongDay(period)?period:null;}
+  const iso=DrawCalendar160.day(v),year=Number(iso.slice(0,4));
+  if(year>2026){
+    if(CUR_LOT==='gc'){
+      const verified=window.BettingSlots82?.confirmedHongKongPeriod(iso);
+      if(verified)return DrawCalendar160.recordKey(DrawCalendar160.issue(verified,iso));
+      const known=knownHongKongDates().filter(r=>DrawCalendar160.day(r.d)?.slice(0,4)===String(year)),exact=known.find(r=>DrawCalendar160.day(r.d)===iso);
+      if(exact)return exact.p;
+      const before=known.filter(r=>DrawCalendar160.day(r.d)<iso).at(-1);
+      if(before&&cfg.draw_days.includes(dt.getDay())){
+        let date=DrawCalendar160.day(before.d),p=before.p;
+        while(date<iso){date=DrawCalendar160.stepDay(date,1,cfg.draw_days);p++;}
+        if(!window.BettingSlots82?.confirmedHongKongDay(p))return p;
+        return null;
+      }
+    }
+    const period=DrawCalendar160.periodOn(iso,cfg.draw_days);
+    return period?DrawCalendar160.issue(period,iso):null;
+  }
+  if(CUR_LOT==='gc'){var rows=knownHongKongDates().filter(r=>r.p<1000),canonical=String(dt.getMonth()+1).padStart(2,'0')+'/'+String(dt.getDate()).padStart(2,'0'),confirmed=window.BettingSlots82?.confirmedHongKongPeriod(iso),exact=rows.filter(function(r){return r.d===canonical;});if(confirmed)return confirmed;if(exact.length===1)return exact[0].p;var anchor=rows.at(-1),date=anchor&&parseRecordDate(anchor.d);if(!date||dt<=date)return null;var period=anchor.p;while(date<dt){date.setDate(date.getDate()+1);if(cfg.draw_days.includes(date.getDay()))period++;}return cfg.draw_days.includes(dt.getDay())&&!window.BettingSlots82?.confirmedHongKongDay(period)?period:null;}
 
   var base=new Date(cfg.base_date);base=new Date(base.getFullYear(),base.getMonth(),base.getDate());
   if(!cfg.draw_days)return cfg.base_p+Math.round((dt-base)/86400000);
@@ -2630,7 +2671,7 @@ function periodForRecordDate(v){
   while((step>0&&cur<dt)||(step<0&&cur>dt)){cur.setDate(cur.getDate()+step);if(cfg.draw_days.indexOf(cur.getDay())>=0)p+=step;}
   return cfg.draw_days.indexOf(dt.getDay())>=0?p:null;
 }
-function canonicalRecordDate(v){var dt=parseRecordDate(v);return dt?String(dt.getMonth()+1).padStart(2,'0')+'/'+String(dt.getDate()).padStart(2,'0'):null;}
+function canonicalRecordDate(v){const day=DrawCalendar160.day(v);return day?.startsWith('2026-')?day.slice(5).replace('-','/'):day;}
 function reindexRecordsByDate(){
   var proposed=[],seen={},invalid=[];
   DR.forEach(function(r){var p=periodForRecordDate(r.d),d=canonicalRecordDate(r.d);if(!(p>0)||!d){invalid.push(r.p);return;}if(seen[p]){invalid.push(r.p);return;}seen[p]=1;proposed.push({r:r,p:p,d:d});});
@@ -2639,13 +2680,45 @@ function reindexRecordsByDate(){
 }
 function recordCloudRow(lot,r){return {lot_type:lot,period:r.p,date:r.d,n1:r.n[0],n2:r.n[1],n3:r.n[2],n4:r.n[3],n5:r.n[4],n6:r.n[5],t:r.t};}
 function syncTimelineChanges(before,after){
-  if(!sb)return Promise.resolve();var lot=CUR_LOT,b={},a={},affected={};
-  (before||[]).forEach(function(r){b[r.p]=recordSignature(r);});(after||[]).forEach(function(r){a[r.p]=recordSignature(r);});
-  Object.keys(b).concat(Object.keys(a)).forEach(function(k){if(b[k]!==a[k])affected[k]=1;});var periods=Object.keys(affected).map(Number);if(!periods.length)return Promise.resolve();
-  var chunks=[];for(var i=0;i<periods.length;i+=50)chunks.push(periods.slice(i,i+50));
-  return chunks.reduce(function(q,ps){return q.then(function(){return sb.from('lottery_records').delete().eq('lot_type',lot).in('period',ps);}).then(function(res){if(res&&res.error)throw new Error(res.error.message||'旧期号清理失败');});},Promise.resolve()).then(function(){var rows=(after||[]).filter(function(r){return affected[r.p];}).map(function(r){return recordCloudRow(lot,r);});return _upsertChunked(rows);}).then(function(){cloudBaseline(lot,after);return refreshFromServer();}).catch(function(e){SYNC_STATUS='error';SYNC_MSG=e.message||'时间线同步失败';updateSyncUI();throw e;});
+  const lot=CUR_LOT,state=cloudState(lot),kept=new Set(after.map(r=>r.p));
+  const removed=before.filter(r=>!kept.has(r.p));
+  if(!removed.length)return syncAllToServer(lot);
+  if(!sb)return Promise.reject(new Error('云端未连接'));
+  removed.forEach(r=>{state.deleting.add(r.p);delete state.pending[r.p];});
+  storePending(lot);
+  return syncAllToServer(lot).then(async()=>{
+    for(const r of removed){
+      const {error}=await sb.from('lottery_records').delete().eq('lot_type',lot).eq('period',r.p);
+      if(error)throw new Error(error.message||'旧期号清理失败');
+      delete state.entered[r.p];
+    }
+    storeEntered160(lot);cacheCloudRows(lot,after);
+  }).finally(()=>{removed.forEach(r=>state.deleting.delete(r.p));if(CUR_LOT===lot)refreshFromServer();});
 }
-function is2027New(p){var pts=pToDate(p).split('/');return parseInt(pts[0])>=1&&parseInt(pts[0])<=6?false:new Date(2026,parseInt(pts[0])-1,parseInt(pts[1])).getFullYear()>=2027;}
+function periodLabel160(p){return DrawCalendar160.label(p);}
+function nextRecordPeriod160(record,lot=CUR_LOT){
+  const nextDay=DrawCalendar160.stepDay(DrawCalendar160.day(record.d),1,LOTTERIES[lot].draw_days);
+  return DrawCalendar160.recordKey(DrawCalendar160.nextIssue(record.p,nextDay));
+}
+function recordDay160(p){
+  const issue=DrawCalendar160.issue(p),key=DrawCalendar160.recordKey(issue);
+  if(!key)return null;
+  const year=Math.floor(issue/1000),period=issue%1000;
+  if(CUR_LOT==='gc'){
+    const official=window.BettingSlots82?.confirmedHongKongDay(issue);
+    if(official)return official;
+  }
+  if(year===2026)return DrawCalendar160.day(pToDateByBase(key));
+  const known=DR.find(r=>r.p===key);
+  if(known)return DrawCalendar160.day(known.d);
+  const days=LOTTERIES[CUR_LOT].draw_days;
+  if(!days)return DrawCalendar160.stepDay(year+'-01-01',period-1);
+  const anchor=knownHongKongDates().filter(r=>r.p<key&&DrawCalendar160.day(r.d)?.startsWith(year+'-')).at(-1);
+  if(anchor)return DrawCalendar160.stepDay(DrawCalendar160.day(anchor.d),key-anchor.p,days);
+  let first=year+'-01-01';
+  if(!days.includes(new Date(first).getUTCDay()))first=DrawCalendar160.stepDay(first,1,days);
+  return DrawCalendar160.stepDay(first,period-1,days);
+}
 // 港彩日期验证：检查每条记录的日期是否为开奖日（周二/四/六）
 function validateGcDates(){
   if(!LOTTERIES[CUR_LOT].draw_days)return {fixed:0,errors:[]};
@@ -2677,6 +2750,7 @@ function validateGcDates(){
 }
 // 基于base_date精确计算港彩日期（不依赖DR中已有日期）
 function pToDateByBase(p){
+  if(DrawCalendar160.validIssue(p))return recordDay160(p)?.slice(5).replace('-','/')||'';
   if(CUR_LOT==='gc'){
     var confirmed=window.BettingSlots82?.confirmedHongKongDay(p);
     if(confirmed)return confirmed.slice(5).replace('-','/');
@@ -2708,6 +2782,12 @@ function pToDateByBase(p){
 
 function targetPeriodForDate(now){
   var d=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(d.getFullYear()>2026){
+    let iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const days=LOTTERIES[CUR_LOT].draw_days;
+    if(days&&!days.includes(d.getDay())&&!window.BettingSlots82?.confirmedHongKongPeriod(iso))iso=DrawCalendar160.stepDay(iso,1,days);
+    return periodForRecordDate(iso);
+  }
   var base=new Date(LOTTERIES[CUR_LOT].base_date);
   base=new Date(base.getFullYear(),base.getMonth(),base.getDate());
   var p=LOTTERIES[CUR_LOT].base_p,dd=LOTTERIES[CUR_LOT].draw_days;
@@ -2726,15 +2806,15 @@ function recordDataIssues(){
   var out={wrongDates:[],sameAdjacent:[],gaps:[]};
   for(var i=0;i<DR.length;i++){
     var exp=pToDateByBase(DR[i].p);
-    if(DR[i].d!==exp)out.wrongDates.push({p:DR[i].p,old:DR[i].d,newDate:exp});
+    if(DrawCalendar160.day(DR[i].d)!==recordDay160(DR[i].p))out.wrongDates.push({p:DR[i].p,old:DR[i].d,newDate:exp});
     if(i&&sameDraw(DR[i-1],DR[i]))out.sameAdjacent.push([DR[i-1].p,DR[i].p]);
-    if(i&&DR[i].p!==DR[i-1].p+1)out.gaps.push([DR[i-1].p,DR[i].p]);
+    if(i&&DR[i].p!==nextRecordPeriod160(DR[i-1]))out.gaps.push([DR[i-1].p,DR[i].p]);
   }
   return out;
 }
 function normalizeRecordDates(queue){
   var changed=0;
-  DR.forEach(function(r){var d=pToDateByBase(r.p);if(d&&r.d!==d){r.d=d;changed++;}});
+  DR.forEach(function(r){var d=canonicalRecordDate(recordDay160(r.p));if(d&&r.d!==d){r.d=d;changed++;}});
   if(changed&&queue)saveData();
   return changed;
 }
@@ -2982,8 +3062,8 @@ function winCurOff(){return Math.min(Math.max(parseInt(UP&&UP.not_sub_latest)||0
 function winApply(){                                              // 进入窗口模式：截断DR
   if(__winActive)return false;
   var off=winCurOff();
-  if(off<=0){WIN_OFF=0;if(DR.length){LAST=DR[DR.length-1];PREV=DR[DR.length-2]||null;NEXT=LAST.p+1;}return false;}
-  __winMeta={LAST:LAST,PREV:PREV,NEXT:NEXT};__DR_FULL=DR;DR=DR.slice(0,DR.length-off);LAST=DR[DR.length-1];PREV=DR[DR.length-2]||null;NEXT=LAST.p+1;__winActive=true;WIN_OFF=off;return true;
+  if(off<=0){WIN_OFF=0;if(DR.length){LAST=DR[DR.length-1];PREV=DR[DR.length-2]||null;NEXT=nextRecordPeriod160(LAST);}return false;}
+  __winMeta={LAST:LAST,PREV:PREV,NEXT:NEXT};__DR_FULL=DR;DR=DR.slice(0,DR.length-off);LAST=DR[DR.length-1];PREV=DR[DR.length-2]||null;NEXT=nextRecordPeriod160(LAST);__winActive=true;WIN_OFF=off;return true;
 }
 function winRelease(applied){                                     // 退出窗口模式：还原DR
   if(applied&&__winActive){DR=__DR_FULL;__DR_FULL=null;if(__winMeta){LAST=__winMeta.LAST;PREV=__winMeta.PREV;NEXT=__winMeta.NEXT;__winMeta=null;}__winActive=false;}
@@ -3088,7 +3168,7 @@ function renderCrossExclPanel(){
 }
 function calcDerived(){
   // 注意：窗口模式下 DR 已被 winApply() 截断，这里直接取末6期即为该轮次窗口
-  LAST=DR[DR.length-1];NEXT=LAST.p+1;PREV=DR.length>1?DR[DR.length-2]:null;
+  LAST=DR[DR.length-1];NEXT=nextRecordPeriod160(LAST);PREV=DR.length>1?DR[DR.length-2]:null;
   D6=DR.slice(-6);
   ALL42=D6.flatMap(d=>[].concat(d.n,[d.t]));
   APP=Array.from(new Set(ALL42));NOT=A49.filter(n=>!APP.includes(n));
@@ -5226,7 +5306,7 @@ function scoreTE_pure(n,TM,T100){
   if(tCold7.includes(n))s+=3;
   var a42pure=score42Attrs(n,'te');s+=a42pure.delta;
   if(ghesum(n)===ghesum(LAST.t))s-=2;
-  const dayChong2=getDayChong(pToDate(NEXT));if(dayChong2&&gz(n)===dayChong2)s+=2;
+  const dayChong2=getDayChong(recordDay160(NEXT));if(dayChong2&&gz(n)===dayChong2)s+=2;
   const t15Max=Math.max.apply(null,ZODS.map(z=>t15c[z]||0));
   if((t15c[gz(n)]||0)===t15Max&&t15Max>=3)s-=1;
   const zc6ForScore=mzc(ALL42);
@@ -6374,11 +6454,11 @@ function showQR(){
 function hideQrModal(){document.getElementById('qrModal').style.display='none';}
 function showAddModal(){
   if(!requireAdmin())return;
-  const np=LAST.p+1;
-  document.getElementById('modal-next-p').textContent=np;
+  const np=nextRecordPeriod160(LAST),date=recordDay160(np);
+  document.getElementById('modal-next-p').textContent=periodLabel160(np);
   document.getElementById('modal-date').textContent=pToDate(np);
-  var rp=document.getElementById('record-period'),rd=document.getElementById('record-date');if(rp)rp.value=np;if(rd)rd.value='2026/'+pToDate(np);
-  if(is2027New(np))document.getElementById('modal-2027-warn').style.display='block';
+  var rp=document.getElementById('record-period'),rd=document.getElementById('record-date');if(rp)rp.value=np%1000;if(rd)rd.value=date?.replace(/-/g,'/')||'';
+  document.getElementById('modal-2027-warn').style.display=date>='2027-01-01'?'block':'none';
   document.getElementById('addModal').style.display='block';
   INP_IDS.forEach((id,idx)=>{
     const el=document.getElementById(id);
@@ -6426,6 +6506,7 @@ function hideAddModal(){document.getElementById('addModal').style.display='none'
 
 // ===== 编辑/删除记录 =====
 function editRecord(idx){
+  if(!requireAdmin()||__winActive)return;
   if(idx<0||idx>=DR.length)return;
   var d=DR[idx];
   var newStr=prompt('修改第'+d.p+'期（格式：日期 ①②③④⑤⑥ 特码，用空格分隔）:',d.d+' '+d.n.join(' ')+' '+d.t);
@@ -6436,13 +6517,14 @@ function editRecord(idx){
   var ns=parts.slice(1,7).map(function(x){return parseInt(x);});
   var t=parseInt(parts[7]);
   if(ns.some(function(n){return isNaN(n)||n<1||n>49;})||isNaN(t)||t<1||t>49){alert('号码必须在1-49之间');return;}
+  if(!DrawCalendar160.validNumbers(ns,t)){alert('6个正码和特码必须是7个不同号码');return;}
   var before=JSON.parse(JSON.stringify(DR)),mapped=periodForRecordDate(nd);if(!(mapped>0)){alert('日期无效，请输入 YYYY/MM/DD 或 MM/DD');return;}
   if(DR.some(function(r,i){return i!==idx&&r.p===mapped;})){alert('该日期对应第'+mapped+'期，但该期已经存在；请先检查重复记录。');return;}
-  DR[idx].p=mapped;DR[idx].d=canonicalRecordDate(nd);DR[idx].n=ns;DR[idx].t=t;DR.sort(function(a,b){return a.p-b.p;});
+  DR[idx].p=mapped;DR[idx].d=canonicalRecordDate(nd);DR[idx].n=ns;DR[idx].t=t;DR[idx].drop=ns.slice();DR.sort(function(a,b){return a.p-b.p;});
   saveData();
   syncTimelineChanges(before,DR).catch(function(e){console.warn('Sync edit failed:',e);});
   calcDerived();render();
-  showClickFeedback('✅ 记录已按日期校正为第'+mapped+'期并修改');
+  showClickFeedback('✅ 记录已按日期校正为第'+periodLabel160(mapped)+'期并修改');
 }
 function _chooseCount(n,k){if(k<0||k>n)return 0;var r=1;for(var i=1;i<=k;i++)r=r*(n-k+i)/i;return r;}
 function z3TheoryHit(n){var den=_chooseCount(49,n),p=0;for(var k=3;k<=Math.min(6,n);k++)p+=_chooseCount(6,k)*_chooseCount(43,n-k)/den;return p;}
@@ -6811,23 +6893,25 @@ function renderRecHistoryStats(){
   return h;
 }
 function addRecord(){
+  if(!requireAdmin())return;
   const ns=[1,2,3,4,5,6].map(i=>parseInt(document.getElementById('b'+i).value));
   const t=parseInt(document.getElementById('bt').value);
   const msg=document.getElementById('add-msg');
+  if(__winActive||WIN_OFF>0){msg.textContent='请先返回最新期，再录入开奖。';return;}
   if(ns.some(n=>isNaN(n)||n<1||n>49)||isNaN(t)||t<1||t>49){msg.innerHTML='<span class="warn">❌ 请检查7个号码（1-49）</span>';return;}
   if(new Set(ns.concat([t])).size!==7){msg.innerHTML='<span class="warn">⚠️ 6个正码和特码必须是7个不同号码</span>';return;}
   const enteredP=parseInt(document.getElementById('record-period').value),enteredDate=document.getElementById('record-date').value;
   const mappedP=periodForRecordDate(enteredDate),nd=canonicalRecordDate(enteredDate);
   if(!(mappedP>0)||!nd){msg.innerHTML='<span class="warn">❌ 开奖日期无效，请输入 YYYY/MM/DD，例如 2026/10/05</span>';return;}
-  if(enteredP!==mappedP){msg.innerHTML='<span class="warn">❌ 日期与期号不一致：'+enteredDate+' 应为第'+mappedP+'期。日期是权威依据，请改为第'+mappedP+'期后保存。</span>';return;}
+  if(enteredP!==mappedP%1000){msg.textContent='这个日期对应第'+periodLabel160(mappedP)+'期，请核对期号后保存。';return;}
+  if(DrawCalendar160.day(nd)>new Date(Date.now()+28800000).toISOString().slice(0,10)){msg.textContent='请选择已经开奖的日期。';return;}
   const np=mappedP,before=JSON.parse(JSON.stringify(DR)),oldLatest=LAST?LAST.p:0,isHistorical=np<oldLatest;
   if(DR.some(function(r){return r.p===np||canonicalRecordDate(r.d)===nd;})){msg.innerHTML='<span class="warn">❌ 第'+np+'期 / '+nd+' 已存在。若原记录有误，请在开奖记录中先编辑或删除。</span>';return;}
-  if(oldLatest&&np>oldLatest+1){msg.innerHTML='<span class="warn">❌ 第'+np+'期之前仍缺第'+(oldLatest+1)+'期。请先插入缺失记录，避免时间线跳期。</span>';return;}
   const histPrevDraw=DR.filter(function(r){return r.p<np;}).sort(function(a,b){return b.p-a.p;})[0]||null;
   const histNextDraw=DR.filter(function(r){return r.p>np;}).sort(function(a,b){return a.p-b.p;})[0]||null;
   if(((histPrevDraw&&sameDraw(histPrevDraw,{n:ns,t:t}))||(histNextDraw&&sameDraw(histNextDraw,{n:ns,t:t})))&&!confirm('本次7个号码与相邻一期完全相同，疑似手动输入错误。仍要保存吗？'))return;
   // 【v10.0901.04】期号段自适应放宽：期号单向增长，超出当前段时先尝试放宽，避免将来录不进去
-  _autoWidenBand(CUR_LOT,np);
+  if(!DrawCalendar160.validIssue(np))_autoWidenBand(CUR_LOT,np);
   if(!_periodBelongsToLot(CUR_LOT,np)){
     msg.innerHTML='<span class="warn">❌ 第'+np+'期不属于'+LOTTERIES[CUR_LOT].name+'的期号段（'+(CUR_LOT==='gc'?('≤'+LOT_BAND.gcMax):('≥'+LOT_BAND.xaMin))+'），已阻止录入以防串号</span>';
     return;
@@ -6836,8 +6920,8 @@ function addRecord(){
   DR.sort(function(a,b){return a.p-b.p;});
   if(isHistorical){
     saveData();calcDerived();render();
-    msg.innerHTML='<span class="ok">✅ 已插入第'+np+'期（'+nd+'），正在重算全部动态分析并同步云端...</span>';
-    syncTimelineChanges(before,DR).then(function(){msg.innerHTML='<span class="ok">✅ 第'+np+'期历史记录已插入并同步，手机端刷新即可看到</span>';})
+    msg.innerHTML='<span class="ok">✅ 已插入第'+periodLabel160(np)+'期（'+nd+'），正在重算全部动态分析并同步云端...</span>';
+    syncTimelineChanges(before,DR).then(function(){msg.innerHTML='<span class="ok">✅ 第'+periodLabel160(np)+'期历史记录已插入并同步，手机端刷新即可看到</span>';})
       .catch(function(e){msg.innerHTML='<span class="warn">⚠️ 本地已插入，云端同步失败：'+(e.message||'请手动同步')+'</span>';});
     setTimeout(function(){hideAddModal();activeTab='rec';render();},1800);
     return;
@@ -7018,17 +7102,17 @@ function addRecord(){
       '</div>';
   }
   // 保存到 Supabase 云端
-  msg.innerHTML='<span class="ok">✅ 第'+np+'期录入成功！正在同步到云端...</span>'+hitMsg+summary+btHtml;
+  msg.innerHTML='<span class="ok">✅ 第'+periodLabel160(np)+'期录入成功！正在同步到云端...</span>'+hitMsg+summary+btHtml;
   if(sb){
     syncTimelineChanges(before,DR).then(function(){
-      msg.innerHTML='<span class="ok">✅ 第'+np+'期录入成功！已同步到云端，手机端刷新即可看到</span>'+hitMsg+summary;
+      msg.innerHTML='<span class="ok">✅ 第'+periodLabel160(np)+'期录入成功！已同步到云端，手机端刷新即可看到</span>'+hitMsg+summary;
     }).catch(function(e){
       console.warn('Supabase error:',e);
-      msg.innerHTML='<span class="ok">✅ 第'+np+'期录入成功（本地）！</span><br><span class="warn" style="font-size:10px">⚠️ 云端同步失败：'+(e.message||'未知错误')+'，请点击"手动同步"重试</span>'+hitMsg+summary;
+      msg.innerHTML='<span class="ok">✅ 第'+periodLabel160(np)+'期录入成功（本地）！</span><br><span class="warn" style="font-size:10px">⚠️ 云端同步失败：'+(e.message||'未知错误')+'，请点击"手动同步"重试</span>'+hitMsg+summary;
     });
   }else{
     // 【v10.0805.04修复】云端未连接时也必须显示命中检查/九肖滚动反馈/复盘摘要，否则离线录入看不到这些动态结果
-    msg.innerHTML='<span class="ok">✅ 第'+np+'期录入成功（本地）！⚠️ 云端未连接</span>'+hitMsg+summary;
+    msg.innerHTML='<span class="ok">✅ 第'+periodLabel160(np)+'期录入成功（本地）！⚠️ 云端未连接</span>'+hitMsg+summary;
   }
   setTimeout(()=>{hideAddModal();activeTab='rev';render();document.getElementById('tabContent').scrollIntoView({behavior:'smooth'});},2500);
 }
@@ -7041,7 +7125,7 @@ let recordSortAsc=true; // 正码排序：true=从小到大，false=从大到小
 let recordSortDrop=false; // 正码排序：true=落球顺序
 function renderRecord(){
   const rows=DR.slice(-Math.min(recordShowCount,DR.length));
-  let h='<div class="sec-title">📋 开奖记录（共'+DR.length+'期，'+DR[0].p+'-'+LAST.p+'期）</div>';
+  let h='<div class="sec-title">📋 开奖记录（共'+DR.length+'期，'+periodLabel160(DR[0].p)+'-'+periodLabel160(LAST.p)+'期）</div>';
   // ===== 智能搜索问答 =====
   h+='<div class="card" style="border:2px solid #1a6baa;background:linear-gradient(135deg,#0d1117,#161b22);color:#fff;margin-bottom:8px">'+
     '<div class="sec-title" style="color:#58a6ff;border-bottom-color:#1a6baa">🔍 智能搜索问答</div>'+
@@ -7079,11 +7163,11 @@ function renderRecord(){
     } else {
       sortedN=d.n.slice().sort((a,b)=>recordSortAsc?a-b:b-a);
     }
-    h+='<tr style="background:'+(i===rows.length-1?'#fffde7':'')+'"><td><b>'+d.p+'</b></td><td>'+d.d+'</td>';
-    sortedN.forEach(n=>h+='<td>'+ball(n,20)+'<div style="font-size:7px;color:#777">'+gz(n)+'</div></td>');
-    h+='<td style="color:#aaa">+</td><td style="background:#fffacd">'+ball(d.t,22)+'<div style="font-size:7px;color:#b8860b;font-weight:bold">'+gz(d.t)+'</div></td>'+
-      '<td>'+EMJ[gz(d.t)]+gz(d.t)+'</td>'+
-      '<td style="color:'+WXC[gwx(d.t)]+';font-weight:bold">'+gwx(d.t)+'</td>'+
+    h+='<tr style="background:'+(i===rows.length-1?'#fffde7':'')+'"><td><b>'+periodLabel160(d.p)+'</b></td><td>'+d.d+'</td>';
+    sortedN.forEach(n=>h+='<td>'+ball(n,20)+'<div style="font-size:7px;color:#777">'+gz(n,d.d)+'</div></td>');
+    h+='<td style="color:#aaa">+</td><td style="background:#fffacd">'+ball(d.t,22)+'<div style="font-size:7px;color:#b8860b;font-weight:bold">'+gz(d.t,d.d)+'</div></td>'+
+      '<td>'+EMJ[gz(d.t,d.d)]+gz(d.t,d.d)+'</td>'+
+      '<td style="color:'+(WXC[gwx(d.t,d.d)]||'#555')+';font-weight:bold">'+gwx(d.t,d.d)+'</td>'+
       '<td style="color:'+WVB[gwv(d.t)]+';font-weight:bold">'+gwv(d.t)+'</td>'+
       '<td>'+tag(gsz(d.t))+'</td><td>'+tag(gpar(d.t))+'</td><td>'+tag(ghe(d.t))+'</td><td>'+tag(gfam(d.t))+'</td>'+
       '<td>'+gtl(d.t)+'</td><td>'+gdf(d.t)+'</td>'+
@@ -8749,8 +8833,8 @@ function renderReview(){
   h+='</span></div>';
 
   // ⑦ 冲煞生肖排除
-  var nextZod=getDayZod(pToDate(NEXT));
-  var nextChong=getDayChong(pToDate(NEXT));
+  var nextZod=getDayZod(recordDay160(NEXT));
+  var nextChong=getDayChong(recordDay160(NEXT));
   h+='<div style="margin-bottom:6px;padding:6px;background:rgba(255,255,255,.05);border-radius:6px;border-left:3px solid #95a5a6">'+
      '<b style="color:#95a5a6;font-size:11px">⑦ 冲煞生肖排除：</b>'+
      '<span style="font-size:10px;color:#aed6f1">下期('+NEXT+'期,'+pToDate(NEXT)+')为'+nextZod+'日冲'+nextChong+'。';
@@ -10819,7 +10903,7 @@ function buildVerifiedFormulaBlock(){
         var z2zlhColor=z2zLastHit.ok?'#27ae60':'#c0392b';
         h+=' <span style="font-size:10px;background:'+z2zlhBg+';color:'+z2zlhColor+';padding:2px 6px;border-radius:4px;font-weight:bold">'+z2zlhIcon+' ('+'第'+DR[DR.length-2].p+'期 '+z2zLastHit.fromZod+'→第'+DR[DR.length-1].p+'期 '+z2zLastHit.preds.join('/')+' 实际:'+z2zLastHit.actual+')</span>';
       }
-      h+='<br><span style="font-size:10px;color:#333">本期预测依据第'+LAST.p+'期特肖='+zod+' → 第'+(LAST.p+1)+'期候选特肖: '+z2zPred.join('、')+'</span>';
+      h+='<br><span style="font-size:10px;color:#333">本期预测依据第'+LAST.p+'期特肖='+zod+' → 第'+NEXT+'期候选特肖: '+z2zPred.join('、')+'</span>';
       // 列出这些生肖对应的所有号码
       var z2zNums=[];
       z2zPred.forEach(function(z){z2zNums=z2zNums.concat(ZM[z]||[]);});
@@ -13446,7 +13530,7 @@ function renderLX(){
 
   // 【v10.0906.01】五连肖推荐快照：只存生肖符号（数组），方便开奖后比对
   try{
-    var _nxp2=LAST.p+1;
+    var _nxp2=NEXT;
     if(lxStrictOK&&(!UP.lx5_snapshot||UP.lx5_snapshot.p!==_nxp2)){
       UP.lx5_snapshot={p:_nxp2,
         main:(lx5||[]).map(function(it){return typeof it==='object'?(it.z||''):it;}).filter(Boolean),
@@ -16537,7 +16621,7 @@ function renderZ3(){
 
   // 【v10.0906.01】三中三推荐快照：仅在"下一期=本快照期号"时覆盖，避免历史回看时反复重写
   try{
-    var _nxp=LAST.p+1;
+    var _nxp=NEXT;
     if(!UP.z3l_snapshot||UP.z3l_snapshot.p!==_nxp){
       UP.z3l_snapshot={p:_nxp,poolTop:(poolTop||[]).slice().sort(function(a,b){return a-b;}),
         top3:(top3||[]).slice().sort(function(a,b){return a-b;}),
@@ -18952,7 +19036,7 @@ function renderReasonedPlan(rows,o,modes){
   var teCold=planReasonScores(rows,'te',{window:modes.te.window,dir:'cold'},attrs).filter(function(x){return x.allowed;}).slice(0,6);
   var zScores=planReasonScores(rows,'zm',modes.zm,null),zPick13=planPickZ3(zScores,13),zPick=zPick13.slice(0,8),zNums=zPick.map(function(x){return x.n;}),zNums13=zPick13.map(function(x){return x.n;}),no=UP.zm3_no_together||[];
   var triples=combNK(zNums,3).filter(function(g){return !no.some(function(pair){return pair.filter(function(n){return g.indexOf(n)>=0;}).length>1;});});
-  var lx=planReasonLx(rows,o.lxSize,modes.lx),prefix=LOTTERIES[CUR_LOT].name+' 第'+NEXT+'期 ',nn=function(n){return String(n).padStart(2,'0');};
+  var lx=planReasonLx(rows,o.lxSize,modes.lx),prefix=LOTTERIES[CUR_LOT].name+' 第'+periodLabel160(NEXT)+'期 ',nn=function(n){return String(n).padStart(2,'0');};
   var hardTe=49-teScores.filter(function(x){return x.allowed;}).length,hardZ=49-zScores.filter(function(x){return x.allowed;}).length;
   var h='<div class="card" style="border:3px solid #5b2c6f;background:linear-gradient(135deg,#fbf4ff,#eef7ff)">'+
     '<div class="sec-title" style="color:#5b2c6f;border-bottom-color:#5b2c6f">🧠 GPT式多步推理方案（本机证据引擎）</div>'+
@@ -19084,38 +19168,39 @@ function render(){
   var isDrawDay=dd?dd.indexOf(tdDay)>=0:true;
   var todayHtml=tdStr.replace('/','月')+'日('+(isDrawDay?'🔑开奖日':'非开奖日')+')';
   var nextDateStr=pToDate(NEXT);
-  var isTodayDraw=nextDateStr===tdStr;
+  var isTodayDraw=recordDay160(NEXT)===DrawCalendar160.day(today.getFullYear()+'/'+tdStr);
   if(isTodayDraw&&isDrawDay){
-    todayHtml+=' · <span style="color:#c0392b;font-weight:bold">今天开奖第'+NEXT+'期（待录入）</span>';
+    todayHtml+=' · <span style="color:#c0392b;font-weight:bold">今天开奖第'+periodLabel160(NEXT)+'期（待录入）</span>';
   }else if(isDrawDay){
     todayHtml+=' · <span style="color:#e67e22">今日开奖日</span>';
   }
   document.getElementById('today-date').innerHTML=todayHtml;
-  document.getElementById('lastPeriod').textContent=LAST.p;
-  document.getElementById('appTitle').innerHTML=LOTTERIES[CUR_LOT].icon+' '+LOTTERIES[CUR_LOT].name+'分析工具 '+window.APP_BUILD.label+' · 预测第<span id="nextPeriod">'+NEXT+'</span>期';
-  document.getElementById('lastPeriod').textContent=LAST.p;
-  document.getElementById('nextPeriod').textContent=NEXT;
-  document.getElementById('hdr-last').textContent=LAST.p;
-  document.getElementById('hdr-next').textContent=NEXT;
+  document.getElementById('lastPeriod').textContent=periodLabel160(LAST.p);
+  document.getElementById('appTitle').innerHTML=LOTTERIES[CUR_LOT].icon+' '+LOTTERIES[CUR_LOT].name+'分析工具 '+window.APP_BUILD.label+' · 预测第<span id="nextPeriod">'+periodLabel160(NEXT)+'</span>期';
+  document.getElementById('lastPeriod').textContent=periodLabel160(LAST.p);
+  document.getElementById('nextPeriod').textContent=periodLabel160(NEXT);
+  document.getElementById('hdr-last').textContent=periodLabel160(LAST.p);
+  document.getElementById('hdr-next').textContent=periodLabel160(NEXT);
   document.getElementById('hdr-date').textContent='('+LAST.d+')';
   const nextDate=pToDate(NEXT);
-  const nextDayZod=getDayZod(nextDate);
-  const nextDayChong=getDayChong(nextDate);
+  const nextDayZod=getDayZod(recordDay160(NEXT));
+  const nextDayChong=getDayChong(recordDay160(NEXT));
   document.getElementById('hdr-chong').innerHTML='📅 '+nextDate.replace('/','月')+'日 '+nextDayZod+'日冲'+nextDayChong+
-    ' <span style="margin-left:8px;font-size:10px;color:#555">| 最新第'+LAST.p+'期('+LAST.d+')：'+LAST.n.map(function(n){return ball(n,16);}).join('')+' <span style="background:#fffacd;border-radius:50%;display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;font-weight:bold;color:#c0392b;border:2px solid #e6c100;font-size:10px">'+String(LAST.t).padStart(2,'0')+'</span> '+EMJ[gz(LAST.t)]+gz(LAST.t)+' '+gwx(LAST.t)+' '+gwv(LAST.t)+'波 '+gsz(LAST.t)+gpar(LAST.t)+'</span>';
-  document.title=LOTTERIES[CUR_LOT].name+NEXT+'期预测分析';
+    ' <span style="margin-left:8px;font-size:10px;color:#555">| 最新第'+periodLabel160(LAST.p)+'期('+LAST.d+')：'+LAST.n.map(function(n){return ball(n,16);}).join('')+' <span style="background:#fffacd;border-radius:50%;display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;font-weight:bold;color:#c0392b;border:2px solid #e6c100;font-size:10px">'+String(LAST.t).padStart(2,'0')+'</span> '+EMJ[gz(LAST.t)]+gz(LAST.t)+' '+gwx(LAST.t)+' '+gwv(LAST.t)+'波 '+gsz(LAST.t)+gpar(LAST.t)+'</span>';
+  document.title=LOTTERIES[CUR_LOT].name+periodLabel160(NEXT)+'期预测分析';
   document.getElementById('tabBar').innerHTML=TABS.map(t=>'<button class="tab-btn'+(activeTab===t.id?' active':'')+'" onclick="switchTab(\''+t.id+'\')">'+t.l+'</button>').join('');
   const renders={betting:function(){return '<div id="betting-placeholder71">正在加载投注大数据…</div>';},plan:renderPlan,health:renderRuleHealth,rec:renderRecord,tea:renderTeAnalysis,rev:renderReview,stats:renderStats42,pa:renderPosAttr,hotcold:renderHotCold,te:renderTE,lx:renderLX,zm3:renderZM3,img:renderImg,cpy:renderCopyStatsFull};
   // ===== 统计可靠性提醒 =====
   var statWarnings=[];
   if(DR.length<10)statWarnings.push('⚠️ 仅'+DR.length+'期数据，统计分析可信度低，所有规律/趋势仅供参考，不构成投注建议。');
-  else if(DR.length<30)statWarnings.push('💡 当前'+DR.length+'期数据，统计规律有一定参考价值但稳定性不足，极端值判断可能不准。');
+  if(recordDay160(NEXT)>=DrawCalendar160.goatStart)statWarnings.push('羊年开奖记录按开奖日期显示生肖，号码五行待核对。');
+  if(DR.length>=10&&DR.length<30)statWarnings.push('💡 当前'+DR.length+'期数据，统计规律有一定参考价值但稳定性不足，极端值判断可能不准。');
   if(PREV&&LAST.t===PREV.t)statWarnings.push('⚠️ 上期特码与上上期相同（'+LAST.t+'），"同特码不连出"规律可能不适用。');
   if(PREV&&sameDraw(PREV,LAST))statWarnings.push('⚠️ 第'+PREV.p+'期与第'+LAST.p+'期7个号码完全相同，疑似重复录入，请到记录页核对。');
   var _recordIssues=recordDataIssues();
   if(_recordIssues.wrongDates.length)statWarnings.push('⚠️ 有'+_recordIssues.wrongDates.length+'期日期与期号基准不符，可在记录页点“校正期号/日期”。');
-  var _nextDateParts=pToDate(NEXT).split('/'),_nextDue=new Date(today.getFullYear(),Number(_nextDateParts[0])-1,Number(_nextDateParts[1]));
-  if(_nextDue<new Date(today.getFullYear(),today.getMonth(),today.getDate()))statWarnings.push('⚠️ 数据滞后：第'+NEXT+'期按开奖日应为'+pToDate(NEXT)+'，但尚未录入。当前推荐只能使用截至第'+LAST.p+'期的数据。');
+  var _nextDue=parseRecordDate(recordDay160(NEXT));
+  if(_nextDue&&_nextDue<new Date(today.getFullYear(),today.getMonth(),today.getDate()))statWarnings.push('⚠️ 数据滞后：第'+NEXT+'期按开奖日应为'+pToDate(NEXT)+'，但尚未录入。当前推荐只能使用截至第'+LAST.p+'期的数据。');
   // 检查是否有空集风险
   if((UP.zm3_pick_zods||[]).length>0&&(UP.zm3_excl_zods||[]).length>0){
     var overlapZods=(UP.zm3_pick_zods||[]).filter(function(z){return (UP.zm3_excl_zods||[]).indexOf(z)>=0;});
@@ -19527,9 +19612,9 @@ function updateHeaderPeriods(){
   try{
     var _d=(DR&&DR.length)?DR:getFallbackDR();
     var _lp=_d[_d.length-1];
-    var _np=_lp.p+1;
+    var _np=nextRecordPeriod160(_lp);
     var _els={nextPeriod:_np,lastPeriod:_lp.p,'hdr-last':_lp.p,'hdr-next':_np};
-    Object.keys(_els).forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=_els[id];});
+    Object.keys(_els).forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=periodLabel160(_els[id]);});
   }catch(e){}
 }
 updateHeaderPeriods();
@@ -19559,18 +19644,18 @@ if(_authed){
   calcDerived();
 }
 </script>
-<script src="analytics-v1008-01.js?v=10101143"></script>
+<script src="analytics-v1008-01.js?v=10101160"></script>
 <script src="discovery-ui.js?v=10101120"></script>
 <script src="reference-rules.js?v=10101120"></script>
 <script src="reference-system.js?v=10101120"></script>
-<script src="prediction-review.js?v=10101154"></script>
+<script src="prediction-review.js?v=10101160"></script>
 <script src="candidate-display.js?v=10101120"></script>
 <script src="practical-actions.js?v=10101145"></script>
 <script src="practice-evidence.js?v=10101120"></script>
 <script src="exact-combos.js?v=10101120"></script>
 <script src="evidence-model80.js?v=10101124"></script>
 <script src="practice-engine.js?v=10101124"></script>
-<script src="accuracy142.js?v=10101142"></script>
+<script src="accuracy142.js?v=10101160"></script>
 <script src="formula-audit.js?v=10101142"></script>
 <script src="formula-signals.js?v=10101120"></script>
 <script src="practice-ui.js?v=10101120"></script>
@@ -19599,7 +19684,7 @@ if(_authed){
 <script src="source-quality.js?v=10101120"></script>
 <script src="material-source152.js?v=10101152"></script>
 <script src="betting-audit154.js?v=10101154"></script>
-<script src="material-guide152.js?v=10101154"></script>
+<script src="material-guide152.js?v=10101160"></script>
 <script src="web-text-ui.js?v=10101152"></script>
 <script src="applied-audit.js?v=10101120"></script>
 <script src="applied-audit-ui.js?v=10101120"></script>
@@ -19626,26 +19711,26 @@ if(_authed){
 <script src="random-triples69.js?v=10101146"></script>
 <script src="draw-frequency69.js?v=10101120"></script>
 <script src="zodiac-single70.js?v=10101120"></script>
-<script src="betting-analysis71.js?v=10101159"></script>
+<script src="betting-analysis71.js?v=10101160"></script>
 <script src="betting-attributes72.js?v=10101120"></script>
 <script src="betting-zodiac74.js?v=10101120"></script>
 <script src="betting-reader78.js?v=10101156"></script>
 <script src="betting-live85.js?v=10101159"></script>
 <script src="betting-changes79.js?v=10101120"></script>
-<script src="betting-slots82.js?v=10101159"></script>
+<script src="betting-slots82.js?v=10101160"></script>
 <script src="betting-focus88.js?v=10101139"></script>
-<script src="betting-period94.js?v=10101159"></script>
-<script src="betting-match117.js?v=10101120"></script>
-<script src="betting-review123.js?v=10101139"></script>
-<script src="betting-timeline134.js?v=10101159"></script>
-<script src="betting-evidence155.js?v=10101159"></script>
+<script src="betting-period94.js?v=10101160"></script>
+<script src="betting-match117.js?v=10101160"></script>
+<script src="betting-review123.js?v=10101160"></script>
+<script src="betting-timeline134.js?v=10101160"></script>
+<script src="betting-evidence155.js?v=10101160"></script>
 <script src="betting-research150.js?v=10101153"></script>
-<script src="betting-ui71.js?v=10101159"></script>
-<script src="betting-lab133.js?v=10101139"></script>
-<script src="betting-paired141.js?v=10101155"></script>
-<script src="rank-study125.js?v=10101154"></script>
-<script src="betting-guide135.js?v=10101139"></script>
-<script src="normal-evidence121.js?v=10101135"></script>
+<script src="betting-ui71.js?v=10101160"></script>
+<script src="betting-lab133.js?v=10101160"></script>
+<script src="betting-paired141.js?v=10101160"></script>
+<script src="rank-study125.js?v=10101160"></script>
+<script src="betting-guide135.js?v=10101160"></script>
+<script src="normal-evidence121.js?v=10101160"></script>
 <script src="chinese-input76.js?v=10101120"></script>
 <script src="required-zodiacs82.js?v=10101120"></script>
 <script src="normal-coverage84.js?v=10101120"></script>
@@ -19657,10 +19742,10 @@ document.addEventListener('DOMContentLoaded',()=>{const base=window.render;windo
 </script>
 <script src="applied-model137.js?v=10101155"></script>
 <script src="betting-calibration149.js?v=10101149"></script>
-<script src="applied-research137.js?v=10101156"></script>
+<script src="applied-research137.js?v=10101160"></script>
 <script src="history-mapping138.js?v=10101145"></script>
-<script src="attribute-evidence138.js?v=10101144"></script>
-<script src="research-tools138.js?v=10101144"></script>
+<script src="attribute-evidence138.js?v=10101160"></script>
+<script src="research-tools138.js?v=10101160"></script>
 </body>
 </html>
 <!-- GitHub Pages deploy trigger: v10.1010.72 -->

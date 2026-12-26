@@ -17,7 +17,7 @@ function expectedDay(lot,period,estimated,now=Date.now()){
  if(lot!=='gc')return date;
  return confirmedHongKongDay(period)||(date&&date>=chinaDay(now)?date:null);
 }
-function confirmedHongKongDay(period){return hkDates.get(2026000+Number(period))||null;}
+function confirmedHongKongDay(period){const p=Number(period);return hkDates.get(p>1000?p:2026000+p)||null;}
 function confirmedHongKongPeriod(date){
  for(const [issue,known] of hkDates)if(known===date)return issue%1000;
  return null;
@@ -34,14 +34,14 @@ function observedOn(s,date){
 function extract(record){const result={},dates=(record?.observations||[]).map(o=>o.scheduledAt?.slice(0,10)).filter(Boolean).sort(),day=record?.result?.date?.slice(0,10)||dates.at(-1);for(const o of record?.observations||[]){if(o.scheduledAt?.slice(0,10)!==day)continue;const key=o.scheduledAt?.slice(11,16),delay=(Date.parse(o.collectedAt)-Date.parse(o.scheduledAt))/1000;if(!slots.includes(key)||!Number.isFinite(delay)||delay<0||delay>60)continue;const date=new Date(Date.parse(o.collectedAt)+8*3600000).toISOString().slice(0,10);if(date!==o.scheduledAt.slice(0,10))continue;if(key==='21:35'?o.phase!=='final':o.phase!=='evening')continue;const s=record.snapshots?.find(s=>s.id===o.snapshotId);if(!s)continue;const snap={...s,numbers:s.numbers.map(x=>typeof x==='number'?x:x.n),zodiacs:s.zodiacs.map(x=>typeof x==='string'?x:x.z),collectedAt:o.collectedAt,scheduledAt:o.scheduledAt,zodiacAmounts:s.zodiacs.filter(x=>typeof x!=='string'),resultSeenAtCollection:!!o.resultSeen};if(!result[key]||Date.parse(snap.collectedAt)<Date.parse(result[key].collectedAt))result[key]=snap;}return result;}
 function reports(periods,manual,zod,B,{target,targetDay}={}){return analysisSlots.map(slot=>{
  const unique=[...new Map(periods.map(p=>[String(p.issue),p])).values()],counts={total:unique.length,duplicateRows:periods.length-unique.length,missing:0,invalid:0,late:0,postResult:0,dateMismatch:0};const eligible=[];
- const drawDays=new Map((manual||[]).map(r=>[Number(r.p),day(r.date||r.d)]));
+ const drawDays=new Map((manual||[]).map(r=>[Number(r.p)>1000?Number(r.p):2026000+Number(r.p),day(r.date||r.d)]));
  for(const p of unique){
   const snap=p.timeSlots?.[slot];if(!snap){counts.missing++;continue;}if(initialBoard159(snap)||!B.validRanks(snap)){counts.invalid++;continue;}
   const delay=Date.parse(snap.collectedAt)-Date.parse(snap.scheduledAt);
   if(!Number.isFinite(delay)||delay<0||delay>60000||snap.scheduledAt?.slice(11,16)!==slot){counts.late++;continue;}
   if(snap.resultSeenAtCollection){counts.postResult++;continue;}
-  const collectedDay=day(snap.scheduledAt),local=drawDays.get(Number(p.period)),remote=day(p.result?.date);
-  const expected=remote||local||(Number(p.period)===Number(target)?targetDay:null)||collectedDay;
+  const collectedDay=day(snap.scheduledAt),local=drawDays.get(Number(p.issue)),remote=day(p.result?.date);
+  const expected=remote||local||(Number(p.issue)===(Number(target)>1000?Number(target):2026000+Number(target))?targetDay:null)||collectedDay;
   if(!observedOn(snap,expected)||local&&remote&&local!==remote){counts.dateMismatch++;continue;}
   eligible.push(p);
  }

@@ -15,24 +15,33 @@ def request(url,method='GET',payload=None,headers=None):
 def eligible_draws(raw,today):
  out=[]
  for r in raw:
-  if str(r['year'])!='2026':raise ValueError('Year rollover requires reviewed schema migration')
   d=date.fromisoformat(r['drawDate'][:10]);result=r.get('drawResult') or {};ns=result.get('drawnNo') or [];t=result.get('xDrawnNo')
   if d>=today or r.get('status')!='Result':continue
+  year,no=int(r['year']),int(r['no'])
+  if year!=d.year or not 1<=no<=366:raise ValueError('Invalid official draw year or period')
   if len(ns)!=6 or len(set(ns+[t]))!=7 or any(type(n)!=int or not 1<=n<=49 for n in ns+[t]):raise ValueError('Invalid official draw')
-  out.append({'lot_type':'gc','period':int(r['no']),'date':d.strftime('%m/%d'),**{f'n{i+1}':n for i,n in enumerate(ns)},'t':t})
+  out.append({'lot_type':'gc','period':no if year==2026 else year*1000+no,'date':d.strftime('%m/%d') if year==2026 else d.isoformat(),**{f'n{i+1}':n for i,n in enumerate(ns)},'t':t})
  return sorted(out,key=lambda x:x['period'])
 
+def draw_date(row):
+ value=row['date']
+ return date.fromisoformat('2026-'+value.replace('/','-') if len(value)==5 else value.replace('/','-'))
+
 def plan(raw,existing,today):
- incoming=eligible_draws(raw,today);by={r['period']:r for r in existing};last=max(by,default=0);adds=[];conflicts=[]
+ incoming=eligible_draws(raw,today)
+ by={r['period']:r for r in existing}
+ valid={p:r for p,r in by.items() if len(set(r[f'n{i}'] for i in range(1,7))|{r['t']})==7}
+ last=max(valid,default=0);adds=[];conflicts=[]
  for r in incoming:
   old=by.get(r['period'])
   if old:
-   if old['date']!=r['date'] or old['t']!=r['t'] or sorted(old[f'n{i}'] for i in range(1,7))!=sorted(r[f'n{i}'] for i in range(1,7)):conflicts.append(r['period'])
+   if draw_date(old)!=draw_date(r) or old['t']!=r['t'] or sorted(old[f'n{i}'] for i in range(1,7))!=sorted(r[f'n{i}'] for i in range(1,7)):conflicts.append(r['period'])
   elif r['period']>last:
-   if r['period']!=last+1:raise ValueError('Gap before period '+str(r['period'])+'; do not infer history')
-   prev=by.get(last)
+   prev=valid.get(last)
+   rollover=prev and draw_date(r).year==draw_date(prev).year+1 and r['period']%1000==1
+   if r['period']!=last+1 and not rollover:raise ValueError('Gap before period '+str(r['period'])+'; do not infer history')
    if prev and sorted(prev[f'n{i}'] for i in range(1,7))==sorted(r[f'n{i}'] for i in range(1,7)) and prev['t']==r['t']:raise ValueError('Identical consecutive draw requires review')
-   adds.append(r);by[r['period']]=r;last=r['period']
+   adds.append(r);by[r['period']]=r;valid[r['period']]=r;last=r['period']
  return adds,conflicts
 
 def main():
@@ -58,7 +67,12 @@ def main():
    for x in adds:
     if any(by.get(x['period'],{}).get(k)!=x[k] for k in ['date','t']+[f'n{i}' for i in range(1,7)]):raise ValueError('Write verification/conflict for period '+str(x['period']))
    status['added']=[x['period'] for x in adds]
-  status['status']='conflict' if conflicts else 'success' if a.write else 'dry-run';status['latestPeriod']=max([x['period'] for x in rows+(adds if a.write else [])],default=None);status['sourceLatestPeriod']=max([x['period'] for x in eligible_draws(result['data']['lotteryDraws'],now.date())],default=None)
+  status['status']='conflict' if conflicts else 'success' if a.write else 'dry-run'
+  latest=max(rows+(adds if a.write else []),key=lambda x:x['period'],default=None)
+  source_latest=max(eligible_draws(result['data']['lotteryDraws'],now.date()),key=lambda x:x['period'],default=None)
+  for label,row in [('latest',latest),('sourceLatest',source_latest)]:
+   status[label+'Issue']=draw_date(row).year*1000+row['period']%1000 if row else None
+   status[label+'Period']=row['period']%1000 if row else None
  except Exception as e:
   status['status']='error';status['error']=type(e).__name__+': '+str(e);raise
  finally:

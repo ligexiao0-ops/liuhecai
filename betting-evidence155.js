@@ -1,5 +1,6 @@
 (function(root){
 'use strict';
+const issueOf=p=>Number(p)>1000?Number(p):2026000+Number(p),keyOf=i=>i>=2027001?i:i%1000;
 const stations=['A','B'],fixed=['19:00','19:30','20:00','20:30','21:00'];
 const fmt=n=>typeof n==='number'?String(n).padStart(2,'0'):String(n??'—');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -17,13 +18,15 @@ function resolve(rows){
  return {draw:rows[0],date:dates[0],conflict:false};
 }
 function markets(data,{lot,period,expectedDay,draws,zod,slot='latest'}){
- const issue=2026000+period,timeline=root.BettingTimeline134;
- const records=[period,period-1].map(p=>stations.map((source,i)=>{
+ const issue=issueOf(period),timeline=root.BettingTimeline134;
+ const oldIssue=root.DrawCalendar160?.previousIssue(issue,data.flatMap(s=>s?.periods||[]))||issue-1;
+ const oldPeriod=keyOf(oldIssue);
+ const records=[period,oldPeriod].map(p=>stations.map((source,i)=>{
   const s=data[i];if(s?.sourceId!==source||s.lot!==lot)return null;
-  const thin=s.periods?.find(row=>Number(row.issue)===2026000+p&&Number(row.period)===p);
+  const thin=s.periods?.find(row=>Number(row.issue)===issueOf(p));
   return timeline.withRaw(thin,p===period?s.raw:s.previousRaw,lot,source);
  }));
- const context=index=>resolve((draws||[]).filter(d=>+d.p===period-index).concat(records[index].map(x=>x?.result).filter(Boolean)));
+ const context=index=>resolve((draws||[]).filter(d=>+d.p===(index?oldPeriod:period)).concat(records[index].map(x=>x?.result).filter(Boolean)));
  const current=context(0),prior=context(1);
  if(!current.conflict&&!current.date)current.date=expectedDay;
  const pair=!prior.conflict&&!current.conflict&&prior.draw&&prior.date<current.date;
@@ -71,7 +74,7 @@ function baselines(zod){
 const names={shared:'两站前五交集',aOnly:'仅A站前五',bOnly:'仅B站前五',mappedBoth:'两站映射交集',decline:'两站均下降至少2位'};
 function commonRows(data,period,slot='21:00'){
  const maps=data.map((d,i)=>new Map((d?.sourceId===stations[i]?d.reports?.find(r=>r.slot===slot)?.report?.items||[]:[]).map(r=>[+r.issue,r])));
- return [...maps[0].keys()].sort((a,b)=>a-b).filter(issue=>issue%1000<period).flatMap(issue=>{
+ return [...maps[0].keys()].sort((a,b)=>a-b).filter(issue=>issue<issueOf(period)).flatMap(issue=>{
   const pair=maps.map(m=>m.get(issue));
   if(!pair.every(Boolean)||!pair.every(r=>validDraw(r.draw))||pair[0].date!==pair[1].date||drawKey(pair[0].draw)!==drawKey(pair[1].draw))return [];
   return [{issue,pair,draw:pair[0].draw,date:pair[0].date}];

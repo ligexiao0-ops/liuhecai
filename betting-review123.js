@@ -4,7 +4,7 @@ const animals=[...'鼠牛虎兔龙蛇马羊猴鸡狗猪'];
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ball=n=>String(n).padStart(2,'0');
 const iso=r=>{const s=String(r?.date||r?.d||'');return /^\d{2}\/\d{2}$/.test(s)?'2026-'+s.replace('/','-'):s.slice(0,10);};
-const supported=r=>iso(r)>='2026-02-17'&&iso(r)<'2027-01-01';
+const supported=r=>iso(r)>='2026-02-17'&&iso(r)<'2027-02-06';
 const values=a=>(a||[]).map(x=>typeof x==='string'?x:x?.z);
 const validNine=a=>Array.isArray(a)&&a.length===9&&new Set(a).size===9&&a.every(z=>animals.includes(z));
 const rate=(a,b)=>b?`${a}/${b}（${(a/b*100).toFixed(1)}%）`:'暂无样本';

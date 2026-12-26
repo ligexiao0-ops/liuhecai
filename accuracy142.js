@@ -61,7 +61,7 @@ function killStudy(clean,formulas,zod,order){
  });
  for(let i=1;i<clean.rows.length;i++){
   const source=clean.rows[i-1],target=clean.rows[i];
-  if(!adjacent(source,target)||day(source)<cutoff||day(target)>'2026-12-31')continue;
+  if(!adjacent(source,target)||day(source)<cutoff||day(target)>'2027-02-05')continue;
   const actual=zod(target.t),checks=predictions(source);
   const hits=checks.filter(check=>check.value),bad=hits.filter(check=>check.value===actual);
   for(const check of hits)byFormula.get(check.id).push({ok:check.value!==actual,base:1-balls.filter(n=>zod(n)===check.value).length/49,period:target.p});
@@ -70,7 +70,7 @@ function killStudy(clean,formulas,zod,order){
   tests.push({period:target.p,actual,number:target.t,checks,bad,pool,full:hits.length===formulas.length,
    ok:bad.length===0,base:1-balls.filter(n=>pool.includes(zod(n))).length/49});
  }
- const latest=clean.rows.at(-1),current=latest&&day(latest)>=cutoff&&day(latest)<='2026-12-31'?predictions(latest):[];
+ const latest=clean.rows.at(-1),current=latest&&day(latest)>=cutoff&&day(latest)<='2027-02-05'?predictions(latest):[];
  return {full:divide(tests.filter(test=>test.full)),active:divide(tests),current,latest,
   formulas:formulas.map(f=>({...f,...divide(byFormula.get(f.id))})),conflicts:clean.conflicts};
 }
@@ -107,7 +107,7 @@ function series(history,attrs,{lag=6,min=8}={}){
   let segment=[];
   for(let i=0;i<rows.length;i++){
    const row=rows[i],back=rows[i-1];
-   const season=!['生肖','五行'].includes(name)||day(row)>=cutoff&&day(row)<='2026-12-31';
+   const season=!['生肖','五行'].includes(name)||day(row)>=cutoff&&day(row)<='2027-02-05';
    if(!season){segment=[];continue;}
    const actual=fn(row.t);
    if(adjacent(back,row)&&segment.length){

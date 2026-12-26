@@ -51,7 +51,7 @@ async function request(lot,period){
  let last;
  for(const host of base){
   try{
-   const url=host+'/api/betting/focus?'+new URLSearchParams({lot,issue:2026000+period});
+   const url=host+'/api/betting/focus?'+new URLSearchParams({lot,issue:DrawCalendar160.issue(period)});
    const r=await fetch(url,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(7000)});
    if(!r.ok)throw Error('HTTP '+r.status);
    const data=await r.json();

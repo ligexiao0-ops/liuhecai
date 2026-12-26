@@ -43,7 +43,7 @@ function specialAttribute(record,draw,zod){
  if(!values.every(v=>attributeDomains[key].includes(v)))return null;
  if(['生肖','家野','五行'].includes(key)&&day){
   const iso=/^\d{4}-\d\d-\d\d/.test(day)?day.slice(0,10):/^\d{1,2}\/\d{1,2}$/.test(day)?'2026-'+day.split('/').map(s=>s.padStart(2,'0')).join('-'):'';
-  if(iso&&(iso<'2026-02-17'||iso>'2026-12-31'))return null;
+  if(iso&&(iso<'2026-02-17'||iso>'2027-02-05'))return null;
  }
  const calculate={
   '头数':()=>Math.floor(n/10),'尾数':()=>n%10,'波色':()=>typeof gwv==='function'?gwv(n):null,

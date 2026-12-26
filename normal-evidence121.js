@@ -7,7 +7,7 @@ const percent=p=>(100*p).toFixed(1)+'%';
 const band=(rank,length)=>Math.floor(rank*3/length);
 const tally=()=>({n:0,normal:0,special:0,seven:0,base:0,baseSeven:0});
 const add=(a,normal,special,base,baseSeven=0)=>{a.n++;a.normal+=normal;a.special+=special;a.seven+=normal||special;a.base+=base;a.baseSeven+=baseSeven;};
-const sampleDate=r=>{const date=String(r.date||r.d||'').replace('/','-');const iso=date.length===5?'2026-'+date:date;return iso>='2026-02-17'&&iso<='2026-12-31';};
+const sampleDate=r=>{const date=String(r.date||r.d||'').replace('/','-');const iso=date.length===5?'2026-'+date:date;return iso>='2026-02-17'&&iso<='2027-02-05';};
 function recurrence(rows,zod,element){
   const sample=rows.filter(sampleDate);
   return [...zodiac,...'金木水火土'].map(label=>{
@@ -37,7 +37,7 @@ function rankEvidence(items,zod,any){
   for(const {snapshot,draw,date} of items){
     const normal=new Set(draw.n);
     snapshot.numbers.forEach((n,i)=>add(bands.number[band(i,49)],normal.has(n),draw.t===n,6/49));
-    if(date<'2026-02-17'||date>'2026-12-31')continue;
+    if(date<'2026-02-17'||date>'2027-02-05')continue;
     const normalZ=new Set(draw.n.map(zod)),special=zod(draw.t);
     const flat=(snapshot.flatZodiacs||[]).map(x=>typeof x==='string'?x:x.z);
     for(const [key,list] of [['zodiac',snapshot.zodiacs],['flat',flat]]){
@@ -60,7 +60,7 @@ function movements(early,late,zod,normalBaseline){
   for(const key of ['zodiacs','flatZodiacs']){
     const groups=[tally(),tally(),tally()];let n=0;
     for(const item of late){
-      const before=other.get(item.issue);if(!before||item.date<'2026-02-17'||item.date>'2026-12-31')continue;
+      const before=other.get(item.issue);if(!before||item.date<'2026-02-17'||item.date>'2027-02-05')continue;
       const a=shares(before.snapshot,key),b=shares(item.snapshot,key);if(!a||!b)continue;
       const normal=new Set(item.draw.n.map(zod)),special=zod(item.draw.t);n++;
       for(const z of zodiac){const d=b.get(z)-a.get(z);add(groups[movementBand(d)],normal.has(z),special===z,normalBaseline(z));}

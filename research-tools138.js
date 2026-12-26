@@ -13,7 +13,7 @@ function study(input,position,attribute,attrs){
  const c=clean(input),tests=[],quality={invalid:c.invalid,duplicates:c.duplicates,conflicts:c.conflicts,validDraws:c.rows.length,candidatePairs:Math.max(0,c.rows.length-1),gap:0,fullCoverage:0,missingAttribute:0,unsupportedYear:0};
  for(let i=1;i<c.rows.length;i++){
   const old=c.rows[i-1],draw=c.rows[i];if(draw.p!==old.p+1){quality.gap++;continue;}
-  if(['zodiac','element','family'].includes(attribute)&&[old,draw].some(r=>!knownDay(r)||knownDay(r)<'2026-02-17'||knownDay(r)>'2026-12-31')){quality.unsupportedYear++;continue;}
+  if(['zodiac','element','family'].includes(attribute)&&[old,draw].some(r=>!knownDay(r)||knownDay(r)<'2026-02-17'||knownDay(r)>'2027-02-05')){quality.unsupportedYear++;continue;}
   const picked=candidate(old,position,attribute,attrs);if(!picked||!picked.pool.length){quality.missingAttribute++;continue;}if(picked.pool.length===49){quality.fullCoverage++;continue;}
   tests.push({source:old.p,target:draw.p,...picked,normalHits:draw.n.filter(n=>picked.pool.includes(n)),teHit:picked.pool.includes(draw.t)});
  }

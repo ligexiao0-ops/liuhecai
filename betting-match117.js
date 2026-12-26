@@ -11,7 +11,7 @@ function analyze(report,zodiac,element,any,fullBaseline) {
   const mappingValid=new Set(balls.map(zodiac)).size===12 &&
     balls.every(n=>'鼠牛虎兔龙蛇马羊猴鸡狗猪'.includes(zodiac(n)) && zodiac(n).length===1);
   // The archive flag checks monetary aggregation, not the validity of explicit zodiac names.
-  const items=mappingValid?report.items.filter(item=>item.date>='2026-02-17' && item.date<='2026-12-31'):[];
+  const items=mappingValid?report.items.filter(item=>item.date>='2026-02-17' && item.date<='2027-02-05'):[];
   const byIssue=new Map(items.map(item=>[Number(item.issue),item]));
   const mapping=new Map(balls.map(n=>[n,zodiac(n)]));
   const rows=items.map(item=>{

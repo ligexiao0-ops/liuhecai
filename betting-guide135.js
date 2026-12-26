@@ -14,7 +14,7 @@ function stat(tests){const n=tests.length,h=tests.filter(t=>t.hit).length,base=t
 function summarize(tests,desc){const cut=Math.floor(tests.length*.7);return {description:desc,...stat(tests),training:stat(tests.slice(0,cut)),check:stat(tests.slice(cut)),tests};}
 
 const results=[];
-const items=(data,slot)=>(data.reports.find(r=>r.slot===slot)?.report.items||[]).filter(r=>(!target||Number(r.issue)<2026000+target)&&r.date>='2026-02-17'&&r.date<='2026-12-31').map(r=>({issue:Number(r.issue),period:r.period,result:{...r.draw,date:r.date},s:r.snapshot}));
+const items=(data,slot)=>(data.reports.find(r=>r.slot===slot)?.report.items||[]).filter(r=>(!target||Number(r.issue)<(Number(target)>1000?Number(target):2026000+Number(target)))&&r.date>='2026-02-17'&&r.date<='2027-02-05').map(r=>({issue:Number(r.issue),period:r.period,result:{...r.draw,date:r.date},s:r.snapshot}));
 for(const slot of slots){const maps=['A','B'].map(source=>new Map(items(source==='A'?a:b,slot).map(p=>[p.issue,p]))),issues=uniq(maps.flatMap(m=>[...m.keys()])).sort((a,b)=>a-b);
  const rules=[];
  for(const [si,source] of ['A','B'].entries()){

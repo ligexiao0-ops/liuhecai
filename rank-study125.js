@@ -1,5 +1,6 @@
 (function(root){
 'use strict';
+const issueOf=p=>Number(p)>1000?Number(p):2026000+Number(p);
 const animals=[...'鼠牛虎兔龙蛇马羊猴鸡狗猪'],balls=Array.from({length:49},(_,i)=>i+1);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const zs=s=>(s?.zodiacs||[]).map(x=>typeof x==='string'?x:x.z);
@@ -33,7 +34,7 @@ const rules=[
   ...['A','B','flat'].map(key=>({id:'nine'+key,label:(key==='flat'?'B站独立平特':key+'站生肖榜')+'前九肖',zodiac:true,nine:true,source:key==='A'?'A':'B',pool:(a,b)=>key==='A'?zs(a).slice(0,9):key==='B'?zs(b).slice(0,9):valid(flat(b),animals)?flat(b).slice(0,9):null}))
 ];
 function analyze(aItems,bItems,{zod,target,currentA,currentB}={}){
-  const clean=items=>new Map(items.filter(r=>valid(ns(r.snapshot),balls)&&valid(zs(r.snapshot),animals)&&r.date>='2026-02-17'&&r.date<='2026-12-31').map(r=>[Number(r.issue),r]));
+  const clean=items=>new Map(items.filter(r=>valid(ns(r.snapshot),balls)&&valid(zs(r.snapshot),animals)&&r.date>='2026-02-17'&&r.date<='2027-02-05').map(r=>[Number(r.issue),r]));
   const A=clean(aItems),B=clean(bItems),paired=[...A.keys()].filter(i=>B.has(i)).sort((a,b)=>a-b);
   const conflicts=paired.filter(i=>A.get(i).date!==B.get(i).date||JSON.stringify([...A.get(i).draw.n].sort((a,b)=>a-b).concat(A.get(i).draw.t))!==JSON.stringify([...B.get(i).draw.n].sort((a,b)=>a-b).concat(B.get(i).draw.t)));
   const usable=paired.filter(i=>!conflicts.includes(i));
@@ -48,7 +49,7 @@ function analyze(aItems,bItems,{zod,target,currentA,currentB}={}){
       const draw=(rule.source==='B'?B.get(issue):A.get(issue)).draw,hit=evaluate(pool,draw,zod,rule.zodiac);
       tests.push({...hit,issue,pool});
     }
-    const previousIssue=target?2026000+target-1:null;
+    const previousIssue=target?issueOf(target)-1:null;
     const aa=rule.previous?A.get(previousIssue)?.snapshot:currentA,bb=rule.previous?B.get(previousIssue)?.snapshot:currentB;
     const current=(rule.source==='A'?aa:rule.source==='B'?bb:aa&&bb)?rule.pool(aa,bb):null,split=Math.floor(tests.length*.7);
     return {...rule,tests,...stats(tests,rule.zodiac),early:stats(tests.slice(0,split),rule.zodiac),check:stats(tests.slice(split),rule.zodiac),empty,missing,current};
@@ -105,7 +106,7 @@ function migration127(a,b,{zod,target,currentA,currentB}={}){
    if(!pool||!draw)continue;if(!pool.length){empty++;continue;}
    tests.push({...evaluate(pool,draw,zod,kind==='zodiac'),issue});
   }
-  const previous=maps.map(m=>m.get(2026000+target-1)),moved=[move(previous[0],currentA,kind,mode),move(previous[1],currentB,kind,mode)];
+  const previous=maps.map(m=>m.get(issueOf(target)-1)),moved=[move(previous[0],currentA,kind,mode),move(previous[1],currentB,kind,mode)];
   const conflict=previous[0]&&previous[1]&&!same(previous[0],previous[1]);
   const current=conflict||(['intersection','union'].includes(source)&&!same(previous[0],previous[1]))?null:combine(...moved);
   groups.push({kind,mode,source,current,samplePeriods:tests.map(t=>t.issue%1000),positions:source==='A'?moved[0]?.positions:source==='B'?moved[1]?.positions:null,details:source==='A'?moved[0]?.details:source==='B'?moved[1]?.details:null,sourcePeriod:source==='A'?moved[0]?.sourcePeriod:source==='B'?moved[1]?.sourcePeriod:null,previousUpdated:source==='A'?moved[0]?.previousUpdated:moved[1]?.previousUpdated,currentUpdated:source==='A'?moved[0]?.currentUpdated:moved[1]?.currentUpdated,...stats(tests,kind==='zodiac'),empty});
@@ -242,7 +243,7 @@ if(typeof document!=='undefined')document.addEventListener('click',e=>{
 });
 if(typeof document!=='undefined'){
  document.addEventListener('DOMContentLoaded',()=>{const base=window.render;window.render=function(){const result=base.apply(this,arguments);if(activeTab==='te'&&!document.getElementById('attribute-picks125'))document.getElementById('tabContent')?.insertAdjacentHTML('afterbegin','<section class="card" id="attribute-picks125"><h3>正特属性取舍建议</h3><button type="button" data-attribute125>计算当前属性与历史表现</button><div data-attribute-output125></div></section>');requestAnimationFrame(()=>{const box=document.getElementById('rank-study125');if(activeTab==='betting'&&box&&!box.dataset.loading126){box.dataset.loading126='1';show(box).catch(()=>{box.querySelector('[data-rank-result125]').textContent='两站对照暂未完成，请点计算重试。';});}const attr=document.querySelector('[data-attribute125]');if(activeTab==='te'&&attr)attr.click();});return result;};});
- document.addEventListener('click',e=>{if(!e.target.closest('[data-attribute125]'))return;const out=document.querySelector('[data-attribute-output125]'),rows=planClean(DR).rows.filter(r=>{const d=String(r.date||r.d||'').replace('/','-'),date=d.length===5?'2026-'+d:d;return date>='2026-02-17'&&date<='2026-12-31';});out.innerHTML=attributes125(rows,n=>({'生肖':gz(n),'单双':gpar(n),'大小':gsz(n),'合数单双':ghe(n),'波色':gwv(n),'五行':gwx(n),'家野':gfam(n),'尾数':n%10}),EvidenceModel80);});
+ document.addEventListener('click',e=>{if(!e.target.closest('[data-attribute125]'))return;const out=document.querySelector('[data-attribute-output125]'),rows=planClean(DR).rows.filter(r=>{const d=String(r.date||r.d||'').replace('/','-'),date=d.length===5?'2026-'+d:d;return date>='2026-02-17'&&date<='2027-02-05';});out.innerHTML=attributes125(rows,n=>({'生肖':gz(n),'单双':gpar(n),'大小':gsz(n),'合数单双':ghe(n),'波色':gwv(n),'五行':gwx(n),'家野':gfam(n),'尾数':n%10}),EvidenceModel80);});
 }
 if(typeof document!=='undefined')document.addEventListener('change',e=>{if(!e.target.matches('[data-rank-history129]'))return;UP['rank_history129_'+CUR_LOT]=Number(e.target.value);saveData({preferencesOnly:true});const box=e.target.closest('#rank-study125');if(box){const view=PracticalActions.captureView(e.target);show(box).then(()=>PracticalActions.restoreView(view)).catch(()=>showClickFeedback('本次期号未读取，请重试'));}});
 function detail132(row){return '<h4>'+esc(row.group.source)+'站 · 上期第'+esc(row.group.sourcePeriod??'未知')+'期 → 本期第'+esc(row.target)+'期 · '+esc(row.slot)+'</h4><p>仅把本站上期'+esc(row.slot)+'开奖号码所处的名次，映射到本站本期'+esc(row.slot)+'榜单；A、B不混用。</p>'+migrationHtml127({target:row.target,groups:[row.group],reviewOnly:row.slot>'21:00'||row.target!==NEXT||row.reviewOnly,deadline:row.deadline});}
