@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.60">
+<meta name="app-version" content="10.1011.61">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -486,9 +486,7 @@ const INIT_DR_XA=[
 ];
 // ===== 初始数据：老奥彩 =====
 const INIT_DR_LA=[
-  
   {p:160,d:"06/09",n:[27,46,41,2,19,16],t:25},
-  
   {p:162,d:"06/11",n:[27,21,11,32,8,5],t:31},
   {p:163,d:"06/12",n:[10,12,31,46,19,26],t:27},
   {p:164,d:"06/13",n:[19,15,17,46,18,36],t:42},
@@ -506,7 +504,6 @@ const INIT_DR_LA=[
   {p:176,d:"06/25",n:[13,44,22,24,11,15],t:16},
   {p:177,d:"06/26",n:[32,10,41,31,38,20],t:36},
   {p:178,d:"06/27",n:[27,10,47,8,48,41],t:38},
-  
   {p:180,d:"06/29",n:[29,13,14,42,24,3],t:33},
   {p:181,d:"06/30",n:[3,48,40,38,8,18],t:30},
   {p:182,d:"07/01",n:[7,12,39,20,8,49],t:43},
@@ -523,7 +520,6 @@ const INIT_DR_LA=[
   {p:193,d:"07/12",n:[39,32,21,45,15,12],t:40},
   {p:194,d:"07/13",n:[31,14,35,36,16,49],t:38},
   {p:195,d:"07/14",n:[39,6,37,11,45,42],t:47},
-  
   {p:197,d:"07/16",n:[10,48,40,16,1,27],t:29},
   {p:198,d:"07/17",n:[40,23,7,28,48,43],t:26},
   {p:199,d:"07/18",n:[25,46,2,6,15,42],t:22},
@@ -2672,6 +2668,21 @@ function periodForRecordDate(v){
   return cfg.draw_days.indexOf(dt.getDay())>=0?p:null;
 }
 function canonicalRecordDate(v){const day=DrawCalendar160.day(v);return day?.startsWith('2026-')?day.slice(5).replace('-','/'):day;}
+function manualRecordPeriod160(period,value){
+  if(CUR_LOT!=='gc')return periodForRecordDate(value);
+  const date=DrawCalendar160.day(value),issue=date&&DrawCalendar160.issue(period,date);
+  if(!issue)return null;
+  const knownDate=window.BettingSlots82?.confirmedHongKongDay(issue);
+  const knownPeriod=window.BettingSlots82?.confirmedHongKongPeriod(date);
+  if(knownDate&&knownDate!==date||knownPeriod&&knownPeriod!==period)return null;
+  const key=DrawCalendar160.recordKey(issue);
+  const inconsistent=DR.some(r=>{
+    if(r.p===key)return false;
+    const known=DrawCalendar160.day(r.d);
+    return known===date||(r.p<key&&known>date)||(r.p>key&&known<date);
+  });
+  return inconsistent?null:key;
+}
 function reindexRecordsByDate(){
   var proposed=[],seen={},invalid=[];
   DR.forEach(function(r){var p=periodForRecordDate(r.d),d=canonicalRecordDate(r.d);if(!(p>0)||!d){invalid.push(r.p);return;}if(seen[p]){invalid.push(r.p);return;}seen[p]=1;proposed.push({r:r,p:p,d:d});});
@@ -6518,7 +6529,7 @@ function editRecord(idx){
   var t=parseInt(parts[7]);
   if(ns.some(function(n){return isNaN(n)||n<1||n>49;})||isNaN(t)||t<1||t>49){alert('号码必须在1-49之间');return;}
   if(!DrawCalendar160.validNumbers(ns,t)){alert('6个正码和特码必须是7个不同号码');return;}
-  var before=JSON.parse(JSON.stringify(DR)),mapped=periodForRecordDate(nd);if(!(mapped>0)){alert('日期无效，请输入 YYYY/MM/DD 或 MM/DD');return;}
+  var before=JSON.parse(JSON.stringify(DR)),mapped=manualRecordPeriod160(d.p%1000,nd);if(!(mapped>0)){alert('请核对开奖日期、期号和已有记录。');return;}
   if(DR.some(function(r,i){return i!==idx&&r.p===mapped;})){alert('该日期对应第'+mapped+'期，但该期已经存在；请先检查重复记录。');return;}
   DR[idx].p=mapped;DR[idx].d=canonicalRecordDate(nd);DR[idx].n=ns;DR[idx].t=t;DR[idx].drop=ns.slice();DR.sort(function(a,b){return a.p-b.p;});
   saveData();
@@ -6901,8 +6912,8 @@ function addRecord(){
   if(ns.some(n=>isNaN(n)||n<1||n>49)||isNaN(t)||t<1||t>49){msg.innerHTML='<span class="warn">❌ 请检查7个号码（1-49）</span>';return;}
   if(new Set(ns.concat([t])).size!==7){msg.innerHTML='<span class="warn">⚠️ 6个正码和特码必须是7个不同号码</span>';return;}
   const enteredP=parseInt(document.getElementById('record-period').value),enteredDate=document.getElementById('record-date').value;
-  const mappedP=periodForRecordDate(enteredDate),nd=canonicalRecordDate(enteredDate);
-  if(!(mappedP>0)||!nd){msg.innerHTML='<span class="warn">❌ 开奖日期无效，请输入 YYYY/MM/DD，例如 2026/10/05</span>';return;}
+  const mappedP=manualRecordPeriod160(enteredP,enteredDate),nd=canonicalRecordDate(enteredDate);
+  if(!(mappedP>0)||!nd){msg.textContent='请核对开奖期号及日期（YYYY/MM/DD），并检查是否与已有开奖记录冲突。';return;}
   if(enteredP!==mappedP%1000){msg.textContent='这个日期对应第'+periodLabel160(mappedP)+'期，请核对期号后保存。';return;}
   if(DrawCalendar160.day(nd)>new Date(Date.now()+28800000).toISOString().slice(0,10)){msg.textContent='请选择已经开奖的日期。';return;}
   const np=mappedP,before=JSON.parse(JSON.stringify(DR)),oldLatest=LAST?LAST.p:0,isHistorical=np<oldLatest;
