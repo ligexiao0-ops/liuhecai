@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-26T02:56:55.451694+08:00",
+  "checkedAt": "2026-12-27T01:37:44.468520+08:00",
   "lot": "gc",
   "source": "香港赛马会官方",
   "mode": "next-day",
@@ -22,6 +22,8 @@
     "2026127": "2026-12-03"
   },
   "pending": [],
+  "latestIssue": 2026136,
   "latestPeriod": 136,
+  "sourceLatestIssue": 2026136,
   "sourceLatestPeriod": 136
 }
