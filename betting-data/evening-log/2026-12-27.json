@@ -1,1 +1,1 @@
-{"date": "2026-12-27", "timezone": "Asia/Shanghai", "slots": [{"scheduledAt": "2026-12-27T19:00:00+08:00", "startedAt": "2026-12-28T01:01:25.869148+08:00", "state": "missed"}]}
+{"date": "2026-12-27", "timezone": "Asia/Shanghai", "slots": [{"scheduledAt": "2026-12-27T19:00:00+08:00", "startedAt": "2026-12-28T01:01:25.869148+08:00", "state": "missed"}, {"scheduledAt": "2026-12-27T19:30:00+08:00", "startedAt": "2026-12-28T01:01:27.349331+08:00", "state": "missed"}]}
