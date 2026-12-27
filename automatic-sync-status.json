@@ -1,15 +1,18 @@
 {
-  "checkedAt": "2026-12-27T01:48:58.035641+08:00",
+  "checkedAt": "2026-12-28T01:59:18.426693+08:00",
   "lot": "gc",
   "source": "香港赛马会官方",
   "mode": "next-day",
   "enabled": true,
   "status": "success",
-  "added": [],
+  "added": [
+    137
+  ],
   "conflicts": [],
   "normalOrder": "官方公布列表顺序，不宣称为落球顺序",
   "otherLots": "新澳/老澳来源未接通，保留手工录入",
   "drawDates": {
+    "2026137": "2026-12-27",
     "2026136": "2026-12-24",
     "2026135": "2026-12-22",
     "2026134": "2026-12-19",
@@ -18,12 +21,13 @@
     "2026131": "2026-12-12",
     "2026130": "2026-12-10",
     "2026129": "2026-12-08",
-    "2026128": "2026-12-05",
-    "2026127": "2026-12-03"
+    "2026128": "2026-12-05"
   },
-  "pending": [],
-  "latestIssue": 2026136,
-  "latestPeriod": 136,
-  "sourceLatestIssue": 2026136,
-  "sourceLatestPeriod": 136
+  "pending": [
+    137
+  ],
+  "latestIssue": 2026137,
+  "latestPeriod": 137,
+  "sourceLatestIssue": 2026137,
+  "sourceLatestPeriod": 137
 }
