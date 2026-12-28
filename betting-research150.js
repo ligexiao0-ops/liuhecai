@@ -111,7 +111,7 @@ function render(raw){
   '<div data-bet-research150-result>'+detail(current.version,research.stats,current.check)+'</div></section>';
 }
 let active=null;
-root.BettingResearch150={render(raw){active=raw;return render(raw);},colorNumbers:mark,markZodiacs:mark};
+root.BettingResearch150={render(raw){active=raw;return render(raw);},colorNumbers:mark,markZodiacs:mark,attributes:tableRows};
 const style=document.createElement('style');
 style.textContent='.focus153-value{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap;margin-right:2px}.focus153-hit{outline:2px solid #d18108;outline-offset:-1px;border-radius:6px;padding:0 2px}.focus153-tick{font-size:10px;font-weight:800;color:#855014;margin:0 1px}';
 document.head.appendChild(style);
