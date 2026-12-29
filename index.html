@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.67">
+<meta name="app-version" content="10.1011.68">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -301,6 +301,7 @@ textarea{border:1px solid #ddd;border-radius:5px;padding:6px;font-size:11px;widt
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="draw-calendar160.js?v=10101160"></script>
+<script src="historical-evidence168.js?v=10101168"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="new-hk-data.js?v=10101120"></script>
 <script src="xa-corrections63.js?v=10101120"></script>
@@ -5209,7 +5210,7 @@ function scoreTE_full(n,TM,T100){
   // 【v10.0806.07-#525守卫】已被-999硬排除的号码跳过本反馈：
   // ①避免"彻底排除"与"排除不准反加+2"明细自相矛盾；②-999主导语义不受AI统计干扰
   var hardExcl=s<=-999;
-  var exclAccTE=getExclAccuracy();
+  var exclAccTE=null; // 旧条件再出率未经当期整组基准验证，不参与评分。
   if(exclAccTE&&!hardExcl){
     var accDims=[
       {k:'sz',fn:gsz,lbl:'大小'},{k:'par',fn:gpar,lbl:'单双'},
@@ -7242,30 +7243,30 @@ function teAttrBase(){
 var TE_SHORT=6; // 短窗口期数：少类别维度(波色3类/五行5类)在长窗口下阈值高、变化迟钝，
                 // 实测新奥连续10期锁定"绿(12→8)"。短窗口每进一期变化 1/6≈17%，足够灵敏。
 // 按窗口 N + 偏移 offset 统计（offset=0 当前窗口，offset=1 上一期窗口，用于算"较上期变化"）
-function calcTeAttrCounts(winN,offset){
-  var N=winN||Math.min(DR.length,30);
-  if(!(N>0))N=Math.min(DR.length,30)||1;
+function calcTeAttrCounts(winN,offset,history=DR){
+  var N=winN||Math.min(history.length,30);
+  if(!(N>0))N=Math.min(history.length,30)||1;
   var off=offset||0;
-  var end=DR.length-off; if(end<0)end=0;
+  var end=history.length-off; if(end<0)end=0;
   var start=Math.max(0,end-N);
-  var rows=DR.slice(start,end).map(r=>({heVal:ghesum(r.t),wx:gwx(r.t),wv:gwv(r.t),tail:r.t%10,zod:gz(r.t),fam:gfam(r.t),sz:gsz(r.t),par:gpar(r.t),he:ghe(r.t)}));
+  var rows=history.slice(start,end).map(r=>({heVal:ghesum(r.t),wx:gwx(r.t),wv:gwv(r.t),tail:r.t%10,zod:gz(r.t),fam:gfam(r.t),sz:gsz(r.t),par:gpar(r.t),he:ghe(r.t)}));
   var c=_teAttrCountsOf(rows);
   // 【v10.0902.01】近6期短窗口（与长窗口同口径、同终点），用于"近期过热"判定
   var sStart=Math.max(0,end-TE_SHORT);
-  var sRows=DR.slice(sStart,end).map(r=>({heVal:ghesum(r.t),wx:gwx(r.t),wv:gwv(r.t),tail:r.t%10,zod:gz(r.t)}));
+  var sRows=history.slice(sStart,end).map(r=>({heVal:ghesum(r.t),wx:gwx(r.t),wv:gwv(r.t),tail:r.t%10,zod:gz(r.t)}));
   var c6=_teAttrCountsOf(sRows);
   var C={he:c.he,wx:c.wx,wv:c.wv,tail:c.tail,zod:c.zod,n:rows.length,off:off,
          he6:c6.he,wx6:c6.wx,wv6:c6.wv,tail6:c6.tail,zod6:c6.zod,n6:sRows.length,
-         sFrom:sRows.length?DR[sStart].p:0,
+         sFrom:sRows.length?history[sStart].p:0,
          winN:N,
-         from:rows.length?DR[start].p:0,
-         to:end>0?DR[end-1].p:0,
-         key:N+'|'+off+'|'+DR.length+'|'+(DR.length?DR[0].p:0)+'|'+(DR.length?DR[DR.length-1].p:0)+'|'+CUR_LOT};
+         from:rows.length?history[start].p:0,
+         to:end>0?history[end-1].p:0,
+         key:N+'|'+off+'|'+history.length+'|'+(history.length?history[0].p:0)+'|'+(history.length?history[history.length-1].p:0)+'|'+CUR_LOT};
   // 【v10.0901.03·关键修复】必须写入专属命名空间 _TE_EXCL，绝不能写回 window._lastXxxCnt——
   // renderTeFullColumns() 会用「全量 DR」覆写 window._lastHeCnt/_lastWxCnt/_lastWvCnt/_lastTailCnt，
   // 而本函数的指纹 _teAttrKey 未被它更新，于是同一份数据重复渲染时命中"指纹未变"跳过重算，
   // 统计排除就会读到全量历史口径→合数/五行/波色/尾数长期冻结不变（用户反馈"永远都是那几个"）。
-  window._TE_EXCL=C;
+  if(history===DR)window._TE_EXCL=C;
   return C;
 }
 // 带缓存取当前窗口统计（窗口/数据/彩种任一变化即重算）
@@ -7278,47 +7279,32 @@ function getTeAttrCounts(winN){
 
 // ===== Tab: 特码分析表（独立栏目，含6期生肖统计）=====
 // ===== 统计排除独立函数（供renderTeFullColumns和renderTE共用）=====
-function chooseStatExcludeWindow(){
-  var key=CUR_LOT+'|'+DR.length+'|'+(DR.length?DR[DR.length-1].p:0);
-  if(chooseStatExcludeWindow._cache&&chooseStatExcludeWindow._cache.key===key)return chooseStatExcludeWindow._cache.value;
+function chooseStatExcludeWindow(history=DR){
+  var key=CUR_LOT+'|'+history.map(r=>r.p+':'+r.t).join('|');
+  if(history===DR&&chooseStatExcludeWindow._cache&&chooseStatExcludeWindow._cache.key===key)return chooseStatExcludeWindow._cache.value;
   var dims=[
     {get:gz,values:ZODS},{get:ghesum,values:Array.from({length:13},function(_,i){return i+1;})},
     {get:gwx,values:['金','木','水','火','土']},{get:gwv,values:['红','蓝','绿']},
     {get:function(n){return n%10;},values:Array.from({length:10},function(_,i){return i;})}
   ];
-  var candidates=[15,30,60,100].filter(function(w){return DR.length>=w+12;}).map(function(w){
-    var loss=0,n=0,start=Math.max(w,DR.length-30);
-    for(var i=start;i<DR.length;i++)dims.forEach(function(d){
+  var candidates=[15,30,60,100].filter(function(w){return history.length>=w+12;}).map(function(w){
+    var loss=0,n=0,start=Math.max(w,history.length-30);
+    for(var i=start;i<history.length;i++)dims.forEach(function(d){
       var counts={};d.values.forEach(function(v){counts[v]=1;});
-      DR.slice(i-w,i).forEach(function(r){var v=d.get(r.t);counts[v]=(counts[v]||1)+1;});
-      var actual=d.get(DR[i].t),prob=(counts[actual]||1)/(w+d.values.length);
+      history.slice(i-w,i).forEach(function(r){var v=d.get(r.t);counts[v]=(counts[v]||1)+1;});
+      var actual=d.get(history[i].t),prob=(counts[actual]||1)/(w+d.values.length);
       loss-=Math.log(Math.max(prob,1e-9));n++;
     });
-    return {n:w,loss:n?loss/n:99,tested:Math.max(0,DR.length-start)};
+    return {n:w,loss:n?loss/n:99,tested:Math.max(0,history.length-start)};
   }).sort(function(a,b){return a.loss-b.loss||a.n-b.n;});
-  var value=candidates[0]||{n:Math.min(20,DR.length),loss:0,tested:0};
-  chooseStatExcludeWindow._cache={key:key,value:value};return value;
+  var value=candidates[0]||{n:Math.min(20,history.length),loss:0,tested:0};
+  if(history===DR)chooseStatExcludeWindow._cache={key:key,value:value};return value;
 }
-function buildStatExcludeBlock(){
-  // 辅助函数：生成来源分析表格行
-  function srcRow(label,cnt,total,pct,advice){
-    var barColor=pct>=60?'#1e8449':pct>=40?'#e67e22':'#c0392b';
-    var barW=Math.min(100,pct);
-    return '<tr style="border-bottom:1px solid #eee">'+
-      '<td style="padding:3px">'+label+'</td>'+
-      '<td style="text-align:center;padding:3px;font-weight:bold">'+cnt+'/'+total+'</td>'+
-      '<td style="text-align:center;padding:3px;font-weight:bold;color:'+barColor+'">'+pct+'%</td>'+
-      '<td style="padding:3px"><div style="background:#eee;height:10px;border-radius:3px;overflow:hidden;width:80px"><div style="background:'+barColor+';height:10px;width:'+barW+'%"></div></div></td>'+
-      '<td style="padding:3px;font-size:9px;color:#555">'+advice+'</td></tr>';
-  }
-  // 【v10.0901.03·根治】改用专属命名空间 getTeAttrCounts()：
-  // 旧代码读 window._lastXxxCnt，而 renderTeFullColumns() 用「全量DR」覆写同名全局，
-  // 指纹判断又不会因此失效 → 同一份数据重复渲染时统计排除读出全量历史口径，
-  // 合数/五行/波色/尾数长期冻结（实测：首次渲染"木9次"，重复渲染变"木36次"且不再变化）。
-  var autoWindow=chooseStatExcludeWindow();
+function computeStatSelection168(history){
+  var autoWindow=chooseStatExcludeWindow(history);
   var selN=autoWindow.n; // 用户不再手选；每期开奖后用滚动留出误差自动选择。
-  var A=getTeAttrCounts(selN);
-  var Aprev=calcTeAttrCounts(selN,1); // 上一期同长度窗口，用于算"较上期变化"
+  var A=calcTeAttrCounts(selN,0,history);
+  var Aprev=calcTeAttrCounts(selN,1,history); // 上一期同长度窗口，用于算"较上期变化"
   var BASE=teAttrBase();              // 各属性值在1-49中的号码数（用于算精确期望）
   var cntOf=function(cat,val){
     if(cat==='生肖')return (A.zod||{})[val]||0;
@@ -7353,7 +7339,6 @@ function buildStatExcludeBlock(){
     if(cat==='尾数')return (Aprev.tail6||{})[val]||0;
     return 0;
   };
-  var h='';
   var meanExcludes=[];
   var dataN=A.n||selN;
   var multiplier=1.2;
@@ -7449,23 +7434,57 @@ function buildStatExcludeBlock(){
     }
   });
   meanExcludes=finalExcludes;
+
+return {autoWindow,selN,A,Aprev,BASE,meanExcludes,dataN,multiplier,thHe,thWx,thWv,thTail,thZod,dataN6};
+}
+
+function statGroupAudit168(){
+ const key=CUR_LOT+'|'+DR.map(r=>r.p+':'+r.t+':'+r.d).join('|');
+ if(statGroupAudit168._cache?.key===key)return statGroupAudit168._cache.html;
+ const dims={'生肖':gz,'合数':ghesum,'五行':gwx,'波色':gwv,'尾数':n=>n%10},stats={},events=[];
+ const fmt=n=>String(n).padStart(2,'0'),pct=n=>(n*100).toFixed(1)+'%';
+ for(let i=Math.max(15,DR.length-40);i<DR.length;i++){
+  const cur=DR[i],prev=DR[i-1],day=DrawCalendar160.day(cur.d||cur.date),pd=DrawCalendar160.day(prev.d||prev.date);
+  if(!day||!pd||day<DrawCalendar160.horseStart||day>=DrawCalendar160.goatStart||pd<DrawCalendar160.horseStart||Number(cur.p)!==Number(prev.p)+1)continue;
+  const picked=computeStatSelection168(DR.slice(0,i)).meanExcludes;
+  const row={p:cur.p,t:cur.t,groups:[]};
+  for(const cat of Object.keys(dims)){
+   const vals=[...new Set(picked.filter(x=>x.cat===cat).map(x=>String(x.val)))];if(!vals.length)continue;
+   const pool=A49.filter(n=>vals.includes(String(dims[cat](n))));
+   if(!pool.length)continue;
+   const fail=pool.includes(cur.t),base=(49-pool.length)/49;
+   const st=stats[cat]||(stats[cat]={n:0,h:0,b:0});st.n++;st.h+=!fail;st.b+=base;
+   row.groups.push({cat,vals,pool,fail,base});
+  }
+  if(row.groups.length){const pool=[...new Set(row.groups.flatMap(g=>g.pool))],st=stats['全部属性联合']||(stats['全部属性联合']={n:0,h:0,b:0});st.n++;st.h+=!pool.includes(cur.t);st.b+=(49-pool.length)/49;events.push(row);}
+ }
+ let h='<section class="card" id="stat-group-audit168"><h3>📊 统计排除 · 逐期整组历史回算</h3><p>沿用同一动态规则，只取目标期以前的数据。未触发不计入样本；任一排除属性命中当期特码即整组失败。这是历史回算，非已保存的开奖前推荐。</p>';
+ for(const [cat,st] of Object.entries(stats))h+='<p><b>'+cat+'</b>：成功 '+st.h+'/'+st.n+'（'+pct(st.h/st.n)+'），误杀 '+(st.n-st.h)+'期；同范围随机基准 '+pct(st.b/st.n)+'</p>';
+ if(!events.length)h+='<p>没有足够完整、连续的已核实开奖数据。</p>';
+ else h+='<details><summary>每期原计算结果和实际特码（'+events.length+'期）</summary>'+events.slice().reverse().map(e=>'<p><b>'+e.p+'期 特'+fmt(e.t)+'</b><br>'+e.groups.map(g=>g.cat+' '+g.vals.join('、')+' · '+g.pool.length+'码 · '+(g.fail?'❌整组失败':'✓整组成功')).join('<br>')+'</p>').join('')+'</details>';
+ h+='</section>';statGroupAudit168._cache={key,html:h};return h;
+}
+function buildStatExcludeBlock(){
+  // 辅助函数：生成来源分析表格行
+  function srcRow(label,cnt,total,pct,advice){
+    var barColor=pct>=60?'#1e8449':pct>=40?'#e67e22':'#c0392b';
+    var barW=Math.min(100,pct);
+    return '<tr style="border-bottom:1px solid #eee">'+
+      '<td style="padding:3px">'+label+'</td>'+
+      '<td style="text-align:center;padding:3px;font-weight:bold">'+cnt+'/'+total+'</td>'+
+      '<td style="text-align:center;padding:3px;font-weight:bold;color:'+barColor+'">'+pct+'%</td>'+
+      '<td style="padding:3px"><div style="background:#eee;height:10px;border-radius:3px;overflow:hidden;width:80px"><div style="background:'+barColor+';height:10px;width:'+barW+'%"></div></div></td>'+
+      '<td style="padding:3px;font-size:9px;color:#555">'+advice+'</td></tr>';
+  }
+  // 【v10.0901.03·根治】改用专属命名空间 getTeAttrCounts()：
+  // 旧代码读 window._lastXxxCnt，而 renderTeFullColumns() 用「全量DR」覆写同名全局，
+  // 指纹判断又不会因此失效 → 同一份数据重复渲染时统计排除读出全量历史口径，
+  // 合数/五行/波色/尾数长期冻结（实测：首次渲染"木9次"，重复渲染变"木36次"且不再变化）。
+  var {autoWindow,selN,A,Aprev,BASE,meanExcludes,dataN,multiplier,thHe,thWx,thWv,thTail,thZod,dataN6}=computeStatSelection168(DR);
+  var h='';
   // 【v10.0928.01】把最终推荐项缓存到 window._TE_EXCL_RECS（{cat,val}），供"一键应用全部推荐"按钮与首启自动预填复用
   window._TE_EXCL_RECS=meanExcludes.map(function(e){var p=(e.label||'').split('=');return {cat:p[0],val:p[1]};});
   if(meanExcludes.length>0){
-    // 上期准确性检查：对每项排除判断上期(=最近一期开奖=LAST)特码和正码是否符合被排除属性
-    // 注意：预测下期NEXT时，"上期"=LAST(最近一期)，不是PREV(倒数第二期)
-    var lastTeAttr={},lastZmAttr={};
-    if(LAST){
-      lastTeAttr={'生肖':gz(LAST.t),'合数':String(ghesum(LAST.t)),'五行':gwx(LAST.t),'波色':gwv(LAST.t),'尾数':String(LAST.t%10)};
-      // 正码：6个正码的属性集合
-      var zmZods=Array.from(new Set(LAST.n.map(gz)));
-      var zmHes=Array.from(new Set(LAST.n.map(function(n){return String(ghesum(n));})));
-      var zmWxs=Array.from(new Set(LAST.n.map(gwx)));
-      var zmWvs=Array.from(new Set(LAST.n.map(gwv)));
-      var zmTails=Array.from(new Set(LAST.n.map(function(n){return String(n%10);})));
-      lastZmAttr={'生肖':zmZods,'合数':zmHes,'五行':zmWxs,'波色':zmWvs,'尾数':zmTails};
-    }
-    var accCount={teOk:0,teFail:0,zmOk:0,zmFail:0,total:0};
     h+='<div class="card" style="border:2px solid #e67e22;background:#fff8e1;margin-top:6px">'+
        '<b style="font-size:12px;color:#e67e22">⚡ 统计排除</b>'+
        '<button class="btn" style="font-size:9px;padding:2px 8px;background:#c0392b;color:#fff;margin-left:6px" data-action="applyTeRecAll">📌 一键应用全部推荐(特码属性排除)</button>'+
@@ -7485,32 +7504,11 @@ function buildStatExcludeBlock(){
        '<b>期望</b>=窗口期数×该属性号码数÷49（精确口径，非简单1÷类别数）。<b>排序</b>=近6期热度优先→长期热度。<br>'+
        '<b>变化标记：</b><b style="color:#c0392b">🆕新增</b>=上期未达标本期达标 / <b style="color:#e67e22">↑升</b> <b style="color:#1a6baa">↓降</b>=较上期长期窗口次数变化 / <b style="color:#27ae60">持平</b>=无变化 / <b style="color:#c0392b">🔥</b>近6期升温 <b style="color:#1a6baa">❄️</b>近6期降温。'+
        '</div>'+
-       (LAST?'<span style="font-size:9px;color:#888">上期('+LAST.p+'期) 特码:'+LAST.t+' 正码:'+LAST.n.join(',')+' → 标注每项排除上期特码/正码是否准确</span>':'')+
+       '<p>当前第'+NEXT+'期计算值；不使用本期排除项倒套上期结果。</p>'+
        '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">';
     meanExcludes.forEach(function(ex){
       var ak=ex.label.split('=')[0],av=ex.label.split('=')[1];
       var isZod=(ak==='生肖');
-      // 上期特码准确性：如果上期特码的该属性≠被排除值→排除成功(✅)；如果=被排除值→排除失败(❌)
-      var teAccMark='',zmAccMark='';
-      if(LAST&&lastTeAttr[ak]!==undefined){
-        accCount.total++;
-        if(lastTeAttr[ak]===av){
-          teAccMark=' <span style="color:#c0392b;font-weight:bold" title="上期特码'+LAST.t+'是'+av+'，排除失败">❌特码失误</span>';
-          accCount.teFail++;
-        }else{
-          teAccMark=' <span style="color:#1e8449;font-weight:bold" title="上期特码'+LAST.t+'非'+av+'，排除准确">✅特码准确</span>';
-          accCount.teOk++;
-        }
-        // 上期正码准确性：如果6个正码中有该属性→排除失败；全无→排除准确
-        var zmHas=lastZmAttr[ak]&&lastZmAttr[ak].indexOf(av)>=0;
-        if(zmHas){
-          zmAccMark=' <span style="color:#c0392b;font-weight:bold" title="上期正码中有'+av+'，排除失败">❌正码失误</span>';
-          accCount.zmFail++;
-        }else{
-          zmAccMark=' <span style="color:#1e8449;font-weight:bold" title="上期正码中无'+av+'，排除准确">✅正码准确</span>';
-          accCount.zmOk++;
-        }
-      }
       // 【v10.0901.03】偏离倍数 + 较上期变化标记（让"每期都在变"肉眼可见）
       var ratio=(ex.ratio||0);
       var dCnt=ex.cnt-(ex.prev||0);
@@ -7543,150 +7541,16 @@ function buildStatExcludeBlock(){
         '<span style="color:#7d3c98;font-weight:bold;margin-left:4px" title="'+(isNear?'近'+mainN+'期':'窗口'+mainN+'期')+'：'+(isNear?c6:ex.cnt)+'次 ÷ 期望'+mainExp.toFixed(2)+'次">×'+mainRatio.toFixed(2)+'</span>'+hzMark+
         shortBadge+trend6+
         '<span style="margin-left:4px">'+chgMark+'</span>'+newMark+surgeMark+
-        teAccMark+zmAccMark+'<br>'+
+        '<br>'+
         '<span class="attr-toggle excl" data-action="quickExclAttr" data-key="'+ak+'" data-val="'+av+'" style="cursor:pointer;margin-right:4px">⚡ 一键排除属性</span>'+
         '<button class="btn" style="font-size:8px;padding:1px 4px;background:#e74c3c;color:#fff;margin-right:2px" data-action="applyStatExcl" data-key="'+ak+'" data-val="'+av+'" data-target="te">📌 应用到特码排除</button>'+
         '<button class="btn" style="font-size:8px;padding:1px 4px;background:#8e44ad;color:#fff" data-action="applyStatExcl" data-key="'+ak+'" data-val="'+av+'" data-target="zm3">📌 应用到正码排除</button>'+
         (isZod?'<button class="btn" style="font-size:8px;padding:1px 4px;background:#1e8449;color:#fff;margin-left:4px" data-action="applyStatExclZod" data-target="lx" data-val="'+av+'">连肖排除</button><button class="btn" style="font-size:8px;padding:1px 4px;background:#8e44ad;color:#fff;margin-left:2px" data-action="applyStatExclZod" data-target="zm3" data-val="'+av+'">三中三排除</button>':'')+
         '</div>';
     });
-    // 上期准确性汇总（特码+正码分开）
-    if(LAST&&accCount.total>0){
-      var tePct=Math.round(accCount.teOk/accCount.total*100);
-      var zmPct=Math.round(accCount.zmOk/accCount.total*100);
-      var overallPct=Math.round((accCount.teOk+accCount.zmOk)/(accCount.total*2)*100);
-      h+='</div><div style="margin-top:6px;padding:4px 8px;background:'+(overallPct>=60?'#e8f5e9':overallPct>=40?'#fff3cd':'#ffebee')+';border-radius:4px;font-size:10px">'+
-         '<b style="color:'+(overallPct>=60?'#1e8449':overallPct>=40?'#e67e22':'#c0392b')+'">📊 上期('+LAST.p+'期)排除准确率：</b><br>'+
-         '　特码：'+accCount.teOk+'/'+accCount.total+'('+tePct+'%) '+
-         '　正码：'+accCount.zmOk+'/'+accCount.total+'('+zmPct+'%) '+
-         '　<b>综合：'+overallPct+'%</b> '+
-         (overallPct>=60?'→ 排除策略整体有效，可参考' : overallPct>=40?'→ 排除策略部分有效，需结合其他信号' : '→ 排除策略上期失准较多，谨慎参考')+'</div>';
-      // 准确率柱状图
-      h+='<div style="margin-top:6px">'+chartBar([
-        {label:'特码准确',val:accCount.teOk,color:'#1e8449'},
-        {label:'特码失误',val:accCount.teFail,color:'#c0392b'},
-        {label:'正码准确',val:accCount.zmOk,color:'#1a6baa'},
-        {label:'正码失误',val:accCount.zmFail,color:'#e67e22'}
-      ],{w:280,h:110,title:'排除准确率对比（上期'+LAST.p+'期）'})+'</div>';
-      // ===== 参考建议：如何根据准确率使用排除策略 =====
-      var exclItems=[];
-      meanExcludes.forEach(function(ex){
-        var ak=ex.label.split('=')[0],av=ex.label.split('=')[1];
-        var teHit=LAST&&lastTeAttr[ak]===av;
-        var zmHit=LAST&&lastZmAttr[ak]&&lastZmAttr[ak].indexOf(av)>=0;
-        var teAcc=!teHit,zmAcc=!zmHit;
-        var totalAcc=(teAcc?1:0)+(zmAcc?1:0);
-        var grade=totalAcc===2?'高':totalAcc===1?'中':'低';
-        exclItems.push({label:ex.label,teAcc:teAcc,zmAcc:zmAcc,totalAcc:totalAcc,grade:grade});
-      });
-      var highItems=exclItems.filter(function(x){return x.grade==='高';});
-      var midItems=exclItems.filter(function(x){return x.grade==='中';});
-      var lowItems=exclItems.filter(function(x){return x.grade==='低';});
-      h+='<div style="margin-top:6px;padding:6px 8px;background:#f0f7ff;border-radius:4px;border:1px solid #1a6baa;font-size:10px;line-height:1.8">'+
-         '<b style="font-size:11px;color:#1a6baa">📋 如何使用这些数据？参考建议如下：</b><br>'+
-         '<b style="color:#1e8449">✅ 高信心策略（特码+正码均准确）：'+highItems.length+'项</b> '+
-         (highItems.length>0?'→ 可重点参考：'+highItems.map(function(x){return x.label;}).join('、')+'' : '→ 暂无')+'<br>'+
-         '<b style="color:#e67e22">⚠️ 中等策略（特码/正码仅一准）：'+midItems.length+'项</b> '+
-         (midItems.length>0?'→ 谨慎参考：'+midItems.map(function(x){return x.label+'('+(x.teAcc?'特准':'正准')+')';}).join('、')+'' : '→ 暂无')+'<br>'+
-         '<b style="color:#c0392b">❌ 低信心策略（特码+正码均失误）：'+lowItems.length+'项</b> '+
-         (lowItems.length>0?'→ 建议忽略：'+lowItems.map(function(x){return x.label;}).join('、')+'' : '→ 暂无')+'<br>'+
-         '<div style="margin-top:4px;padding:3px 6px;background:#e3f2fd;border-radius:3px;font-size:9px">'+
-         '💡 <b>使用口诀：</b>高信心策略可直接应用排除；中等策略只对"准"的那一端参考（如特准可排除特码、正准可排除正码）；低信心策略说明该属性上期实际开出了，本期可能继续，建议暂不采用。</div></div>';
-    }else{
-      h+='</div>';
-    }
+    h+='</div></div>';
   }
-  // ===== 分类历史回测面板：按属性类别分别统计排除准确率 =====
-  if(DR.length>=20){
-    var catBacktest=[];
-    var catDefs=[
-      {cat:'生肖',attrFn:function(n){return gz(n);},allVals:ZODS.slice()},
-      {cat:'合数',attrFn:function(n){return String(ghesum(n));},allVals:['1','2','3','4','5','6','7','8','9','10','11','12','13']},
-      {cat:'五行',attrFn:function(n){return gwx(n);},allVals:['金','木','水','火','土']},
-      {cat:'波色',attrFn:function(n){return gwv(n);},allVals:['红','蓝','绿']},
-      {cat:'尾数',attrFn:function(n){return String(n%10);},allVals:['0','1','2','3','4','5','6','7','8','9']}
-    ];
-    var btSampleN=Math.min(DR.length-1,100); // 【v10.0830.06】50→100：回测样本应随开奖增长而扩展，固定 50 让240期数据形同浪费
-    catDefs.forEach(function(cd){
-      var teOk=0,teTotal=0,zmOk=0,zmTotal=0;
-      for(var bi=DR.length-btSampleN;bi<DR.length;bi++){
-        if(bi<1)continue;
-        var btPrev=DR[bi-1],btCur=DR[bi];
-        // 模拟：排除上期特码频次最高的属性值，看下期是否命中
-        // 特码：统计上期全部7码中各属性值出现频次
-        var all7=[].concat(btPrev.n,[btPrev.t]);
-        var freqMap={};
-        all7.forEach(function(n){
-          var v=cd.attrFn(n);
-          freqMap[v]=(freqMap[v]||0)+1;
-        });
-        // 找频次最高的属性值作为"热门排除"候选
-        var topVals=Object.keys(freqMap).sort(function(a,b){return freqMap[b]-freqMap[a];});
-        if(topVals.length>0){
-          var topVal=topVals[0];
-          // 特码排除准确率：下期特码的属性≠被排除值→准确
-          teTotal++;
-          if(cd.attrFn(btCur.t)!==topVal)teOk++;
-          // 正码排除准确率：下期6个正码中有该属性→失误；全无→准确
-          zmTotal++;
-          var zmHas=btCur.n.some(function(n){return cd.attrFn(n)===topVal;});
-          if(!zmHas)zmOk++;
-        }
-      }
-      var tePct=teTotal>0?Math.round(teOk/teTotal*100):0;
-      var zmPct=zmTotal>0?Math.round(zmOk/zmTotal*100):0;
-      catBacktest.push({cat:cd.cat,teOk:teOk,teTotal:teTotal,tePct:tePct,zmOk:zmOk,zmTotal:zmTotal,zmPct:zmPct});
-    });
-    // 综合评分 = 特码准确率×0.6 + 正码准确率×0.4
-    catBacktest.forEach(function(cb){cb.overall=Math.round(cb.tePct*0.6+cb.zmPct*0.4);});
-    catBacktest.sort(function(a,b){return b.overall-a.overall;});
-    h+='<div class="card" style="border:2px solid #6a5acd;background:#f3e5f5;margin-top:6px">'+
-       '<b style="font-size:11px;color:#6a5acd">📊 分类历史回测面板（近'+btSampleN+'期，热门排除策略模拟）</b>'+
-       '<div style="font-size:9px;color:#555;margin:3px 0">模拟策略：每期排除上期7码中出现频率最高的属性值，验证下期特码/正码是否命中。综合分=特码准确率×60%+正码准确率×40%</div>'+
-       '<table style="width:100%;font-size:10px;margin-top:4px;border-collapse:collapse">'+
-       '<tr style="background:#e1bee7"><th style="padding:3px;text-align:left">属性类别</th><th>特码准确</th><th>特码率</th><th>正码准确</th><th>正码率</th><th>综合评分</th><th style="text-align:left">可靠性建议</th></tr>';
-    catBacktest.forEach(function(cb){
-      var gradeColor=cb.overall>=60?'#1e8449':cb.overall>=45?'#e67e22':'#c0392b';
-      var gradeLabel=cb.overall>=60?'🟢 可靠':cb.overall>=45?'🟡 一般':'🔴 偏低';
-      var advice=cb.overall>=60?'该类别排除策略可靠，可重点采用'
-        :cb.overall>=45?'该类别排除策略中等，需结合其他信号'
-        :'该类别排除策略偏低，建议谨慎或反向参考';
-      // 条形图
-      var barColor=cb.overall>=60?'#1e8449':cb.overall>=45?'#e67e22':'#c0392b';
-      h+='<tr style="border-bottom:1px solid #eee">'+
-         '<td style="padding:4px;font-weight:bold">'+cb.cat+'</td>'+
-         '<td style="text-align:center;padding:4px">'+cb.teOk+'/'+cb.teTotal+'</td>'+
-         '<td style="text-align:center;padding:4px;font-weight:bold;color:'+(cb.tePct>=60?'#1e8449':cb.tePct>=45?'#e67e22':'#c0392b')+'">'+cb.tePct+'%</td>'+
-         '<td style="text-align:center;padding:4px">'+cb.zmOk+'/'+cb.zmTotal+'</td>'+
-         '<td style="text-align:center;padding:4px;font-weight:bold;color:'+(cb.zmPct>=60?'#1e8449':cb.zmPct>=45?'#e67e22':'#c0392b')+'">'+cb.zmPct+'%</td>'+
-         '<td style="text-align:center;padding:4px">'+
-           '<span style="font-weight:bold;color:'+gradeColor+'">'+gradeLabel+' '+cb.overall+'分</span>'+
-           '<div style="background:#eee;height:8px;border-radius:3px;overflow:hidden;width:60px;margin:2px auto">'+
-             '<div style="background:'+barColor+';height:8px;width:'+cb.overall+'%"></div></div></td>'+
-         '<td style="padding:4px;font-size:9px;color:#555">'+advice+'</td></tr>';
-    });
-    h+='</table>';
-    // 柱状图对比
-    h+='<div style="margin-top:6px">'+chartBar(
-      catBacktest.map(function(cb){
-        return {label:cb.cat+'特',val:cb.tePct,color:cb.tePct>=60?'#1e8449':cb.tePct>=45?'#e67e22':'#c0392b'};
-      }).concat(catBacktest.map(function(cb){
-        return {label:cb.cat+'正',val:cb.zmPct,color:cb.zmPct>=60?'#1a6baa':cb.zmPct>=45?'#e67e22':'#c0392b'};
-      })),
-      {w:380,h:140,labelW:36,title:'各属性类别排除准确率(%)',maxVal:100}
-    )+'</div>';
-    // 同类取舍建议
-    var bestCat=catBacktest[0];
-    var worstCat=catBacktest[catBacktest.length-1];
-    h+='<div style="margin-top:6px;padding:4px 8px;background:#fff;border-radius:4px;font-size:10px;line-height:1.8">'+
-       '<b>📋 同类取舍建议（防空集+优先级）：</b><br>'+
-       '　🥇 <b style="color:#1e8449">最可靠类别：'+bestCat.cat+'（综合'+bestCat.overall+'分）</b>→ 排除时优先采用，可信度最高<br>'+
-       '　🥈 <b style="color:#e67e22">次可靠类别：'+(catBacktest.length>=2?catBacktest[1].cat:'-')+'（综合'+(catBacktest.length>=2?catBacktest[1].overall:'-')+'分）</b>→ 可配合最可靠类别联合使用<br>'+
-       '　⚠️ <b style="color:#c0392b">最低类别：'+worstCat.cat+'（综合'+worstCat.overall+'分）</b>→ 如与其他类别冲突时，优先放弃此类排除<br>'+
-       '　💡 <b>防空集原则：</b>同类别排除不超过N-1种；不同类别可叠加，但优先保留高可靠类别的排除；'+
-       '当'+bestCat.cat+'排除与'+worstCat.cat+'排除冲突（导致候选号码过少）时，应保留'+bestCat.cat+'排除、放宽'+worstCat.cat+'排除。</div>';
-    h+='</div>';
-  }
+  h+=statGroupAudit168();
   // ===== 特码来源分析：统计下期特码是否来自上期生肖/尾数/已出/未出 =====
   if(DR.length>=10){
     var srcStats={sameZod:0,sameTail:0,fromApp:0,fromNot:0,fromPrev7:0,fromPrevT:0,total:0};
@@ -9960,99 +9824,6 @@ function renderPosAttr(){
   }
   h+='</div></div>';
 
-  // ===== 统计排除历史准确率验证 =====
-  if(DR.length>=15){
-    var exclAccStats={total:0,correct:0,byDim:{},events:[]};
-    var simStart=Math.max(8,DR.length-40); // 最多回溯40期
-    for(var si2=simStart;si2<DR.length-1;si2++){
-      // 用DR[0..si2]的数据模拟当时的排除推荐
-      var simExcl=[];
-      attrDims.forEach(function(dim){
-        var sHist={};
-        for(var sj=0;sj<si2;sj++){
-          var sNt=DR[sj].t,sNx=DR[sj+1].t;
-          var sv=dim.fn(sNt);
-          if(!sHist[sv])sHist[sv]={m:0,t:0};
-          sHist[sv].t++;
-          if(dim.fn(sNx)===sv)sHist[sv].m++;
-        }
-        Object.keys(sHist).forEach(function(v){
-          var sh=sHist[v];
-          var sRate=sh.t>0?sh.m/sh.t:0;
-          var sBaseline=1/dim.kCount;
-          var sN=Math.max(8,dim.kCount*2);
-          if(sh.t>=sN&&sRate<sBaseline*0.85){
-            var sSd=Math.sqrt(sBaseline*(1-sBaseline)/sh.t);
-            var sZ=Math.abs(sBaseline-sRate)/sSd;
-            if(sZ>=0.8){
-              var vParsed2=(dim.k==='tail'||dim.k==='heVal')?parseInt(v,10):v;
-              simExcl.push({dim:dim,val:vParsed2,rate:sRate,sample:sh.t,z:sZ});
-            }
-          }
-        });
-      });
-      // 检查DR[si2+1].t是否违反了排除（即被排除的属性值实际开出了）
-      var nextT=DR[si2+1].t;
-      var periodCorrect=0,periodViolated=0;
-      simExcl.forEach(function(se){
-        var dimFn=se.dim.fn;
-        if(!exclAccStats.byDim[se.dim.lbl])exclAccStats.byDim[se.dim.lbl]={total:0,correct:0};
-        exclAccStats.byDim[se.dim.lbl].total++;
-        if(dimFn(nextT)===se.val){
-          // 排除的属性实际开出了=排除失误
-          periodViolated++;
-          exclAccStats.byDim[se.dim.lbl].correct++;
-        }else{
-          periodCorrect++;
-        }
-      });
-      exclAccStats.total++;
-      exclAccStats.events.push({p:DR[si2+1].p,exclCnt:simExcl.length,violated:periodViolated,correct:periodCorrect});
-    }
-    // 计算总体准确率
-    var totExcl=0,totCorrect=0;
-    Object.keys(exclAccStats.byDim).forEach(function(d){
-      totExcl+=exclAccStats.byDim[d].total;
-      totCorrect+=exclAccStats.byDim[d].correct;
-    });
-    var accPct=totExcl>0?Math.round((1-totCorrect/totExcl)*100):0;
-
-    h+='<div class="card" style="border:2px solid #1a6baa;background:#f0f7ff;margin-top:8px">'+
-      '<b style="color:#1a6baa;font-size:12px">📊 统计排除历史准确率验证（近'+exclAccStats.total+'期回测）</b>'+
-      '<div style="font-size:10px;color:#555;margin-top:4px;line-height:1.7">'+
-      '原理：对每个历史时点，用<b>当时之前</b>的数据模拟计算排除推荐，再验证<b>下一期实际开奖</b>是否违反排除（被排除的属性实际开出=失误）。<br>'+
-      '<b>总体准确率：</b><span style="background:'+(accPct>=70?'#27ae60':accPct>=50?'#f39c12':'#c0392b')+';color:#fff;padding:2px 8px;border-radius:4px;font-weight:bold;font-size:13px">'+accPct+'%</span>'+
-      '（'+totCorrect+'次失误 / '+totExcl+'次排除推荐）'+
-      (accPct>=70?' <span style="color:#27ae60">✅ 排除策略可靠</span>':accPct>=50?' <span style="color:#f39c12">⚠️ 排除策略一般，建议结合其他维度</span>':' <span style="color:#c0392b">❌ 排除策略准确率偏低，谨慎使用</span>')+'</div>';
-
-    // 按维度拆分
-    h+='<table style="width:100%;margin-top:6px;font-size:10px;border-collapse:collapse">'+
-      '<tr style="background:#bbdefb"><th style="padding:4px;border:1px solid #90caf9">属性维度</th><th style="padding:4px;border:1px solid #90caf9">排除次数</th><th style="padding:4px;border:1px solid #90caf9">失误次数</th><th style="padding:4px;border:1px solid #90caf9">准确率</th><th style="padding:4px;border:1px solid #90caf9">评价</th></tr>';
-    Object.keys(exclAccStats.byDim).sort(function(a,b){return exclAccStats.byDim[b].total-exclAccStats.byDim[a].total;}).forEach(function(d){
-      var dd=exclAccStats.byDim[d];
-      var dAcc=dd.total>0?Math.round((1-dd.correct/dd.total)*100):0;
-      var dColor=dAcc>=70?'#27ae60':dAcc>=50?'#f39c12':'#c0392b';
-      var dEval=dAcc>=70?'✅可靠':dAcc>=50?'⚠️一般':'❌不佳';
-      h+='<tr style="background:#fff"><td style="padding:4px;border:1px solid #ddd;font-weight:bold">'+d+'</td>'+
-        '<td style="padding:4px;border:1px solid #ddd;text-align:center">'+dd.total+'</td>'+
-        '<td style="padding:4px;border:1px solid #ddd;text-align:center;color:#c0392b">'+dd.correct+'</td>'+
-        '<td style="padding:4px;border:1px solid #ddd;text-align:center;font-weight:bold;color:'+dColor+'">'+dAcc+'%</td>'+
-        '<td style="padding:4px;border:1px solid #ddd;text-align:center;color:'+dColor+'">'+dEval+'</td></tr>';
-    });
-    h+='</table>';
-
-    // 近期趋势图
-    var trendEvents=exclAccStats.events.slice(-15);
-    var trendChart=trendEvents.map(function(e){
-      var pct=e.exclCnt>0?Math.round((1-e.violated/e.exclCnt)*100):100;
-      return {label:String(e.p),val:pct,color:pct>=70?'#27ae60':pct>=50?'#f39c12':'#c0392b'};
-    });
-    if(trendChart.length>0){
-      h+='<div style="margin-top:8px">'+chartBar(trendChart,{w:340,h:120,title:'近'+trendChart.length+'期排除准确率趋势',minVal:0,maxVal:100})+'</div>';
-    }
-    h+='</div>';
-  }
-
   // ===== #256 参考排除数学方法增强：条件概率+贝叶斯+卡方+转移矩阵 =====
   if(DR.length>=20){
     // 1) 条件概率矩阵 P(下期=X | 上期=Y) 和贝叶斯后验
@@ -11169,7 +10940,7 @@ function backtestAllFormulas(newDraw){
 
   // === 6. 梅花易数 ===
   var mhSection={name:'梅花易数',icon:'🔮',type:'meihua',items:[],total:0,hit:0};
-  var mh=calcMeihua();
+  var mh=calcMeihuaForPeriod(prev.p);
   if(mh&&mh.predNums){
     var mhHit=mh.predNums.indexOf(latest.t)>=0;
     mhSection.items.push({
@@ -11186,7 +10957,7 @@ function backtestAllFormulas(newDraw){
 
   // === 7. 三减二加策略 ===
   var filterSection={name:'三减二加策略',icon:'📐',type:'filter',items:[],total:0,hit:0};
-  var filter=calcFilterStrategy();
+  var filter=calcFilterStrategyAt(DR.length-2);
   if(filter&&filter.finalPool){
     var fHit=filter.finalPool.indexOf(latest.t)>=0;
     filterSection.items.push({trigger:'近5期数据',pred:'选号池'+filter.finalPool.length+'码',actual:'特'+latest.t+(fHit?' ✅命中':' ❌未中'),hit:fHit});
@@ -11318,7 +11089,7 @@ function renderBacktestSummary(bt){
  var h='<section class="card formula-summary"><h3>公式 · 当前预测与上期复盘</h3><div class="formula-target">当前依据 <b>'+latest.p+'期 特'+latest.t+' '+gz(latest.t)+'</b> → 预测 <b>'+(latest.p+1)+'期</b></div><p class="muted">下列准错核对 '+prev.p+'→'+latest.p+'期，绝不是'+(latest.p+1)+'期已命中。</p>';
  bt.sections.forEach(function(sec){if(!sec.total)return;var family=typeof FormulaAudit!=='undefined'?FormulaAudit.family(sec.type):null;
  h+='<article class="formula-family"><b>'+sec.icon+' '+sec.name+'</b> <span class="'+(sec.hit===sec.total?'good':'bad')+'">上期整组'+(sec.hit===sec.total?'准':'错')+' · '+sec.hit+'/'+sec.total+'条准</span>';
- if(family&&family.stats.n)h+='<small class="muted"> 历史逐公式 '+family.stats.h+'/'+family.stats.n+' = '+(100*family.stats.h/family.stats.n).toFixed(1)+'%'+(family.group.n?' · 已触发整组 '+family.group.h+'/'+family.group.n+'期全准':'')+'</small>';
+ if(family&&family.stats.n)h+='<small class="muted"> 历史回算（非开奖前留存）'+(sec.type==='drop_order'?' · 两条分别统计见公式详情':family.group.n?' · 整组 '+family.group.h+'/'+family.group.n+'期全准':' · 暂无整组样本')+'</small>';
  else h+='<small class="muted"> 本栏仅展示该期核对，不把该期比例当历史准确率</small>';
  if(family&&family.current.length)h+='<details'+(family.current.length<=4?' open':'')+'><summary class="good">'+latest.p+'→'+(latest.p+1)+'期具体候选</summary>'+family.current.map(function(r){return '<div><small>'+r.label+'</small><div>'+(typeof CandidateDisplay!=='undefined'?CandidateDisplay.summary(r.pool):r.pool.join('、'))+'</div>'+(r.positional?'':PracticalActions.buttons(r.pool,r.game||'te','公式当前·'+r.label,r.action||'track'))+'</div>';}).join('')+'</details>';
  h+='<details><summary>复盘 '+prev.p+'→'+latest.p+'期 · 逐条准错</summary>'+(sec.items||[]).map(function(it){return '<p class="'+(it.hit?'good':'bad')+'">'+(it.hit?'✓ 准':'✗ 错')+' · '+it.trigger+' → '+it.pred+' · '+it.actual+'</p>';}).join('')+'</details></article>';
@@ -11404,17 +11175,11 @@ var MEIHUA_ZODS=['子','丑','寅','卯','辰','巳','午','未','申','酉','�
 var MEIHUA_TRIGRAMS={1:'乾',2:'兑',3:'离',4:'震',5:'巽',6:'坎',7:'艮',8:'坤'};
 function calcMeihuaForPeriod(period){
   if(!period)return null;
-  // 用开奖期号对应日期推算（pToDate返回"MM/DD"格式）
-  var dateStr=pToDate(period);
-  if(!dateStr)return null;
-  var pts=dateStr.split('/');
-  if(pts.length<2)return null;
-  var drawDate='2026/'+pts[0]+'/'+pts[1];
-  // 判断是否跨年到2027
-  if(parseInt(pts[0])<=6&&DR.length>0){
-    var lastDR=DR[DR.length-1];
-    if(lastDR&&lastDR.p>200)drawDate='2027/'+pts[0]+'/'+pts[1];
-  }
+  var record=DR.find(r=>Number(r.p)===Number(period));
+  var iso=DrawCalendar160.day(record?.date||record?.d);
+  if(!iso&&!record){var d=pToDate(period),year=Number(period)>=2027001?Math.floor(Number(period)/1000):2026;iso=DrawCalendar160.day(d,year);}
+  if(!iso)return null;
+  var drawDate=iso.replace(/-/g,'/');
   var lunar=solarToLunar(drawDate);
   if(!lunar)return null;
   var yearZodIdx=lunar.yearZodIdx; // 0-11 (子=0)
@@ -12278,7 +12043,7 @@ function renderLX(){
 
   const sameCnt=items=>cur7Z.filter(z=>items.map(x=>x.z).includes(z)).length;
   let h='<div class="sec-title">🔗 连肖（五连/四连/三连/二连/平特一肖，预测第'+NEXT+'期）</div>'+renderPlayActionPanel('lx')+(window.NormalEvidence121?.panel('lx',zSc.filter(x=>!exclLX.includes(x.z)).map(x=>x.z))||'')+
-     '<div class="card" style="background:#e8f4ff;font-size:10px;line-height:1.7">连肖按七球生肖去重核对。上方评分列出冷热遗漏和有历史支持的 A/B 榜单信号。</div>';
+     '<div class="card" style="background:#e8f4ff;font-size:12px;line-height:1.7"><b>当前五连肖评分概览</b><br>'+(lx5.length===5?lx5.map(z=>EMJ[z.z]+z.z+' '+Number(z.s).toFixed(1)+'分').join('　')+'<br>组合得分 '+scoreLXCombo(lx5,zSc).s.toFixed(1)+' · 与上期同肖 '+sameCnt(lx5)+'个':'严格条件下无可用五肖组合')+'<br>九肖排列：'+((UP.lx9_seq1_period===NEXT&&(UP.lx9_seq1||[]).length===9)?UP.lx9_seq1.join('、'):'本期尚未确认九肖来源')+'<br><small>评分是排序，不是命中概率；连肖只按七球去重后完整组合核对。</small></div>';
 
   // ===== 传统生肖五行历史对照分析 =====
   if(DR.length>=3){
@@ -15280,7 +15045,7 @@ function renderZ3(){
   const c3=arr=>{const r=[];for(let i=0;i<arr.length-2;i++)for(let j=i+1;j<arr.length-1;j++)for(let k=j+1;k<arr.length;k++)r.push([arr[i],arr[j],arr[k]]);return r;};
   const topZods=Array.from(new Set(sc.slice(0,12).map(x=>gz(x.n)))).slice(0,4);
 
-  let h=renderPlayActionPanel('z3')+'<div class="card" style="border:2px solid #1a6baa"><div class="sec-title">🎛️ 三中三个人设定</div>'+
+  let h=renderPlayActionPanel('z3')+'<div class="card" style="background:#e8f4ff"><b>当前三中三评分概览</b><p>主组三码：'+(top3.length===3?top3.map(n=>String(n).padStart(2,'0')+' '+gz(n)).join('、')+'，组合得分 '+scoreZ3Combo(top3,indivMap).s.toFixed(1):'不足3码')+'</p><p>当前复式：'+topSet.slice(0,_needPool).map(n=>String(n).padStart(2,'0')).join('、')+'</p><small>只核对六正码，部分命中及对应生肖另外记录；评分不等于中奖概率。</small></div>'+'<div class="card" style="border:2px solid #1a6baa"><div class="sec-title">🎛️ 三中三个人设定</div>'+
   // 自然语言输入框
   '<div style="margin-bottom:8px;padding:8px;background:#f0f4ff;border-radius:8px;border:2px dashed #1a6baa">'+
   '<b style="font-size:11px;color:#1a6baa">💬 智能输入（用中文描述你的需求）：</b>'+
@@ -19692,8 +19457,8 @@ if(_authed){
 <script src="prediction-review-ui.js?v=10101147"></script>
 <script src="image-material-audit165.js?v=10101165"></script>
 <script src="image-material-audit-ui165.js?v=10101165"></script>
-<script src="four-source166.js?v=10101167"></script>
-<script src="four-source-ui166.js?v=10101167"></script>
+<script src="four-source166.js?v=10101168"></script>
+<script src="four-source-ui166.js?v=10101168"></script>
 <script src="image-batch.js?v=10101120"></script>
 <script src="source-intersection.js?v=10101120"></script>
 <script src="source-slots.js?v=10101120"></script>
@@ -19734,7 +19499,7 @@ if(_authed){
 <script src="betting-analysis71.js?v=10101160"></script>
 <script src="betting-attributes72.js?v=10101120"></script>
 <script src="betting-zodiac74.js?v=10101120"></script>
-<script src="betting-reader78.js?v=10101162"></script>
+<script src="betting-reader78.js?v=10101168"></script>
 <script src="betting-live85.js?v=10101159"></script>
 <script src="betting-changes79.js?v=10101120"></script>
 <script src="betting-slots82.js?v=10101160"></script>
@@ -19742,10 +19507,10 @@ if(_authed){
 <script src="betting-period94.js?v=10101160"></script>
 <script src="betting-match117.js?v=10101160"></script>
 <script src="betting-review123.js?v=10101160"></script>
-<script src="betting-timeline134.js?v=10101163"></script>
+<script src="betting-timeline134.js?v=10101168"></script>
 <script src="betting-evidence155.js?v=10101164"></script>
 <script src="betting-research150.js?v=10101162"></script>
-<script src="betting-ui71.js?v=10101162"></script>
+<script src="betting-ui71.js?v=10101168"></script>
 <script src="betting-lab133.js?v=10101160"></script>
 <script src="betting-paired141.js?v=10101160"></script>
 <script src="rank-study125.js?v=10101160"></script>
