@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.62">
+<meta name="app-version" content="10.1011.63">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -7869,12 +7869,16 @@ function buildStatExcludeBlock(){
 // ===== 特码逐列完整分析（每个维度独立统计+总结）=====
 function renderTeFullColumns(){
   const N=DR.length;
-  const TM=calcTmOm(),T100=calcT100();
+  const T100=calcT100();
   let h='<div class="sec-title">🔬 特码逐列完整分析（'+N+'期，共15个维度）</div>';
-  h+='<div class="card" style="background:#e8f4ff;font-size:10px;line-height:1.7">下表对每期特码的全部15个维度逐列统计，每列单独给出分布与结论，供你交叉验证。</div>';
+  h+='<div class="card" style="background:#e8f4ff;font-size:10px;line-height:1.7">下表对每期特码的全部15个维度逐列统计，每列单独给出分布与结论，供你交叉验证。开出前遗漏指同一号码上一次开出特码后、此次开出前的连续未开期数；—表示首次见到、跨年或中间缺期，无法准确确认。</div>';
 
-  // 准备逐期数据
+  // 准备逐期数据：同一号码开出前的遗漏按历史开奖顺序计算，缺期后重新建立可核对的记录。
+  const lastTeIndex=new Map();
   const rows=DR.map((d,i)=>{
+    if(i>0&&Number(d.p)!==Number(DR[i-1].p)+1)lastTeIndex.clear();
+    const previousTeIndex=lastTeIndex.get(d.t);
+    lastTeIndex.set(d.t,i);
     const pv=i>0?DR[i-1]:null;
     const pZ=pv?Array.from(new Set(pv.n.map(gz))):[];
     const pT=pv?Array.from(new Set(pv.n.map(gtl))):[];
@@ -7886,16 +7890,15 @@ function renderTeFullColumns(){
       isPrevZodiac:pv?pZ.includes(gz(d.t)):null,
       isPrevTail:pv?pT.includes(gtl(d.t)):null,
       inApp:pa?pa.includes(d.t):null,
-      omission:TM[d.t]!==undefined?null:null, // 占位，遗漏用动态计算
+      omission:previousTeIndex===undefined?null:i-previousTeIndex-1,
     };
   });
 
   // ===== 完整逐期大表（每期一行，15个维度全部列出）=====
   h+='<div class="sec-title">📋 逐期完整数据表（共'+N+'期，15个维度）</div>'+
      '<div style="overflow-x:auto"><table>'+
-     '<tr><th>期</th><th>特码</th><th>生肖</th><th>肖五行</th><th>家野</th><th>大小</th><th>单双</th><th>合数</th><th>合值</th><th>五行</th><th>波色</th><th>头</th><th>尾</th><th>差</th><th>同上期肖</th><th>同上期尾</th><th>已出集</th><th>遗漏</th></tr>';
+     '<tr><th>期</th><th>特码</th><th>生肖</th><th>肖五行</th><th>家野</th><th>大小</th><th>单双</th><th>合数</th><th>合值</th><th>五行</th><th>波色</th><th>头</th><th>尾</th><th>差</th><th>同上期肖</th><th>同上期尾</th><th>已出集</th><th>开出前遗漏</th></tr>';
   rows.forEach((r,i)=>{
-    const om=TM[r.t]!==undefined?(function(){let m=0,f=false;for(let k=DR.length-1;k>=0;k--){if(DR[k].t===r.t&&DR[k].p===r.p){f=true;break;}}return f?(DR.length-1-i):0;})():0;
     var zWxVal=zodWx(r.z);
     var prevRow=i>0?rows[i-1]:null;
     var prevZodWx=prevRow?zodWx(prevRow.z):null;
@@ -7913,7 +7916,7 @@ function renderTeFullColumns(){
        '<td style="font-weight:bold;color:'+(r.isPrevZodiac===null?'#ccc':r.isPrevZodiac?'#1e8449':'#888')+'">'+(r.isPrevZodiac===null?'—':r.isPrevZodiac?'✅':'❌')+'</td>'+
        '<td style="font-weight:bold;color:'+(r.isPrevTail===null?'#ccc':r.isPrevTail?'#1e8449':'#888')+'">'+(r.isPrevTail===null?'—':r.isPrevTail?'✅':'❌')+'</td>'+
        '<td style="font-weight:bold;color:'+(r.inApp===null?'#ccc':r.inApp?'#1e8449':'#c0392b')+'">'+(r.inApp===null?'—':r.inApp?'✅':'❌')+'</td>'+
-       '<td style="color:#888">'+(DR.length-1-i)+'</td></tr>';
+       '<td style="color:#888">'+(r.omission===null?'—':r.omission)+'</td></tr>';
   });
   h+='</table></div>';
   h+=concl('以上为全部'+N+'期特码逐期完整记录，含14个维度。可横向对比任意一期的全部属性，亦可纵向观察某一维度的历史走势。');
@@ -19734,7 +19737,7 @@ if(_authed){
 <script src="betting-period94.js?v=10101160"></script>
 <script src="betting-match117.js?v=10101160"></script>
 <script src="betting-review123.js?v=10101160"></script>
-<script src="betting-timeline134.js?v=10101160"></script>
+<script src="betting-timeline134.js?v=10101163"></script>
 <script src="betting-evidence155.js?v=10101160"></script>
 <script src="betting-research150.js?v=10101162"></script>
 <script src="betting-ui71.js?v=10101162"></script>
