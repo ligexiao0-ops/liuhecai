@@ -3,7 +3,8 @@ let cache=null,error='',loading=false,chosen=new Set(),viewPeriod={},copyItems=[
 function context(){return CUR_LOT+'|'+(viewPeriod[CUR_LOT]||NEXT);}
 function remember(){UP.sourceSelections=UP.sourceSelections||{};UP.sourceSelections[context()]=[...chosen];saveData();}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function candidates(e){const claim=SourceQuality.extract(e);if(!claim)return null;const pool=WebTextRules.pool(claim,n=>({生肖:gz(n),单双:gpar(n),大小:gsz(n),家野:gfam(n),波色:gwv(n),五行:gwx(n),合数单双:ghe(n)}));return pool.length?{...claim,pool}:null;}
+function groupedFourth166(e){return String(e?.url||'').startsWith('https://kbqrgzhbxp.19333hi.app:2768/')&&/三中二|三连尾|三连肖/.test(String(e.title)+' '+String(e.predictionText));}
+function candidates(e){if(groupedFourth166(e))return null;const claim=SourceQuality.extract(e);if(!claim)return null;const pool=WebTextRules.pool(claim,n=>({生肖:gz(n),单双:gpar(n),大小:gsz(n),家野:gfam(n),波色:gwv(n),五行:gwx(n),合数单双:ghe(n)}));return pool.length?{...claim,pool}:null;}
 function show(){
  if(!['img','external'].includes(activeTab))return;
  const period=+(viewPeriod[CUR_LOT]||NEXT);
@@ -55,7 +56,7 @@ function show(){
        sets.push({id,pool,zs,label:s.name+' '+e.title});
        h+='<label><input type="checkbox" data-source-intersection="'+esc(id)+'" '+(chosen.has(id)?'checked':'')+'>交集'+(c.action==='exclude'?'（取剩余）':'')+'</label>';
       }
-    }else h+='<span style="color:#a35a00">'+esc(e.status==='pending'?'待更新':'数量／内容待核对，未应用')+'</span>';
+    }else h+='<span style="color:#a35a00">'+esc(groupedFourth166(e)?'原始组合请到“四站资料分栏／逐期留档”查看，禁止合并使用':e.status==='pending'?'待更新':'数量／内容待核对，未应用')+'</span>';
     h+='<details><summary>原文 ↗</summary><p>'+esc(e.rawText)+'</p><a href="'+esc(e.url)+'" target="_blank" rel="noopener">来源正文</a></details></article>';
    });h+='</details>';
   });h+='</details>';

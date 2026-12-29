@@ -3,6 +3,7 @@ const vault=root.RecordVault||(typeof require==='function'?require('./record-vau
 const games=new Set(['te','z3','z2','z3in2','normal','lx','pt','tc']),fields=vault.fields,keys=new Set(['recordId','lot','sourcePeriod','targetPeriod','game','modelVersion','arm','strategy','action','label','source','savedAt','method','maxHits','minHits','sourceFingerprint','pool','broad','core','triples','normalPool','specialPool','values','retrospective','groups','sourceId','slot','exclusionPool','sourceKind','sourceMode','originDrawPeriod','referenceMode','manualReference','prospective137','generatedAt','validUntil','linkedBySize','empty','reason','search','clock','sourceData','historyPools','bettingPools','selectionParameters','activeMode','selected']);
 const filterKey=k=>!fields.includes(k)&&/^(te_|zm3_|lx_|l2_|pt_|z2_|tc_|tailStudy|exactTripleMode|exactTailOnly|exclusionNegative|z3GroupDraft59|applied137_(?:modes|clock)$|intersectionDrafts$|practical_[a-z0-9_]+)/.test(k)&&!/(password|secret|token|api.?key)/i.test(k),filters=up=>Object.fromEntries(Object.entries(up).filter(([k])=>filterKey(k)));
 const archiveKeys={
+ fourSources166:['key','lot','source','url','targetPeriod','fields','capturedAt','preDraw','origin','raw'],
  imageMaterial165:['key','lot','targetPeriod','source','fields','verifiedAt','rawText','preDraw','origin'],
  intersectionHistory:['key','lot','targetPeriod','game','texts','sources','result','createdAt'],
  sourceIntersectionHistory:['key','lot','period','items','pool','savedAt'],
@@ -21,6 +22,7 @@ const anyBallOrAnimal=v=>ball(v)||animal(v);
 const numberPool=(xs,test=ball)=>Array.isArray(xs)&&xs.length<=49&&xs.every(test)&&new Set(xs).size===xs.length;
 const draw=r=>plain(r)&&numberPool(r.n)&&r.n.length===6&&ball(r.t)&&!r.n.includes(r.t);
 function archived(field,record,lot){
+ if(field==='fourSources166')return (root.FourSource166||(typeof require==='function'?require('./four-source166'):null)).validate(record,lot);
  if(field==='imageMaterial165')return (root.ImageMaterialAudit165||(typeof require==='function'?require('./image-material-audit165'):null)).validate(record,lot);
  if(!plain(record)||(record.lot===undefined?!['lx9_history','z3l_history','lx5_history'].includes(field):record.lot!==lot)||
   !Number.isInteger(vault.archivePeriod(record))||vault.archivePeriod(record)<1)throw Error('发现彩种、期号或格式有误的历史资料');
