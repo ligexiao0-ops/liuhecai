@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.66">
+<meta name="app-version" content="10.1011.67">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -19168,6 +19168,7 @@ const TABS=[
 ];
 let activeTab='rec';
 function render(){
+  if(window.FourSourceUI166)FourSourceUI166.expireApplied();
   // 【v10.0805.03】开奖记录Tab始终用全量数据（防止录入误判）；其余分析Tab全程运行在回退窗口内，
   // 使特码/三中三/五连肖等所有推荐都按该轮次重算。
   var __w=(activeTab==='rec')?false:winApply();
@@ -19691,8 +19692,8 @@ if(_authed){
 <script src="prediction-review-ui.js?v=10101147"></script>
 <script src="image-material-audit165.js?v=10101165"></script>
 <script src="image-material-audit-ui165.js?v=10101165"></script>
-<script src="four-source166.js?v=10101166"></script>
-<script src="four-source-ui166.js?v=10101166"></script>
+<script src="four-source166.js?v=10101167"></script>
+<script src="four-source-ui166.js?v=10101167"></script>
 <script src="image-batch.js?v=10101120"></script>
 <script src="source-intersection.js?v=10101120"></script>
 <script src="source-slots.js?v=10101120"></script>

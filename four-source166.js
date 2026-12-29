@@ -6,10 +6,12 @@ const S={
  S3:{label:'第三站 · 36码',url:'https://yyaaff018899.49018899gg.app:8450/ok.html',size:36},
  S4:{label:'第四站 · 三中二／三连尾／三连肖',url:'https://kbqrgzhbxp.19333hi.app:2768/index.html'}
 };
-const defs={pool:{label:'特码号码范围',kind:'number',special:true},size:{label:'大小',kind:'text',valid:'大小'},parity:{label:'单双',kind:'text',valid:'单双'},sumParity:{label:'合数单双',kind:'text',valid:'单双'},wave:{label:'波色',kind:'text',valid:'红蓝绿'},element:{label:'五行',kind:'text',valid:'金木水火土'},zodiac:{label:'生肖',kind:'text',valid:'鼠牛虎兔龙蛇马羊猴鸡狗猪'},tail:{label:'尾数',kind:'digit',max:9},head:{label:'头数',kind:'digit',max:4},family:{label:'家野',kind:'text',valid:'家野'},z3in2:{label:'平特三中二',kind:'number',group:true},tail3:{label:'平特三连尾',kind:'digit',max:9,group:true},lx3:{label:'三连肖',kind:'text',valid:'鼠牛虎兔龙蛇马羊猴鸡狗猪',group:true},note:{label:'组合提示原文',kind:'note'}};
+const defs={pool:{label:'特码号码范围',kind:'number',special:true},size:{label:'大小',kind:'text',valid:'大小'},parity:{label:'单双',kind:'text',valid:'单双'},sumParity:{label:'合数单双',kind:'text',valid:'单双'},wave:{label:'波色',kind:'text',valid:'红蓝绿'},element:{label:'五行',kind:'text',valid:'金木水火土'},zodiac:{label:'生肖',kind:'text',valid:'鼠牛虎兔龙蛇马羊猴鸡狗猪'},tail:{label:'尾数',kind:'digit',max:9},head:{label:'头数',kind:'digit',max:4},family:{label:'家野',kind:'text',valid:'家野'},z3in2:{label:'平特三中二',kind:'number',group:true},tail3:{label:'平特三连尾',kind:'digit',max:9,group:true},lx3:{label:'三连肖',kind:'text',valid:'鼠牛虎兔龙蛇马羊猴鸡狗猪',group:true},fiveNo:{label:'五不中',kind:'number'},riddle:{label:'刘伯温解一句玄机',kind:'note'},note:{label:'组合提示原文',kind:'note'}};
 const uniq=a=>[...new Set(a)],fmt=x=>typeof x==='number'?String(x).padStart(2,'0'):String(x),trim=s=>String(s||'').trim();
 function normalize(s){return String(s||'').normalize('NFKC').replace(/[龍馬雞豬殺碼綠藍頭數複復連平特]/g,c=>({'龍':'龙','馬':'马','雞':'鸡','豬':'猪','殺':'杀','碼':'码','綠':'绿','藍':'蓝','頭':'头','數':'数','複':'复','復':'复','連':'连'}[c]||c));}
 function classify(label,source){let l=normalize(label).replace(/\s/g,'');if(l.length>80)return null;
+ if(source==='S4'&&/[五5]不中/.test(l))return {key:'fiveNo',action:'exclude'};
+ if(source==='S4'&&/刘伯温|解一句玄机/.test(l))return {key:'riddle',action:'track'};
  if(/组合提示|原图提示|原文备注/.test(l))return {key:'note',action:'track'};
  const g=/三中二|3中2/.test(l)?'z3in2':/三连尾|3连尾/.test(l)?'tail3':/三连肖|3连肖/.test(l)?'lx3':null;
  if(g)return source==='S4'?{key:g,action:'track'}:null;
@@ -22,7 +24,7 @@ function classify(label,source){let l=normalize(label).replace(/\s/g,'');if(l.le
 function labelClean(s){return normalize(s).replace(/[【】\[\]《》]/g,'').trim().slice(0,80);}
 function values(key,body){const def=defs[key];let s=normalize(body).replace(/(?:特开|开奖结果|开奖|开出|开码)\s*[:：]?[^\n]*$/,'').replace(/(?:第\s*)?\d{1,2}\s*组\s*[:：.)、]?\s*/,'').trim();
  if(!s)return [];
- if(def.kind==='note')return [s.slice(0,160)];
+ if(def.kind==='note')return [s.slice(0,key==='riddle'?1000:160)];
  if(def.kind==='number'){
   // Ranges, glued digit strings and narrative text are not valid number pools.
   if(/\d\s*[-—~至]\s*\d|\d{3,}/.test(s))return [];
@@ -43,14 +45,16 @@ function values(key,body){const def=defs[key];let s=normalize(body).replace(/(?:
  return s&&[...s].every(v=>def.valid.includes(v))?[...s]:[];
 }
 function canonicalField(f,source){const d=defs[f.key];if(!d||!Array.isArray(f.groups)||!f.groups.length||f.groups.length>20||typeof f.label!=='string'||!f.label.trim()||f.label.length>80)throw Error('栏目格式有误');
- if(d.group&&source!=='S4'||f.key==='pool'&&!S[source]?.size)throw Error('该栏目与来源不一致');
+ if((d.group||['fiveNo','riddle'].includes(f.key))&&source!=='S4'||f.key==='pool'&&!S[source]?.size)throw Error('该栏目与来源不一致');
  const groups=f.groups.map(raw=>{
   if(!Array.isArray(raw)||!raw.length||raw.length>49)throw Error('空白或过长的栏目');
   let a=raw.map(v=>['text','note'].includes(d.kind)?String(v):Number(v));
-  if(a.some(v=>d.kind==='note'?!v.trim()||v.length>160:d.kind==='text'?v.length!==1||!d.valid.includes(v):!Number.isInteger(v)||v<(d.kind==='digit'?0:1)||v>(d.kind==='digit'?d.max:49)))throw Error('栏目值无效');
+  if(a.some(v=>d.kind==='note'?!v.trim()||v.length>(f.key==='riddle'?1000:160):d.kind==='text'?v.length!==1||!d.valid.includes(v):!Number.isInteger(v)||v<(d.kind==='digit'?0:1)||v>(d.kind==='digit'?d.max:49)))throw Error('栏目值无效');
   if(d.group&&(f.key==='tail3'?(a.length<3||a.length>10||uniq(a).length!==a.length):(a.length!==3||uniq(a).length!==3)))throw Error('组合必须保持原分组；三中二／三连肖为3个不同值，三连尾可为3至10个不同尾数');
   return a;
  });
+ if(f.key==='fiveNo'&&(groups.length!==1||groups[0].length!==5||uniq(groups[0]).length!==5))throw Error('五不中必须为5个不同号码');
+ if(f.key==='riddle'&&(groups.length!==1||groups[0].length!==1))throw Error('玄机须保留一份原文');
  if(!d.group&&groups.length!==1)throw Error('一个属性栏只能有一份值');
  const warnings=[];
  if(f.key==='pool'&&(groups[0].length!==S[source].size||uniq(groups[0]).length!==S[source].size))warnings.push('原栏'+groups[0].length+'项、去重'+uniq(groups[0]).length+'项，应为'+S[source].size+'码，不参加三网交集');
@@ -65,7 +69,7 @@ function parse(text,source,issue){if(!S[source]||!C.validIssue(issue))throw Erro
   // Explicit [x x x] brackets delimit separate groups; no splitting a glued list by assumed counts.
   const bracket=[...body.matchAll(/[【\[(]([^】\])]+)[】\])]/g)];if(bracket.length>1)parts=bracket.map(x=>x[1]);
   for(const p of parts){const a=values(current.key,p);if((current.key==='tail3'?a.length>=3&&a.length<=10&&uniq(a).length===a.length:a.length===3&&uniq(a).length===3))current.groups.push(a);else if(p.trim())warnings.push(current.label+'有一组未可靠识别：'+p.slice(0,90));}}
-  else{const a=values(current.key,body);if(a.length){if(!current.groups.length)current.groups=[[]];current.groups[0].push(...a);}else if(body.trim())warnings.push(current.label+'有未可靠识别的内容');}
+  else{if(current.key==='riddle'){const v=trim(body);if(v)current.groups=[[((current.groups[0]?.[0]||'')+'\n'+v).trim().slice(0,1000)]];return;}const a=values(current.key,body);if(a.length){if(!current.groups.length)current.groups=[[]];current.groups[0].push(...a);}else if(body.trim())warnings.push(current.label+'有未可靠识别的内容');}
  }
  for(let line of lines){line=line.trim();if(!line)continue;
   // Historical periods and explicit dates cannot leak into current inputs.
@@ -87,7 +91,7 @@ function parse(text,source,issue){if(!S[source]||!C.validIssue(issue))throw Erro
 }
 function validate(r,lot){if(!r||r.lot!==lot||!['xa','la','gc','xgc'].includes(lot)||!S[r.source]||!C.validIssue(r.targetPeriod)||!Array.isArray(r.fields)||!r.fields.length||r.fields.length>40||!Number.isFinite(Date.parse(r.capturedAt)))throw Error('来源、彩种、期号或栏目不合法');
  const fields=r.fields.map(f=>canonicalField(f,r.source)),key='source166:'+lot+':'+r.source+':'+r.targetPeriod+':'+JSON.stringify(fields.map(f=>[f.key,f.label,f.action,f.groups]));
- if(key.length>4200)throw Error('单份资料过大，请拆分栏目');
+ if(key.length>7500)throw Error('单份资料过大，请拆分栏目');
  return {key,lot,source:r.source,url:S[r.source].url,targetPeriod:Number(r.targetPeriod),fields,capturedAt:r.capturedAt,preDraw:r.preDraw===true,origin:r.origin==='auto'?'auto':'manual',raw:trim(r.raw).slice(0,2800)};
 }
 function make(parsed,lot,{raw='',now=Date.now(),next=null,day=null,settled=false}={}){if(!parsed.found)throw Error('未确认正文期号，不能保存');const date=C.day(day),cut=date?Date.parse(date+'T21:30:00+08:00'):NaN;return validate({lot,source:parsed.source,targetPeriod:parsed.issue,fields:parsed.fields,capturedAt:new Date(now).toISOString(),preDraw:!settled&&next===parsed.issue&&Number.isFinite(cut)&&now<cut,raw},lot);}
@@ -101,7 +105,7 @@ function cacheIssue(row){const t=Date.parse(row.capturedAt),p=Number(row.period)
  const day=new Date(t+8*3600000).toISOString().slice(0,10),y=+day.slice(0,4),stamp=Date.parse(day);const options=[y-1,y,y+1].map(year=>({year,date:new Date(Date.UTC(year,0,p)).toISOString().slice(0,10)})).filter(x=>x.date.slice(0,4)===String(x.year)).map(x=>({...x,dist:Math.abs(Date.parse(x.date)-stamp)})).sort((a,b)=>a.dist-b.dist);
  return options[0]&&options[0].dist<=7*86400000?options[0].year*1000+p:null;
 }
-function autoField(e,source){if(!e||e.status==='pending'||e.struck)return null;const title=normalize(e.title||''),raw=normalize(e.predictionText||e.rawText||''),brackets=[...raw.matchAll(/[【\[〖〔]([^】\]〗〕]+)[】\]〗〕]/g)].map(m=>m[1]);
+function autoField(e,source){if(!e||e.status==='pending'||e.struck)return null;const x=e.extraEvidence; if(source==='S4'&&x?.kind==='five')return canonicalField({key:'fiveNo',label:'五不中',action:'exclude',groups:[x.values]},source);if(source==='S4'&&x?.kind==='riddle')return canonicalField({key:'riddle',label:'刘伯温解一句玄机',action:'track',groups:[[x.values]]},source);const title=normalize(e.title||''),raw=normalize(e.predictionText||e.rawText||''),brackets=[...raw.matchAll(/[【\[〖〔]([^】\]〗〕]+)[】\]〗〕]/g)].map(m=>m[1]);
  const isZ3=source==='S4'&&/三中二|3中2/.test(title),isLX=source==='S4'&&/三连肖|3连肖/.test(title),isTail=source==='S4'&&(/平特三连尾|三连尾/.test(raw)||/三连尾/.test(title));
  if(isZ3||isLX||isTail){const key=isZ3?'z3in2':isLX?'lx3':'tail3',groups=[];
   for(const b of brackets){const a=values(key,b);if(key==='tail3'?a.length>=3&&a.length<=10&&uniq(a).length===a.length:a.length===3&&uniq(a).length===3)groups.push(a);}
@@ -135,6 +139,7 @@ function intersectionAudit(records,rows,lot){const dm=drawMap(rows),issues=uniq(
  out.push({issue,preDraw,pools:x.pools,all:x.all,actual:d.t,hit:x.all.includes(d.t),baseline:x.all.length/49});}
  return out;}
 function score(f,draw,attr){const d=defs[f.key],pool=f.groups[0],balls=[...draw.n,draw.t],date=draw.d||draw.date;
+ if(f.key==='fiveNo'){const normalHits=draw.n.filter(n=>pool.includes(n)),specialHit=pool.includes(draw.t);return {group:false,fiveNo:true,normalHits,specialHit,normalZero:normalHits.length===0,allZero:normalHits.length===0&&!specialHit};}
  if(d.group){const set=f.key==='lx3'?uniq(balls.map(n=>attr(n,date,'zodiac'))):f.key==='tail3'?uniq(draw.n.map(n=>n%10)):draw.n;const extra=f.key==='tail3'?uniq(balls.map(n=>n%10)):null;if(set.includes('?')||set.includes(null))return null;
   const hits=f.groups.map(g=>g.filter(v=>set.includes(v)).length),need=f.key==='z3in2'?2:3;
   return {group:true,hits,full:hits.filter(n=>n>=need).length,zero:hits.filter(n=>n===0).length,groupCount:hits.length,complete6:f.key==='tail3'?null:hits.length===6,extra:extra?f.groups.map(g=>g.filter(v=>extra.includes(v)).length):null};}
@@ -142,6 +147,10 @@ function score(f,draw,attr){const d=defs[f.key],pool=f.groups[0],balls=[...draw.
  let baseline=null;const all=Array.from({length:49},(_,i)=>f.key==='pool'?i+1:attr(i+1,date,f.key));if(all.every(a=>a!=null&&a!=='?'&&a!=='待核对')){const coverage=all.filter(v=>pool.includes(v)).length/49;baseline=f.action==='exclude'?1-coverage:coverage;}
  return {group:false,actual,pass,actualHit,baseline};
 }
-function audit(records,rows,lot,attr){const {map,conflict}=drawMap(rows),groups=new Map();for(const e of selected(records,lot)){const {r,f}=e;if(f.key==='note')continue;const id=JSON.stringify([r.source,f.key,f.label,f.action]);const g=groups.get(id)||{source:r.source,key:f.key,label:f.label,action:f.action,pending:0,conflict:0,unmapped:0,incomplete:0,events:[]};groups.set(id,g);if(e.conflict||conflict.has(r.targetPeriod)){g.conflict++;continue;}if(f.key==='pool'&&f.warnings.length){g.incomplete++;continue;}const draw=map.get(r.targetPeriod);if(!draw){g.pending++;continue;}const result=score(f,draw,attr);if(!result){g.unmapped++;continue;}g.events.push({issue:r.targetPeriod,preDraw:e.preDraw&&Date.parse(r.capturedAt)<Date.parse(C.day(draw.d||draw.date)+'T21:30:00+08:00'),groups:f.groups,warnings:f.warnings,...result});}return [...groups.values()];}
-const api={S,defs,normalize,parse,validate,make,intersection,intersectionAudit,drawMap,audit,score,fmt,selected,fromCache,mergeAuto};root.FourSource166=api;if(typeof module!=='undefined')module.exports=api;
+function audit(records,rows,lot,attr){const {map,conflict}=drawMap(rows),groups=new Map();for(const e of selected(records,lot)){const {r,f}=e;if(['note','riddle'].includes(f.key))continue;const id=JSON.stringify([r.source,f.key,f.label,f.action]);const g=groups.get(id)||{source:r.source,key:f.key,label:f.label,action:f.action,pending:0,conflict:0,unmapped:0,incomplete:0,events:[]};groups.set(id,g);if(e.conflict||conflict.has(r.targetPeriod)){g.conflict++;continue;}if(f.key==='pool'&&f.warnings.length){g.incomplete++;continue;}const draw=map.get(r.targetPeriod);if(!draw){g.pending++;continue;}const result=score(f,draw,attr);if(!result){g.unmapped++;continue;}g.events.push({issue:r.targetPeriod,preDraw:e.preDraw&&Date.parse(r.capturedAt)<Date.parse(C.day(draw.d||draw.date)+'T21:30:00+08:00'),groups:f.groups,warnings:f.warnings,...result});}return [...groups.values()];}
+// Keep each original three-zodiac group independent; never flatten the six groups.
+function groupRules(f){if(f?.key!=='lx3'||f.groups.length!==6||f.groups.some(g=>g.length!==3||uniq(g).length!==3||g.some(z=>!defs.lx3.valid.includes(z))))throw Error('必须取得原站完整6组三连肖');return f.groups.map(g=>({zods:g.slice(),max:2}));}
+function groupEqual(a,b){return (a?.min||0)===(b?.min||0)&&Number(a?.max??a?.limit)===Number(b?.max??b?.limit)&&Array.isArray(a?.zods)&&Array.isArray(b?.zods)&&a.zods.length===b.zods.length&&a.zods.every(z=>b.zods.includes(z));}
+function ruleCopy(f){if(f.key==='lx3')return f.groups.map(g=>'【'+g.join('')+'】 最多2肖').join('\n');if(f.key==='z3in2')return f.groups.map(g=>'【'+g.map(fmt).join(' ')+'】').join('\n');return f.groups.map(g=>g.map(v=>defs[f.key]?.kind==='digit'?String(v):fmt(v)).join('、')).join('\n');}
+const api={S,defs,normalize,parse,validate,make,intersection,intersectionAudit,drawMap,audit,score,fmt,selected,fromCache,mergeAuto,groupRules,groupEqual,ruleCopy};root.FourSource166=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
