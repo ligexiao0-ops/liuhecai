@@ -5,7 +5,7 @@
       "lot": "xa",
       "url": "https://qwea2a.88869.shop/index.htm",
       "period": 363,
-      "capturedAt": "2026-12-28T18:56:26.452714+00:00",
+      "capturedAt": "2026-12-29T10:34:46.350581+00:00",
       "entries": [
         {
           "lot": "xa",
@@ -1062,7 +1062,7 @@
       "lot": "xa",
       "url": "https://brhgbur.00279.shop/index.htm",
       "period": 363,
-      "capturedAt": "2026-12-28T18:56:55.974964+00:00",
+      "capturedAt": "2026-12-29T10:35:09.739750+00:00",
       "entries": [
         {
           "lot": "xa",
@@ -2412,7 +2412,7 @@
       "lot": "la",
       "url": "https://qwea2a.88869.shop/lam.htm",
       "period": 363,
-      "capturedAt": "2026-12-28T18:57:18.388964+00:00",
+      "capturedAt": "2026-12-29T10:35:15.418781+00:00",
       "entries": [
         {
           "lot": "la",
@@ -2862,7 +2862,7 @@
       "lot": "la",
       "url": "https://brhgbur.00279.shop/lam.htm",
       "period": 363,
-      "capturedAt": "2026-12-28T18:57:38.990469+00:00",
+      "capturedAt": "2026-12-29T10:35:33.275633+00:00",
       "entries": [
         {
           "lot": "la",
@@ -4153,25 +4153,644 @@
       "lot": "xa",
       "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
       "period": 363,
-      "capturedAt": "2026-12-28T18:57:41.328416+00:00",
+      "capturedAt": "2026-12-29T10:35:35.530898+00:00",
       "entries": [
+        {
+          "lot": "xa",
+          "period": 363,
+          "title": "5肖",
+          "predictionText": "羊兔鼠狗蛇",
+          "numbers": [],
+          "zodiacs": [
+            "羊",
+            "兔",
+            "鼠",
+            "狗",
+            "蛇"
+          ],
+          "game": "te",
+          "action": "track",
+          "status": "needs_review",
+          "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
+          "rawText": "\n\n363期五肖[羊兔鼠狗蛇]\n\n5码(36 28 31 33 38)\n",
+          "struck": false,
+          "colors": [],
+          "structuredClaim": {
+            "kind": "生肖",
+            "values": [
+              "羊",
+              "兔",
+              "鼠",
+              "狗",
+              "蛇"
+            ],
+            "game": "te",
+            "action": "track",
+            "period": 363,
+            "label": "5肖"
+          },
+          "attribute": {
+            "kind": "生肖",
+            "values": [
+              "羊",
+              "兔",
+              "鼠",
+              "狗",
+              "蛇"
+            ]
+          },
+          "alternateUrls": []
+        },
+        {
+          "lot": "xa",
+          "period": 363,
+          "title": "5码",
+          "predictionText": "36 28 31 33 38",
+          "numbers": [
+            36,
+            28,
+            31,
+            33,
+            38
+          ],
+          "zodiacs": [],
+          "game": "te",
+          "action": "track",
+          "status": "needs_review",
+          "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
+          "rawText": "\n\n363期五肖[羊兔鼠狗蛇]\n\n5码(36 28 31 33 38)\n",
+          "struck": false,
+          "colors": [],
+          "structuredClaim": {
+            "kind": "号码",
+            "values": [
+              36,
+              28,
+              31,
+              33,
+              38
+            ],
+            "game": "te",
+            "action": "track",
+            "period": 363,
+            "label": "5码"
+          },
+          "attribute": {
+            "kind": "号码",
+            "values": [
+              36,
+              28,
+              31,
+              33,
+              38
+            ]
+          }
+        },
+        {
+          "lot": "xa",
+          "period": 363,
+          "title": "3肖",
+          "predictionText": "羊兔鼠",
+          "numbers": [],
+          "zodiacs": [
+            "羊",
+            "兔",
+            "鼠"
+          ],
+          "game": "te",
+          "action": "track",
+          "status": "needs_review",
+          "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
+          "rawText": "\n\n363期三肖[羊兔鼠]\n\n3码(36 28 31)\n",
+          "struck": false,
+          "colors": [],
+          "structuredClaim": {
+            "kind": "生肖",
+            "values": [
+              "羊",
+              "兔",
+              "鼠"
+            ],
+            "game": "te",
+            "action": "track",
+            "period": 363,
+            "label": "3肖"
+          },
+          "attribute": {
+            "kind": "生肖",
+            "values": [
+              "羊",
+              "兔",
+              "鼠"
+            ]
+          },
+          "alternateUrls": []
+        },
+        {
+          "lot": "xa",
+          "period": 363,
+          "title": "3码",
+          "predictionText": "36 28 31",
+          "numbers": [
+            36,
+            28,
+            31
+          ],
+          "zodiacs": [],
+          "game": "te",
+          "action": "track",
+          "status": "needs_review",
+          "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
+          "rawText": "\n\n363期三肖[羊兔鼠]\n\n3码(36 28 31)\n",
+          "struck": false,
+          "colors": [],
+          "structuredClaim": {
+            "kind": "号码",
+            "values": [
+              36,
+              28,
+              31
+            ],
+            "game": "te",
+            "action": "track",
+            "period": 363,
+            "label": "3码"
+          },
+          "attribute": {
+            "kind": "号码",
+            "values": [
+              36,
+              28,
+              31
+            ]
+          }
+        },
+        {
+          "lot": "xa",
+          "period": 363,
+          "title": "1肖",
+          "predictionText": "羊",
+          "numbers": [],
+          "zodiacs": [
+            "羊"
+          ],
+          "game": "te",
+          "action": "track",
+          "status": "needs_review",
+          "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
+          "rawText": "\n\n363期一肖[羊]-稳准狠\n\n1码(36)-\n",
+          "struck": false,
+          "colors": [],
+          "structuredClaim": {
+            "kind": "生肖",
+            "values": [
+              "羊"
+            ],
+            "game": "te",
+            "action": "track",
+            "period": 363,
+            "label": "1肖"
+          },
+          "attribute": {
+            "kind": "生肖",
+            "values": [
+              "羊"
+            ]
+          }
+        },
+        {
+          "lot": "xa",
+          "period": 363,
+          "title": "1码",
+          "predictionText": "36",
+          "numbers": [
+            36
+          ],
+          "zodiacs": [],
+          "game": "te",
+          "action": "track",
+          "status": "needs_review",
+          "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
+          "rawText": "\n\n363期一肖[羊]-稳准狠\n\n1码(36)-\n",
+          "struck": false,
+          "colors": [],
+          "structuredClaim": {
+            "kind": "号码",
+            "values": [
+              36
+            ],
+            "game": "te",
+            "action": "track",
+            "period": 363,
+            "label": "1码"
+          },
+          "attribute": {
+            "kind": "号码",
+            "values": [
+              36
+            ]
+          }
+        },
+        {
+          "lot": "xa",
+          "period": 363,
+          "title": "10码",
+          "predictionText": "36 28 31 33 38 29 20 10 11 23 ",
+          "numbers": [
+            36,
+            28,
+            31,
+            33,
+            38,
+            29,
+            20,
+            10,
+            11,
+            23
+          ],
+          "zodiacs": [],
+          "game": "te",
+          "action": "track",
+          "status": "needs_review",
+          "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
+          "rawText": "\n363期:10码\n36 28 31 33 38 29 20 10 11 23\n?00中\n",
+          "struck": false,
+          "colors": [],
+          "structuredClaim": {
+            "kind": "号码",
+            "values": [
+              36,
+              28,
+              31,
+              33,
+              38,
+              29,
+              20,
+              10,
+              11,
+              23
+            ],
+            "game": "te",
+            "action": "track",
+            "period": 363,
+            "label": "10码"
+          },
+          "attribute": {
+            "kind": "号码",
+            "values": [
+              36,
+              28,
+              31,
+              33,
+              38,
+              29,
+              20,
+              10,
+              11,
+              23
+            ]
+          }
+        },
+        {
+          "lot": "xa",
+          "period": 363,
+          "title": "2肖",
+          "predictionText": "羊兔 ",
+          "numbers": [],
+          "zodiacs": [
+            "羊",
+            "兔"
+          ],
+          "game": "te",
+          "action": "track",
+          "status": "needs_review",
+          "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
+          "rawText": "\n363期:2肖\n羊兔\n?00中\n",
+          "struck": false,
+          "colors": [],
+          "structuredClaim": {
+            "kind": "生肖",
+            "values": [
+              "羊",
+              "兔"
+            ],
+            "game": "te",
+            "action": "track",
+            "period": 363,
+            "label": "2肖"
+          },
+          "attribute": {
+            "kind": "生肖",
+            "values": [
+              "羊",
+              "兔"
+            ]
+          },
+          "alternateUrls": []
+        },
+        {
+          "lot": "xa",
+          "period": 363,
+          "title": "7肖",
+          "predictionText": "羊兔鼠狗蛇虎猪 ",
+          "numbers": [],
+          "zodiacs": [
+            "羊",
+            "兔",
+            "鼠",
+            "狗",
+            "蛇",
+            "虎",
+            "猪"
+          ],
+          "game": "te",
+          "action": "track",
+          "status": "needs_review",
+          "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
+          "rawText": "\n363期:7肖\n羊兔鼠狗蛇虎猪\n?00中\n",
+          "struck": false,
+          "colors": [],
+          "structuredClaim": {
+            "kind": "生肖",
+            "values": [
+              "羊",
+              "兔",
+              "鼠",
+              "狗",
+              "蛇",
+              "虎",
+              "猪"
+            ],
+            "game": "te",
+            "action": "track",
+            "period": 363,
+            "label": "7肖"
+          },
+          "attribute": {
+            "kind": "生肖",
+            "values": [
+              "羊",
+              "兔",
+              "鼠",
+              "狗",
+              "蛇",
+              "虎",
+              "猪"
+            ]
+          },
+          "alternateUrls": []
+        },
+        {
+          "lot": "xa",
+          "period": 363,
+          "title": "9肖",
+          "predictionText": "羊兔鼠狗蛇虎猪鸡猴 ",
+          "numbers": [],
+          "zodiacs": [
+            "羊",
+            "兔",
+            "鼠",
+            "狗",
+            "蛇",
+            "虎",
+            "猪",
+            "鸡",
+            "猴"
+          ],
+          "game": "te",
+          "action": "track",
+          "status": "needs_review",
+          "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
+          "rawText": "\n363期:9肖\n羊兔鼠狗蛇虎猪鸡猴\n?00中\n",
+          "struck": false,
+          "colors": [],
+          "structuredClaim": {
+            "kind": "生肖",
+            "values": [
+              "羊",
+              "兔",
+              "鼠",
+              "狗",
+              "蛇",
+              "虎",
+              "猪",
+              "鸡",
+              "猴"
+            ],
+            "game": "te",
+            "action": "track",
+            "period": 363,
+            "label": "9肖"
+          },
+          "attribute": {
+            "kind": "生肖",
+            "values": [
+              "羊",
+              "兔",
+              "鼠",
+              "狗",
+              "蛇",
+              "虎",
+              "猪",
+              "鸡",
+              "猴"
+            ]
+          },
+          "alternateUrls": []
+        },
+        {
+          "lot": "xa",
+          "period": 363,
+          "title": "单数10码",
+          "predictionText": "31.43.09.21.05.17.11.23.03.15 ",
+          "numbers": [
+            31,
+            43,
+            9,
+            21,
+            5,
+            17,
+            11,
+            23,
+            3,
+            15
+          ],
+          "zodiacs": [],
+          "game": "te",
+          "action": "track",
+          "status": "needs_review",
+          "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
+          "rawText": "\n363期\n单:31.43.09.21.05.17.11.23.03.15\n特开?00准",
+          "struck": false,
+          "colors": [],
+          "structuredClaim": {
+            "kind": "号码",
+            "values": [
+              31,
+              43,
+              9,
+              21,
+              5,
+              17,
+              11,
+              23,
+              3,
+              15
+            ],
+            "game": "te",
+            "action": "track",
+            "period": 363,
+            "label": "单数10码"
+          },
+          "attribute": {
+            "kind": "号码",
+            "values": [
+              31,
+              43,
+              9,
+              21,
+              5,
+              17,
+              11,
+              23,
+              3,
+              15
+            ]
+          }
+        },
+        {
+          "lot": "xa",
+          "period": 363,
+          "title": "双数10码",
+          "predictionText": "12.24.04.16.02.14.10.22.06.18\n",
+          "numbers": [
+            12,
+            24,
+            4,
+            16,
+            2,
+            14,
+            10,
+            22,
+            6,
+            18
+          ],
+          "zodiacs": [],
+          "game": "te",
+          "action": "track",
+          "status": "needs_review",
+          "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
+          "rawText": "\n363期\n单:31.43.09.21.05.17.11.23.03.15\n特开?00准",
+          "struck": false,
+          "colors": [],
+          "structuredClaim": {
+            "kind": "号码",
+            "values": [
+              12,
+              24,
+              4,
+              16,
+              2,
+              14,
+              10,
+              22,
+              6,
+              18
+            ],
+            "game": "te",
+            "action": "track",
+            "period": 363,
+            "label": "双数10码"
+          },
+          "attribute": {
+            "kind": "号码",
+            "values": [
+              12,
+              24,
+              4,
+              16,
+              2,
+              14,
+              10,
+              22,
+              6,
+              18
+            ]
+          }
+        },
+        {
+          "lot": "xa",
+          "period": 363,
+          "title": "复式连肖",
+          "predictionText": "狗蛇虎猪鸡猴",
+          "numbers": [],
+          "zodiacs": [
+            "狗",
+            "蛇",
+            "虎",
+            "猪",
+            "鸡",
+            "猴"
+          ],
+          "game": "lx",
+          "action": "track",
+          "status": "needs_review",
+          "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
+          "rawText": "\n363期:复试【狗蛇虎猪鸡猴】中?个\n",
+          "struck": false,
+          "colors": [],
+          "structuredClaim": {
+            "kind": "生肖",
+            "values": [
+              "狗",
+              "蛇",
+              "虎",
+              "猪",
+              "鸡",
+              "猴"
+            ],
+            "game": "lx",
+            "action": "track",
+            "period": 363,
+            "label": "复式连肖"
+          },
+          "attribute": {
+            "kind": "生肖",
+            "values": [
+              "狗",
+              "蛇",
+              "虎",
+              "猪",
+              "鸡",
+              "猴"
+            ]
+          }
+        },
         {
           "lot": "xa",
           "period": 363,
           "title": "三个半头数",
           "game": "te",
           "action": "track",
-          "predictionText": "【三个半头数】 必中头数(更-新-中)",
+          "predictionText": "【三个半头数】 必中头数(3头双-1头单-2头双)",
           "numbers": [],
           "zodiacs": [],
-          "rawText": "363期【三个半头数】开（？00）\n必中头数（更-新-中）",
+          "rawText": "363期【三个半头数】开（？00）\n必中头数（3头双-1头单-2头双）",
           "struck": false,
           "colors": [
             "#000000",
             "#0000FF"
           ],
           "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
-          "status": "pending"
+          "status": "needs_review",
+          "attribute": {
+            "kind": "头数单双",
+            "values": [
+              "3头双",
+              "1头单",
+              "2头双"
+            ]
+          }
         },
         {
           "lot": "xa",
@@ -4179,26 +4798,104 @@
           "title": "六肖18码",
           "game": "te",
           "action": "track",
-          "predictionText": "【六肖18码】 待[更.新.中]待[更.新.中]待[更.新.中]\n\n 更[更.新.中]更[更.新.中]更[更.新.中]",
-          "numbers": [],
-          "zodiacs": [],
-          "rawText": "363期【六肖⑱码】开：？00准\n\n\n\n 待[更.新.中]待[更.新.中]待[更.新.中]\n\n 更[更.新.中]更[更.新.中]更[更.新.中]",
+          "predictionText": "【六肖18码】 狗[09.21.33]虎[05.17.29]猴[11.23.35]\n\n 鼠[07.31.43]猪[08.20.32]兔[04.16.28]",
+          "numbers": [
+            9,
+            21,
+            33,
+            5,
+            17,
+            29,
+            11,
+            23,
+            35,
+            7,
+            31,
+            43,
+            8,
+            20,
+            32,
+            4,
+            16,
+            28
+          ],
+          "zodiacs": [
+            "狗",
+            "虎",
+            "猴",
+            "鼠",
+            "猪",
+            "兔"
+          ],
+          "rawText": "363期【六肖⑱码】开：？00准\n\n\n\n 狗[09.21.33]虎[05.17.29]猴[11.23.35]\n\n 鼠[07.31.43]猪[08.20.32]兔[04.16.28]",
           "struck": false,
           "colors": [
             "#009900",
             "#0000FF"
           ],
           "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
-          "status": "pending"
+          "status": "needs_review",
+          "attribute": {
+            "kind": "号码",
+            "values": [
+              9,
+              21,
+              33,
+              5,
+              17,
+              29,
+              11,
+              23,
+              35,
+              7,
+              31,
+              43,
+              8,
+              20,
+              32,
+              4,
+              16,
+              28
+            ]
+          }
+        },
+        {
+          "lot": "xa",
+          "period": 363,
+          "title": "六尾中特",
+          "game": "te",
+          "action": "track",
+          "predictionText": "六尾中特【2.4.6.8.0.9】",
+          "numbers": [],
+          "zodiacs": [],
+          "rawText": "363期:六尾中特【2.4.6.8.0.9】开:？00准",
+          "struck": false,
+          "colors": [
+            "#000000",
+            "#0000FF"
+          ],
+          "url": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
+          "status": "needs_review",
+          "attribute": {
+            "kind": "尾数",
+            "values": [
+              2,
+              4,
+              6,
+              8,
+              0,
+              9
+            ]
+          }
         }
       ],
       "errors": [],
       "resolvedUrl": "https://yyzy823.tebjz25.com:7749/ggz/wz/ggz-wz.html",
       "pageCount": 3,
       "status": "read",
-      "hash": "3c70454f6a4830509fdefccb6f4fe77353fdd09d9e549d02bb4b7397ed7ccdc5",
-      "filteredCount": 15,
-      "rawHash": "3c70454f6a4830509fdefccb6f4fe77353fdd09d9e549d02bb4b7397ed7ccdc5"
+      "hash": "38faa5bdbf83f647d9e21aeb0523cfd59fa99ab708b103d196919efebf9ed7f1",
+      "filteredCount": 7,
+      "rawHash": "38faa5bdbf83f647d9e21aeb0523cfd59fa99ab708b103d196919efebf9ed7f1"
     },
     {
       "name": "833033资料港彩",
@@ -4781,7 +5478,7 @@
       "hash": "ea06a89e50da1830812ad1f0b66bcb22fcab8d107795b9756f9870e492b5e77b",
       "rawHash": "ea06a89e50da1830812ad1f0b66bcb22fcab8d107795b9756f9870e492b5e77b",
       "attemptedPeriod": 138,
-      "lastAttemptAt": "2026-12-28T18:57:42.861755+00:00"
+      "lastAttemptAt": "2026-12-29T10:35:36.098573+00:00"
     },
     {
       "name": "00279资料港彩",
@@ -5591,14 +6288,14 @@
       "hash": "6e18dbfc06ee2b378004337fab259c337d692e64524b8e08d77d045de46ff54f",
       "rawHash": "6e18dbfc06ee2b378004337fab259c337d692e64524b8e08d77d045de46ff54f",
       "attemptedPeriod": 138,
-      "lastAttemptAt": "2026-12-28T18:57:44.651203+00:00"
+      "lastAttemptAt": "2026-12-29T10:35:37.630337+00:00"
     },
     {
       "name": "不倒翁新澳",
       "lot": "xa",
       "url": "https://kbqrgzhbxp.19333hi.app:2768/index.html",
       "period": 363,
-      "capturedAt": "2026-12-28T18:57:45.736023+00:00",
+      "capturedAt": "2026-12-29T10:35:38.364234+00:00",
       "entries": [
         {
           "lot": "xa",
@@ -6481,7 +7178,7 @@
       "lot": "la",
       "url": "https://kat3g3wc.zlvdongbinxyz456.com:3513/am.html",
       "period": 363,
-      "capturedAt": "2026-12-28T18:57:52.248515+00:00",
+      "capturedAt": "2026-12-29T10:35:43.603871+00:00",
       "entries": [
         {
           "lot": "la",
@@ -7511,7 +8208,7 @@
       "lot": "la",
       "url": "https://8my571ef.rbaxianluntanxyz890.com:9133/am.html",
       "period": 363,
-      "capturedAt": "2026-12-28T18:57:59.120160+00:00",
+      "capturedAt": "2026-12-29T10:35:50.197849+00:00",
       "entries": [
         {
           "lot": "la",
@@ -8578,7 +9275,7 @@
       "lot": "xa",
       "url": "https://bhgbg.00269.shop/index.html",
       "period": 363,
-      "capturedAt": "2026-12-28T18:58:35.584186+00:00",
+      "capturedAt": "2026-12-29T10:36:15.212049+00:00",
       "entries": [
         {
           "lot": "xa",
@@ -10366,7 +11063,73 @@
       "hash": "6056985bf0b0778f27c011e9963d9093a4e8d41f35fa2cb3d1d0848a01ac44e8",
       "rawHash": "6056985bf0b0778f27c011e9963d9093a4e8d41f35fa2cb3d1d0848a01ac44e8",
       "attemptedPeriod": 138,
-      "lastAttemptAt": "2026-12-28T18:58:53.890590+00:00"
+      "lastAttemptAt": "2026-12-29T10:36:28.340238+00:00"
+    },
+    {
+      "name": "四站第一站30码",
+      "lot": "xa",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "period": 363,
+      "capturedAt": "2026-12-29T10:36:28.897272+00:00",
+      "entries": [],
+      "errors": [
+        {
+          "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+          "error": "来源返回访问验证页"
+        },
+        {
+          "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+          "error": "未取得公开正文页面"
+        }
+      ],
+      "status": "failed",
+      "filteredCount": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "rawHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "四站第二站30码",
+      "lot": "xa",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "period": 363,
+      "capturedAt": "2026-12-29T10:36:29.542835+00:00",
+      "entries": [],
+      "errors": [
+        {
+          "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+          "error": "来源返回访问验证页"
+        },
+        {
+          "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+          "error": "未取得公开正文页面"
+        }
+      ],
+      "status": "failed",
+      "filteredCount": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "rawHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "四站第三站36码",
+      "lot": "xa",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "period": 363,
+      "capturedAt": "2026-12-29T10:36:30.106866+00:00",
+      "entries": [],
+      "errors": [
+        {
+          "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+          "error": "来源返回访问验证页"
+        },
+        {
+          "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+          "error": "未取得公开正文页面"
+        }
+      ],
+      "status": "failed",
+      "filteredCount": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "rawHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ],
   "previous": [
@@ -15783,6 +16546,441 @@
       "rawHash": "573ac57c522c79b1e8b7def61cc376bee79ac4b5a59bedeb8eecc45422e3aa78",
       "attemptedPeriod": 137,
       "lastAttemptAt": "2026-12-25T15:41:16.955611+00:00"
+    }
+  ],
+  "fourArchive166": [
+    {
+      "key": "source166:xa:S4:2026361:[[\"zodiac\",\"9肖\",\"track\",[[\"蛇\",\"兔\",\"猪\",\"鸡\",\"龙\",\"鼠\",\"羊\",\"猴\",\"牛\"]]],[\"tail3\",\"平特三连尾\",\"track\",[[3,4,5,6,8]]],[\"zodiac\",\"超准九肖\",\"track\",[[\"猴\",\"牛\",\"鸡\",\"鼠\",\"羊\",\"猪\",\"蛇\",\"兔\",\"龙\"]]],[\"zodiac\",\"(杀二肖)〖虎狗〗\",\"exclude\",[[\"虎\",\"狗\"]]],[\"zodiac\",\"9肖蛇兔猪鸡龙鼠羊猴牛\",\"track\",[[\"蛇\",\"兔\",\"猪\",\"鸡\",\"龙\",\"鼠\",\"羊\",\"猴\",\"牛\"]]],[\"tail\",\"虎01合红单1尾\",\"track\",[[0,1]]]]",
+      "lot": "xa",
+      "source": "S4",
+      "url": "https://kbqrgzhbxp.19333hi.app:2768/index.html",
+      "targetPeriod": 2026361,
+      "fields": [
+        {
+          "key": "zodiac",
+          "label": "9肖",
+          "action": "track",
+          "groups": [
+            [
+              "蛇",
+              "兔",
+              "猪",
+              "鸡",
+              "龙",
+              "鼠",
+              "羊",
+              "猴",
+              "牛"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "tail3",
+          "label": "平特三连尾",
+          "action": "track",
+          "groups": [
+            [
+              3,
+              4,
+              5,
+              6,
+              8
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "zodiac",
+          "label": "超准九肖",
+          "action": "track",
+          "groups": [
+            [
+              "猴",
+              "牛",
+              "鸡",
+              "鼠",
+              "羊",
+              "猪",
+              "蛇",
+              "兔",
+              "龙"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "zodiac",
+          "label": "(杀二肖)〖虎狗〗",
+          "action": "exclude",
+          "groups": [
+            [
+              "虎",
+              "狗"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "zodiac",
+          "label": "9肖蛇兔猪鸡龙鼠羊猴牛",
+          "action": "track",
+          "groups": [
+            [
+              "蛇",
+              "兔",
+              "猪",
+              "鸡",
+              "龙",
+              "鼠",
+              "羊",
+              "猴",
+              "牛"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "tail",
+          "label": "虎01合红单1尾",
+          "action": "track",
+          "groups": [
+            [
+              0,
+              1
+            ]
+          ],
+          "warnings": []
+        }
+      ],
+      "capturedAt": "2026-12-27T15:16:23.491957+00:00",
+      "preDraw": false,
+      "origin": "auto",
+      "raw": "361期:9肖蛇兔猪鸡龙鼠羊猴牛开:牛30\n361期：平特三连尾【3.4.5.6.8尾】准\n361期:猴牛鸡鼠羊猪蛇兔龙开:牛30中\n361期:（杀二肖）〖虎狗〗特开:牛30准\n361期:⑨肖蛇兔猪鸡龙鼠羊猴牛开:牛30\n361期虎01合红单1尾开:牛30"
+    },
+    {
+      "key": "source166:xa:S4:2026363:[[\"zodiac\",\"3肖\",\"track\",[[\"鸡\",\"羊\",\"猪\"]]],[\"zodiac\",\"5肖\",\"track\",[[\"鸡\",\"羊\",\"猪\",\"蛇\",\"兔\"]]],[\"zodiac\",\"7肖\",\"track\",[[\"鸡\",\"羊\",\"猪\",\"蛇\",\"兔\",\"龙\",\"猴\"]]],[\"zodiac\",\"9肖\",\"track\",[[\"鸡\",\"羊\",\"猪\",\"蛇\",\"兔\",\"龙\",\"猴\",\"虎\",\"牛\"]]],[\"wave\",\"蓝波\",\"track\",[[\"蓝\"]]],[\"z3in2\",\"平特三中二\",\"track\",[[34,29,13],[32,47,26],[40,39,44],[4,22,18],[15,20,36],[47,38,46]]],[\"zodiac\",\"灭庄六肖\",\"track\",[[\"羊\",\"鸡\",\"猪\",\"蛇\",\"兔\",\"龙\"]]],[\"tail3\",\"平特三连尾\",\"track\",[[0,2,4,6,8]]],[\"zodiac\",\"超准九肖\",\"track\",[[\"虎\",\"牛\",\"猴\",\"鸡\",\"猪\",\"龙\",\"羊\",\"兔\",\"蛇\"]]],[\"family\",\"野兽\",\"track\",[[\"野\"]]],[\"lx3\",\"三连肖\",\"track\",[[\"猪\",\"马\",\"鸡\"],[\"鼠\",\"兔\",\"猴\"],[\"狗\",\"牛\",\"虎\"],[\"龙\",\"蛇\",\"羊\"],[\"鸡\",\"兔\",\"蛇\"],[\"龙\",\"猴\",\"虎\"]]],[\"zodiac\",\"(杀二肖)〖马狗〗\",\"exclude\",[[\"马\",\"狗\"]]],[\"zodiac\",\"1肖敢搏-鸡-34-送老婆\",\"track\",[[\"鸡\"]]],[\"zodiac\",\"3肖鸡羊猪\",\"track\",[[\"鸡\",\"羊\",\"猪\"]]],[\"zodiac\",\"5肖鸡羊猪蛇兔\",\"track\",[[\"鸡\",\"羊\",\"猪\",\"蛇\",\"兔\"]]],[\"zodiac\",\"7肖鸡羊猪蛇兔龙猴\",\"track\",[[\"鸡\",\"羊\",\"猪\",\"蛇\",\"兔\",\"龙\",\"猴\"]]],[\"zodiac\",\"9肖鸡羊猪蛇兔龙猴虎牛\",\"track\",[[\"鸡\",\"羊\",\"猪\",\"蛇\",\"兔\",\"龙\",\"猴\",\"虎\",\"牛\"]]],[\"tail\",\"马01合红单1尾\",\"track\",[[0,1]]]]",
+      "lot": "xa",
+      "source": "S4",
+      "url": "https://kbqrgzhbxp.19333hi.app:2768/index.html",
+      "targetPeriod": 2026363,
+      "fields": [
+        {
+          "key": "zodiac",
+          "label": "3肖",
+          "action": "track",
+          "groups": [
+            [
+              "鸡",
+              "羊",
+              "猪"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "zodiac",
+          "label": "5肖",
+          "action": "track",
+          "groups": [
+            [
+              "鸡",
+              "羊",
+              "猪",
+              "蛇",
+              "兔"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "zodiac",
+          "label": "7肖",
+          "action": "track",
+          "groups": [
+            [
+              "鸡",
+              "羊",
+              "猪",
+              "蛇",
+              "兔",
+              "龙",
+              "猴"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "zodiac",
+          "label": "9肖",
+          "action": "track",
+          "groups": [
+            [
+              "鸡",
+              "羊",
+              "猪",
+              "蛇",
+              "兔",
+              "龙",
+              "猴",
+              "虎",
+              "牛"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "wave",
+          "label": "蓝波",
+          "action": "track",
+          "groups": [
+            [
+              "蓝"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "z3in2",
+          "label": "平特三中二",
+          "action": "track",
+          "groups": [
+            [
+              34,
+              29,
+              13
+            ],
+            [
+              32,
+              47,
+              26
+            ],
+            [
+              40,
+              39,
+              44
+            ],
+            [
+              4,
+              22,
+              18
+            ],
+            [
+              15,
+              20,
+              36
+            ],
+            [
+              47,
+              38,
+              46
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "zodiac",
+          "label": "灭庄六肖",
+          "action": "track",
+          "groups": [
+            [
+              "羊",
+              "鸡",
+              "猪",
+              "蛇",
+              "兔",
+              "龙"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "tail3",
+          "label": "平特三连尾",
+          "action": "track",
+          "groups": [
+            [
+              0,
+              2,
+              4,
+              6,
+              8
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "zodiac",
+          "label": "超准九肖",
+          "action": "track",
+          "groups": [
+            [
+              "虎",
+              "牛",
+              "猴",
+              "鸡",
+              "猪",
+              "龙",
+              "羊",
+              "兔",
+              "蛇"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "family",
+          "label": "野兽",
+          "action": "track",
+          "groups": [
+            [
+              "野"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "lx3",
+          "label": "三连肖",
+          "action": "track",
+          "groups": [
+            [
+              "猪",
+              "马",
+              "鸡"
+            ],
+            [
+              "鼠",
+              "兔",
+              "猴"
+            ],
+            [
+              "狗",
+              "牛",
+              "虎"
+            ],
+            [
+              "龙",
+              "蛇",
+              "羊"
+            ],
+            [
+              "鸡",
+              "兔",
+              "蛇"
+            ],
+            [
+              "龙",
+              "猴",
+              "虎"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "zodiac",
+          "label": "(杀二肖)〖马狗〗",
+          "action": "exclude",
+          "groups": [
+            [
+              "马",
+              "狗"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "zodiac",
+          "label": "1肖敢搏-鸡-34-送老婆",
+          "action": "track",
+          "groups": [
+            [
+              "鸡"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "zodiac",
+          "label": "3肖鸡羊猪",
+          "action": "track",
+          "groups": [
+            [
+              "鸡",
+              "羊",
+              "猪"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "zodiac",
+          "label": "5肖鸡羊猪蛇兔",
+          "action": "track",
+          "groups": [
+            [
+              "鸡",
+              "羊",
+              "猪",
+              "蛇",
+              "兔"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "zodiac",
+          "label": "7肖鸡羊猪蛇兔龙猴",
+          "action": "track",
+          "groups": [
+            [
+              "鸡",
+              "羊",
+              "猪",
+              "蛇",
+              "兔",
+              "龙",
+              "猴"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "zodiac",
+          "label": "9肖鸡羊猪蛇兔龙猴虎牛",
+          "action": "track",
+          "groups": [
+            [
+              "鸡",
+              "羊",
+              "猪",
+              "蛇",
+              "兔",
+              "龙",
+              "猴",
+              "虎",
+              "牛"
+            ]
+          ],
+          "warnings": []
+        },
+        {
+          "key": "tail",
+          "label": "马01合红单1尾",
+          "action": "track",
+          "groups": [
+            [
+              0,
+              1
+            ]
+          ],
+          "warnings": []
+        }
+      ],
+      "capturedAt": "2026-12-28T18:57:45.736023+00:00",
+      "preDraw": true,
+      "origin": "auto",
+      "raw": "363期:3肖鸡羊猪开:?00\n363期:5肖鸡羊猪蛇兔开:?00\n363期:7肖鸡羊猪蛇兔龙猴开:?00\n363期:9肖鸡羊猪蛇兔龙猴虎牛开:?00\n363期:一波中特【蓝波】开:？00准\n363期:【三中二/21.9倍】\n \n 【34 29 13】【32 47 26】【40 39 44】\n【04 22 18】【15 20 36】【47 38 46】\n\n 开：00-00-00-00-00-00-特00\n长期心水339933.com免费跟踪\n363期:灭庄六肖【羊鸡猪蛇兔龙】开:？00准\n363期：平特三连尾【0.2.4.6.8尾】准\n363期:虎牛猴鸡猪龙羊兔蛇开:？00中\n363期:家野中特【野兽】开:？00准\n363期:【三连肖/11.12倍】\n\n 【猪马鸡】【鼠兔猴】【狗牛虎】\n【龙蛇羊】【鸡兔蛇】【龙猴虎】\n开：？-？-？-？-？-？-特？\n100元/组-中?组赚000理性投注,永不翻车!\n363期:（杀二肖）〖马狗〗特开:？00准\n363期:①肖敢搏-鸡-34-送老婆开:？00\n363期:③肖鸡羊猪开:？00\n363期:⑤肖鸡羊猪蛇兔开:？00\n363期:⑦肖鸡羊猪蛇兔龙猴开:？00\n363期:⑨肖鸡羊猪蛇兔龙猴虎牛开:？00\n363期马01合红单1尾开:？00"
     }
   ]
 }
