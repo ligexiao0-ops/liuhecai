@@ -5,6 +5,28 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const supported=['xa','gc'];
 const selection=new Map();
 const cache=new Map();
+const fixedDrafts64=new Map();
+const padded64=xs=>xs.map(n=>String(n).padStart(2,'0')).join('、');
+function parseFixed64(text){
+ const tokens=String(text??'').trim().split(/[\s,，、;；]+/).filter(Boolean);
+ if(!tokens.length||tokens.some(x=>!/^\d{1,2}$/.test(x)||+x<1||+x>49))return null;
+ return [...new Set(tokens.map(Number))];
+}
+function fixedControls64(pool,game,row,reference,data){
+ if(!Array.isArray(pool)||!pool.length)return '';
+ const id=[data.lot,data.period,row.slot,game,reference.stamp].join('|');
+ const draft=fixedDrafts64.get(id)??padded64(pool);
+ const context={lot:data.lot,targetPeriod:+data.period,sourcePeriod:+data.period,slot:row.slot,kind:game==='z3'?'normal':'special',
+  referenceMode:'current',sourceSettled:!!data.result||!!reference.grade||!!data.conflict,observer:!!row.closing,
+  validUntil:Date.parse(reference.day+'T21:30:00+08:00')};
+ const current=context.lot===CUR_LOT&&context.targetPeriod===Number(NEXT)&&!context.sourceSettled&&!context.observer&&
+  (Number.isFinite(context.validUntil)&&Date.now()<context.validUntil)&&(typeof winCurOff!=='function'||winCurOff()===0);
+ return '<div class="fixed64-controls" data-fixed64-id="'+esc(id)+'" data-fixed64-game="'+game+'" data-fixed64-context="'+esc(JSON.stringify(context))+'">'+
+  '<input type="text" inputmode="text" aria-label="'+(game==='z3'?'正码':'特码')+'操作号码" data-fixed64-input value="'+esc(draft)+'" style="min-width:110px;width:100%;max-width:260px;font-size:12px" /> '+
+  '<button type="button" data-fixed64-op="copy">复制</button> <button type="button" data-fixed64-op="paste">粘贴</button> '+
+  '<button type="button" data-fixed64-op="exclude"'+(current?'':' disabled aria-disabled="true"')+'>'+(game==='z3'?'排除正码':'排除特码')+'</button>'+
+  '<small data-fixed64-status role="status" style="display:block"></small></div>';
+}
 const base=['https://network-check-production-92cd.up.railway.app','https://688638.top'];
 const validPeriod=p=>Number.isInteger(p)&&!!DrawCalendar160.issue(p);
 const beijing=value=>{
@@ -22,16 +44,16 @@ function declineText(c){
  return observed.length?'<small class="focus153-opened">开出降位肖 '+observed.join('<br>')+
   (c.comparedAt?'<br>对照 '+esc(beijing(c.comparedAt)):'')+'</small>':'';
 }
-function timeRow(row){
+function timeRow(row,data){
  const numbers=root.BettingResearch150.colorNumbers,zodiacs=root.BettingResearch150.markZodiacs;
  const v=row.reference,sets=v?.sets,g=v?.grade;
  const hits=(k,detail='')=>g?'<small class="focus153-verdict">'+(g.hits[k]?'准':'错')+detail+'</small>':'';
  const line=(label,content,verdict='')=>'<div class="focus153-line"><small>'+label+'</small> '+content+verdict+'</div>';
  const title=sets?'<div class="focus153-plays">'+
   '<div>'+['five','four','three'].map((k,i)=>line(['五连','四连','三连'][i],zodiacs(sets[k],g?.[k]),hits(k,g?' '+g[k].length+'/'+sets[k].length:''))).join('')+'</div>'+
-  '<div>'+line('8码池',numbers(sets.pool,g?.normalHits),hits('pool',g?' 中'+g.normalHits.length:''))+
+  '<div>'+line('8码池',numbers(sets.pool,g?.normalHits),hits('pool',g?' 中'+g.normalHits.length:''))+fixedControls64(sets.pool,'z3',row,v,data)+
   line('主三码',numbers(sets.triple,g?.tripleHits),hits('triple',g?' 中'+g.tripleHits.length:''))+'</div>'+
-  '<div>'+line('特码',numbers(sets.special,g?.hits.special?[g.actualSpecial]:[]),hits('special'))+'</div>'+
+  '<div>'+line('特码',numbers(sets.special,g?.hits.special?[g.actualSpecial]:[]),hits('special'))+fixedControls64(sets.special,'te',row,v,data)+'</div>'+
   '<div>'+line('特肖',zodiacs(sets.specialZodiacs,g?.hits.specialZodiacs?[g.actualZodiac]:[]),hits('specialZodiacs'))+'</div>'+
   '</div><details><summary>查看号码属性</summary>'+root.BettingResearch150.attributes(v)+'</details>':
   '<small>暂无这个时点的有效推荐留档。</small>';
@@ -50,7 +72,7 @@ function table(data){
   '<div class="focus153-scroll"><table class="focus153"><thead><tr><th scope="col">时点／实采</th><th scope="col">连肖、三中三、特码、特肖</th></tr></thead><tbody>'+
   plans.map(row=>{
    const v=row.reference?.day===day?row.reference:null;
-   return timeRow({...row,reference:v,captures:v?[{source:v.sources.map(s=>s.source).join('＋'),stamp:v.stamp,changes:[v.day+' 已留档']}]:[]});
+   return timeRow({...row,reference:v,captures:v?[{source:v.sources.map(s=>s.source).join('＋'),stamp:v.stamp,changes:[v.day+' 已留档']}]:[]},data);
   }).join('')+'</tbody></table></div>';
 }
 const reviewKinds=[['pool','8码池 ≥3'],['triple','主三码'],['three','三连肖'],['four','四连肖'],
@@ -197,7 +219,34 @@ function auditPanel(lot,period){
  queueMicrotask(()=>update(document.getElementById('bet-focus154')));
  return '<section class="card" id="bet-focus154" data-lot="'+esc(lot)+'" data-period="'+period+'"><h3>固定时点推荐与逐期复盘</h3><div data-focus153-output><p>正在读取采集核查…</p></div></section>';
 }
-root.MaterialGuide152={panel,auditPanel};
+root.MaterialGuide152={panel,auditPanel,parseFixed64,fixedControls64};
+document.addEventListener('input',e=>{
+ const field=e.target.closest?.('[data-fixed64-input]'),box=field?.closest('[data-fixed64-id]');
+ if(box){fixedDrafts64.set(box.dataset.fixed64Id,field.value);if(fixedDrafts64.size>300)fixedDrafts64.delete(fixedDrafts64.keys().next().value);}
+});
+document.addEventListener('click',async e=>{
+ const button=e.target.closest?.('[data-fixed64-op]');if(!button)return;
+ const box=button.closest('[data-fixed64-id]'),field=box.querySelector('[data-fixed64-input]'),status=box.querySelector('[data-fixed64-status]');
+ const op=button.dataset.fixed64Op;
+ if(op==='paste'){
+  try{field.value=await navigator.clipboard.readText();field.dispatchEvent(new Event('input',{bubbles:true}));status.textContent='已粘贴到本行；不改变原始推荐档案。';}
+  catch{field.focus();status.textContent='请在输入框长按粘贴，或使用 Ctrl+V。';}return;
+ }
+ const pool=parseFixed64(field.value);if(!pool){status.textContent='请输入1–49的号码，以空格或顿号分隔。';return;}
+ if(op==='copy'){
+  try{await navigator.clipboard.writeText(padded64(pool));status.textContent='已复制 '+pool.length+' 码';}
+  catch{field.select();status.textContent='已选中文字，请手动复制。';}return;
+ }
+ if(op==='exclude'){
+  const context=JSON.parse(box.dataset.fixed64Context),game=box.dataset.fixed64Game;
+  if(context.lot!==CUR_LOT||context.targetPeriod!==Number(NEXT)||context.sourceSettled||context.observer||
+    (!Number.isFinite(context.validUntil)||Date.now()>=context.validUntil)||typeof winCurOff==='function'&&winCurOff()>0){status.textContent='只允许对当前未开奖期应用排除。';return;}
+  const wrapper=document.createElement('span');wrapper.innerHTML=PracticalActions.buttons(pool,game,'固定时点 '+context.slot+' · '+(game==='z3'?'8码池':'特码')+' · 手工操作','exclude',context);
+  const action=wrapper.querySelector('[data-practical="exclude"]');if(!action||action.disabled){status.textContent='本期操作不可用，请重新核对。';return;}
+  wrapper.hidden=true;box.appendChild(wrapper);action.click();wrapper.remove();
+  if(box.isConnected)status.textContent='已提交至'+(game==='z3'?'正码':'特码')+'排除清单；原推荐不变。';
+ }
+});
 document.addEventListener('change',e=>{
  if(!e.target.matches?.('[data-material-period153]'))return;
  const box=e.target.closest('#material-guide152'),period=+e.target.value;

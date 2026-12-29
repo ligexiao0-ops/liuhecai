@@ -43,7 +43,7 @@ function packet(game,value){const ctx=ctxOr(value);if(!ctx||!root.AppliedModel13
  const studyKey=game+'|'+(src.slot==='latest'?'21:00':src.slot);
  const entry=src.entry;
  let report=entry?.evidence?.[studyKey];
- if(entry&&src.comparison&&report===undefined){
+ if(Array.isArray(entry?.data)&&src.comparison&&report===undefined){
   report=root.BettingEvidence155.learn(entry.data||[],{period:Number(ctx.meta.targetPeriod),game,zod:ctx.zod,slot:studyKey.split('|')[1]});
   (entry.evidence||={})[studyKey]=report;
  }

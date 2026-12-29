@@ -18,6 +18,7 @@ function resolve(rows){
  return {draw:rows[0],date:dates[0],conflict:false};
 }
 function markets(data,{lot,period,expectedDay,draws,zod,slot='latest'}){
+ data=Array.isArray(data)?data:[];
  const issue=issueOf(period),timeline=root.BettingTimeline134;
  const oldIssue=root.DrawCalendar160?.previousIssue(issue,data.flatMap(s=>s?.periods||[]))||issue-1;
  const oldPeriod=keyOf(oldIssue);
@@ -73,7 +74,7 @@ function baselines(zod){
 }
 const names={shared:'两站前五交集',aOnly:'仅A站前五',bOnly:'仅B站前五',mappedBoth:'两站映射交集',decline:'两站均下降至少2位'};
 function commonRows(data,period,slot='21:00'){
- const maps=data.map((d,i)=>new Map((d?.sourceId===stations[i]?d.reports?.find(r=>r.slot===slot)?.report?.items||[]:[]).map(r=>[+r.issue,r])));
+ const maps=stations.map((source,i)=>{const d=Array.isArray(data)?data[i]:null,items=d?.sourceId===source?d.reports?.find(r=>r.slot===slot)?.report?.items:null;return new Map((Array.isArray(items)?items:[]).map(r=>[+r.issue,r]));});
  return [...maps[0].keys()].sort((a,b)=>a-b).filter(issue=>issue<issueOf(period)).flatMap(issue=>{
   const pair=maps.map(m=>m.get(issue));
   if(!pair.every(Boolean)||!pair.every(r=>validDraw(r.draw))||pair[0].date!==pair[1].date||drawKey(pair[0].draw)!==drawKey(pair[1].draw))return [];
@@ -102,7 +103,8 @@ function learn(data,{period,game,zod,slot='21:00'}){
  for(const row of rows){
   const prior=byIssue.get(row.issue-1);
   const before=prior?.date<row.date?prior.pair:null;
-  const early=data.map((d,i)=>{
+  const early=stations.map((source,i)=>{
+   const d=Array.isArray(data)?data[i]:null;
    const earlyRow=d?.reports?.find(r=>r.slot==='19:00')?.report?.items?.find(r=>r.issue===row.issue);
    return earlyRow?.date===row.date&&drawKey(earlyRow.draw)===drawKey(row.draw)?earlyRow.snapshot:null;
   });
