@@ -11,6 +11,14 @@ from tempfile import TemporaryDirectory
 
 ROOT=Path(__file__).resolve().parents[1]
 SLOTS=json.loads(re.search(r'const sources=(\[.*?\]);',(ROOT/'source-slots.js').read_text('utf-8'),re.S)[1])
+# User-specified independent 30/30/36 sources for the new-Macau four-source audit.
+# Same public HTTP access and no challenge/TLS bypass as the existing collector.
+SLOTS.extend([
+ {'id':'S1','name':'四站第一站30码','lot':'xa','url':'https://yyaall49041.4901884gg.app:8450/ok.html'},
+ {'id':'S2','name':'四站第二站30码','lot':'xa','url':'https://zzyymm49304.4901995gg.app:8450/ok.html'},
+ {'id':'S3','name':'四站第三站36码','lot':'xa','url':'https://yyaaff018899.49018899gg.app:8450/ok.html'},
+])
+
 def read(url):
  origin=url
  for _ in range(4):
@@ -226,5 +234,7 @@ def main():
   archive=[r for r in old_snapshots if r['url']==row['url'] and r.get('entries') and r['period']!=row['period']]
   if archive:previous.append(max(archive,key=lambda r:r.get('capturedAt') or ''))
  stage.write_text(json.dumps({'sources':out,'previous':previous},ensure_ascii=False,indent=2),encoding='utf-8')
+ # Retain verified source columns across all future cache rotations. Do not overwrite on a failed archive merge.
+ subprocess.run(['node',str(ROOT/'tools/merge-four-source166.cjs'),str(stage),str(dest)],cwd=ROOT,check=True,timeout=30)
  stage.replace(dest)
 if __name__=='__main__':main()
