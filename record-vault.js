@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const primaryFields=['practice_forecasts','practical_actions'];
 const archiveFields=['intersectionHistory','sourceIntersectionHistory','sourceForecasts','v1008_forecasts',
- 'lucky_forecasts','actual_draw_trials','lx9_history','z3l_history','lx5_history'];
+ 'lucky_forecasts','actual_draw_trials','lx9_history','z3l_history','lx5_history','imageMaterial165'];
 const fields=primaryFields.concat(archiveFields);
 const drawHistoryFields=new Set(['lx9_history','z3l_history','lx5_history']);
 const drop=new Set(['structure','reasons','support','score','pairSupport','joint','sample','tie','run','savedSnapshot']),restored=new WeakSet(),hydrations=new WeakMap(),failedReads=new WeakSet(),pending=new Map(),last=new Map();let dbPromise;
