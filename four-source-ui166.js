@@ -2,7 +2,8 @@
 const F=root.FourSource166,esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),states=new Map();let saving=false,actionRows=[],observedData=null,observedStatus='尚未读取独立实读档案',autoRecords=[],autoStatus='尚未读取已采集快照',autoLoading=false,lastFetch=0;
 const ctx=()=> (root.PrivateSync?.owner||'local')+':'+CUR_LOT;
 function nextIssue(){return DrawCalendar160.issue(NEXT);}
-function state(){const k=ctx();if(!states.has(k))states.set(k,{source:'S1',drafts:{},mode:'pre',message:'',view:nextIssue(),manual171:{}});return states.get(k);}
+function state(){const k=ctx();if(!states.has(k))states.set(k,{source:'S1',drafts:{},mode:'pre',message:'',view:null,viewManual:false,manual171:{}});return states.get(k);}
+function visibleIssue(st){const actual=nextIssue(),latest=root.SourceArchive174?.issues(CUR_LOT)?.[0];return st.viewManual&&Number(st.view)?Number(st.view):latest||actual;}
 function draft(){const st=state();return st.drafts[st.source]||(st.drafts[st.source]={raw:'',year:Math.floor(nextIssue()/1000),period:nextIssue()%1000,preview:null});}
 function rows(){return (typeof __winActive!=='undefined'&&__winActive&&typeof __DR_FULL!=='undefined'&&__DR_FULL)||DR||[];}
 function manualRecords(){return Array.isArray(UP.fourSources166)?UP.fourSources166:[];}
@@ -32,7 +33,7 @@ function fieldHTML173(f){if(F.defs[f.key]?.kind==='note')return esc(fieldText(f)
 function actionBadge173(f){if(f.action==='exclude')return ' <span role="note" style="display:inline-block;border:1px solid #a72c25;border-radius:5px;color:#86241e;background:#fff0ec;padding:1px 6px;font-size:11px;font-weight:700">🚫 原站排除</span>';return '';}
 const S123=['S1','S2','S3'],sourceNames171={S1:'聚宝盆',S2:'慈善网',S3:'中彩网'},arrayExclusions171={zodiac:'te_excl_zods',tail:'te_excl_tails',head:'te_excl_heads',wave:'te_excl_wv_multi',element:'te_excl_wx_multi'},scalarExclusions171={size:'大小',parity:'单双',sumParity:'合数',family:'家野'};
 function manual171(st,issue){st.manual171=st.manual171||{};return st.manual171[issue]||(st.manual171[issue]={lot:CUR_LOT,issue,inputs:['','',''],confirmed:false,result:null});}
-function queryIssue171(st){return Number(st.view)||nextIssue();}
+function queryIssue171(st){return visibleIssue(st);}
 function parsePool171(raw,source,issue,lot){
  const size=F.S[source]?.size;if(!size||!DrawCalendar160.validIssue(issue))throw Error('彩种、期号或来源无效');
  let v=F.normalize(raw).replace(/開/g,'开').trim();if(!v)throw Error('请填写完整原码');
@@ -69,9 +70,9 @@ function categoryPanel172(selected,issue,actual){let h='<section id="fs172-categ
    for(const e of src){h+='<article style="border-top:1px solid #ddd;padding:5px 0"><small><b>'+esc(F.S[id].label)+'</b> · '+e.r.targetPeriod+'期 · '+esc(fieldTime172(e))+' · '+(e.preDraw?'开奖前留档':'开奖后读取')+'</small><p style="margin:4px 0"><b>'+esc(e.f.label)+'</b>'+actionBadge173(e.f)+'：'+fieldHTML173(e.f)+'</p>'+(e.conflict?'<small>内容冲突，不参与统计</small>':'')+(e.f.warnings.length?'<small style="color:#a64b00">'+esc(e.f.warnings.join('；'))+'</small>':'')+((e.f.key==='pool'||e.f.key==='zodiac8')&&actual&&!e.conflict&&!e.f.warnings.length?resultLine(e.f,actual):'')+fieldControls(e,selected.indexOf(e),issue)+'</article>';}
   }h+='</details>';
  }return h+'</section><h5>各来源原文及第四站分组（展开查看）</h5>';}
-function currentRecordPanel(st){const issue=Number(st.view)||nextIssue(),actual=F.drawMap(rows()).map.get(issue),x=F.intersection(records(),CUR_LOT,issue);
+function currentRecordPanel(st){const issue=visibleIssue(st),actual=F.drawMap(rows()).map.get(issue),x=F.intersection(records(),CUR_LOT,issue);
  const selected=F.selected(records(),CUR_LOT).filter(v=>v.r.targetPeriod===issue);actionRows=selected;
- let h='<h4>同期三网交集 · '+issue+'</h4><label>查看期号 <input data-fs166-view type="number" value="'+issue+'" style="width:112px"></label> <button data-fs166="view">查看</button> <button type="button" data-fs166="current">查看本期 '+nextIssue()+'期</button>';
+ let h='<h4>同期三网交集 · '+issue+'</h4><label>查看期号 <input data-fs166-view type="number" value="'+issue+'" style="width:112px"></label> <button data-fs166="view">查看</button> <button type="button" data-fs166="current">恢复最新资料 '+(root.SourceArchive174?.issues(CUR_LOT)?.[0]||nextIssue())+'期</button>';
  if(!x.ready)h+='<p>未生成：'+esc(F.S[x.missing]?.label||'资料')+'缺失、数量不符或有冲突。不会采用其他期的旧数据。</p>';
  else h+='<p>三站号码数：'+x.pools.map(p=>p.length).join(' / ')+'；交集 '+x.all.length+' 个</p><p style="font-size:15px;color:#176c52"><b>'+(x.all.length?values173('pool',x.all):'无交集')+'</b></p><button data-fs166="copy-intersection">复制交集</button> '+ixBtns171('auto',autoGuard171(issue,x))+(actual?'<p>实际特码 '+visualValue173('pool',actual.t)+' · '+(x.all.includes(actual.t)?'交集包含该特码':'交集未包含该特码')+'（复盘记录）</p>':'<p>等待本期开奖结果</p>');
  h+=manualPanel171(st,issue,x);
@@ -163,14 +164,14 @@ function scoreCard(g,mode){const pre=g.events.filter(e=>e.preDraw),post=g.events
   }).join('')+'</details>';
  }
  return h+'</article>';}
-function panel(){const st=state(),d=draft(),pr=d.preview;if(CUR_LOT==='xa'&&!lastFetch&&!autoLoading)setTimeout(()=>loadAuto(false),0);
- let h='<section class="card" id="four-source-166" style="line-height:1.5;overflow-wrap:anywhere"><h3 style="color:#176c52">🗂 四站资料分栏／逐期留档</h3><p>自动读取现有采集程序的原站快照，按实际采集时间和期号留档。某站未取得正文时明确缺失；三站30、30、36码及中彩网单双八肖默认按特码核对，不当作正码预测。可复制原值、粘贴补录，并在本期手动转入对应资料栏。应用与原站命中统计分开。号码底色表示实际红、蓝、绿波；🚫 原站排除表示原资料语义，而非系统改成选码。</p><p><button data-fs166="refresh-auto" '+(autoLoading?'disabled':'')+'>刷新已采集资料</button> <small>'+esc(CUR_LOT==='xa'?autoStatus+'；'+observedStatus:'其他彩种仅人工入档，原站未核验前不混用新澳资料')+'</small></p><p><label>来源 <select data-fs166-source style="max-width:100%">'+Object.entries(F.S).map(([id,v])=>'<option value="'+id+'" '+(id===st.source?'selected':'')+'>'+esc(v.label)+'</option>').join('')+'</select></label> <a href="'+esc(F.S[st.source].url)+'" target="_blank" rel="noreferrer noopener">打开源站</a></p><p><label>年 <input data-fs166-year type="number" value="'+esc(d.year)+'" min="2025" max="2099" style="width:85px"></label> <label>期 <input data-fs166-period type="number" value="'+esc(d.period)+'" min="1" max="366" style="width:72px"></label> · 当前彩种 '+esc(LOTTERIES[CUR_LOT].name||CUR_LOT)+'</p><textarea data-fs166-raw rows="6" placeholder="请粘贴一站资料，需有明确期号，如2026-363；每栏一行，组合每组另起一行。" style="width:100%;box-sizing:border-box">'+esc(d.raw)+'</textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-fs166="preview">自动归栏预览</button><button type="button" data-fs166="clear">清空待核对</button></div><p id="fs166-message" role="status" aria-live="polite" style="color:#176c52">'+esc(st.message)+'</p>';
+function panel(){const st=state(),d=draft(),pr=d.preview;if(!lastFetch&&!autoLoading)setTimeout(()=>loadAuto(false),0);
+ let h='<section class="card" id="four-source-166" style="line-height:1.5;overflow-wrap:anywhere"><h3 style="color:#176c52">🗂 四站资料分栏／逐期留档</h3><button type="button" data-fs166="current">↻ 查看最新原站档案</button>'+((visibleIssue(st)!==nextIssue())?'<p style="color:#a64b00">系统开奖记录推算期 '+nextIssue()+'，原站实读档案显示 '+visibleIssue(st)+'。两者不一致时只展示原文，旧记录和应用条件不更改。</p>':'')+(root.SourceArchive174?.panel(CUR_LOT,visibleIssue(st))||'')+'<p>自动读取现有采集程序的原站快照，按实际采集时间和期号留档。某站未取得正文时明确缺失；三站30、30、36码及中彩网单双八肖默认按特码核对，不当作正码预测。可复制原值、粘贴补录，并在本期手动转入对应资料栏。应用与原站命中统计分开。号码底色表示实际红、蓝、绿波；🚫 原站排除表示原资料语义，而非系统改成选码。</p><p><button data-fs166="refresh-auto" '+(autoLoading?'disabled':'')+'>刷新已采集资料</button> <small>'+esc(CUR_LOT==='xa'?autoStatus+'；'+observedStatus:'独立来源按彩种严格分档；当前期以实际档案标签为准')+'</small></p><p><label>来源 <select data-fs166-source style="max-width:100%">'+Object.entries(F.S).map(([id,v])=>'<option value="'+id+'" '+(id===st.source?'selected':'')+'>'+esc(v.label)+'</option>').join('')+'</select></label> <a href="'+esc(F.S[st.source].url)+'" target="_blank" rel="noreferrer noopener">打开源站</a></p><p><label>年 <input data-fs166-year type="number" value="'+esc(d.year)+'" min="2025" max="2099" style="width:85px"></label> <label>期 <input data-fs166-period type="number" value="'+esc(d.period)+'" min="1" max="366" style="width:72px"></label> · 当前彩种 '+esc(LOTTERIES[CUR_LOT].name||CUR_LOT)+'</p><textarea data-fs166-raw rows="6" placeholder="请粘贴一站资料，需有明确期号，如2026-363；每栏一行，组合每组另起一行。" style="width:100%;box-sizing:border-box">'+esc(d.raw)+'</textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-fs166="preview">自动归栏预览</button><button type="button" data-fs166="clear">清空待核对</button></div><p id="fs166-message" role="status" aria-live="polite" style="color:#176c52">'+esc(st.message)+'</p>';
  if(pr){h+='<p><b>提取 '+pr.fields.length+' 栏 · '+(pr.found?'期号已匹配':'期号未匹配')+'</b></p>';
   for(const f of pr.fields)h+='<p style="border-bottom:1px solid #ddd;padding:3px"><b>'+esc(f.label)+'</b>'+actionBadge173(f)+'：'+fieldHTML173(f)+(f.warnings.length?'<br><small style="color:#a64b00">'+esc(f.warnings.join('；'))+'</small>':'')+'</p>';
   for(const w of pr.warnings)h+='<p style="color:#a64b00;font-size:12px">'+esc(w)+'</p>';
   if(pr.found&&pr.fields.length)h+='<button type="button" data-fs166="save" '+(saving?'disabled':'')+'>核对正确，确认入档</button> <small>保存后保留原期，不自动使用任何排除。</small>';
  }
- h+='<hr>'+currentRecordPanel(st)+(root.SourceArchive174?.panel(CUR_LOT,Number(st.view)||nextIssue())||'')+'<hr><h4>各来源独立准确率（两种口径分别显示）</h4><div style="display:flex;gap:5px;flex-wrap:wrap"><button data-fs166="pre" '+(st.mode==='pre'?'disabled':'')+'>开奖前留档</button><button data-fs166="all" '+(st.mode==='all'?'disabled':'')+'>全部样本（含回填）</button></div><p style="font-size:11px">人工确认 '+manualRecords().length+' 份；自动原文档案 '+(CUR_LOT==='xa'?autoRecords.length:0)+' 份；独立实读档案 '+F.fromObserved(observedData,CUR_LOT).length+' 份。开奖后历史读到的原文不能证明真实预测表现；重复内容不会重复计数；冲突、缺档不作为命中或未中。</p>';
+ h+='<hr>'+currentRecordPanel(st)+'<hr><h4>各来源独立准确率（两种口径分别显示）</h4><div style="display:flex;gap:5px;flex-wrap:wrap"><button data-fs166="pre" '+(st.mode==='pre'?'disabled':'')+'>开奖前留档</button><button data-fs166="all" '+(st.mode==='all'?'disabled':'')+'>全部样本（含回填）</button></div><p style="font-size:11px">人工确认 '+manualRecords().length+' 份；自动原文档案 '+(CUR_LOT==='xa'?autoRecords.length:0)+' 份；独立实读档案 '+F.fromObserved(observedData,CUR_LOT).length+' 份。开奖后历史读到的原文不能证明真实预测表现；重复内容不会重复计数；冲突、缺档不作为命中或未中。</p>';
  const stats=F.audit(records(),rows(),CUR_LOT,attr).sort((a,b)=>Object.keys(F.defs).indexOf(a.key)-Object.keys(F.defs).indexOf(b.key)||a.source.localeCompare(b.source));h+=stats.length?stats.map(g=>scoreCard(g,st.mode)).join(''):'<p>尚无可复盘资料，先保存源站当前期资料。</p>';
  return h+'</section>';
 }
@@ -199,10 +200,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-fs16
   }catch(err){if(op==='manual-calc')rerender166();say(err.message);}return;
  }
  if(op==='refresh-auto'){if(CUR_LOT!=='xa'){say('四站自动来源是新澳，请切换新澳后刷新');return;}await loadAuto(true);return;}
- if(op==='copy-intersection'){const x=F.intersection(records(),CUR_LOT,Number(st.view)||nextIssue());if(!x.ready){say('缺少同期完整资料');return;}const value=x.all.map(F.fmt).join('、');try{await navigator.clipboard.writeText(value);say('已复制交集');}catch{say('无法直接复制，请长按交集号码复制');}return;}
+ if(op==='copy-intersection'){const x=F.intersection(records(),CUR_LOT,visibleIssue(st));if(!x.ready){say('缺少同期完整资料');return;}const value=x.all.map(F.fmt).join('、');try{await navigator.clipboard.writeText(value);say('已复制交集');}catch{say('无法直接复制，请长按交集号码复制');}return;}
  if(op==='clear'){d.raw='';d.preview=null;st.message='待入档文字已清空，历史保持不变';render();return;}
- if(op==='current'){st.view=nextIssue();render();return;}
- if(op==='view'){const n=Number(document.querySelector('[data-fs166-view]')?.value);if(!DrawCalendar160.validIssue(n)){say('请输入完整期号，例如2026363');return;}st.view=n;render();return;}
+ if(op==='current'){st.view=null;st.viewManual=false;render();return;}
+ if(op==='view'){const n=Number(document.querySelector('[data-fs166-view]')?.value);if(!DrawCalendar160.validIssue(n)){say('请输入完整期号，例如2026363');return;}st.view=n;st.viewManual=true;render();return;}
  if(op==='pre'||op==='all'){st.mode=op;render();return;}
  if(op==='preview'){try{const raw=document.querySelector('[data-fs166-raw]')?.value||'';if(!raw.trim())throw Error('请粘贴原站正文或已识别文字');if(raw.length>80000)throw Error('文字过长，请按期或栏目分段');d.raw=raw;d.preview=F.parse(raw,st.source,d.year*1000+d.period);st.message='请逐栏核对原资料。未明确识别的项目不会自动补猜。';render();}catch(err){d.preview=null;say(err.message);}return;}
  if(op!=='save'||saving)return;
