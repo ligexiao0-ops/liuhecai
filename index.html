@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.71">
+<meta name="app-version" content="10.1011.72">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -322,10 +322,14 @@ textarea{border:1px solid #ddd;border-radius:5px;padding:6px;font-size:11px;widt
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="draw-calendar160.js?v=10101160"></script>
+<script src="la-verified-fallback172.js?v=10101172"></script>
+<script src="score-combination172.js?v=10101172"></script>
+<script src="third-heat172.js?v=10101172"></script>
+<script src="combination-ui172.js?v=10101172"></script>
 <script src="historical-evidence168.js?v=10101168"></script>
-<script src="money-audit169.js?v=10101171"></script>
-<script src="money-history170-data.js?v=10101171"></script>
-<script src="money-history170.js?v=10101171"></script>
+<script src="money-audit169.js?v=10101172"></script>
+<script src="money-history170-data.js?v=10101172"></script>
+<script src="money-history170.js?v=10101172"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="new-hk-data.js?v=10101120"></script>
 <script src="xa-corrections63.js?v=10101120"></script>
@@ -953,7 +957,7 @@ function cloudInit(lot,rows){
   var s=cloudState(lot),map={};rows.forEach(function(r){map[r.p]=r;});
   Object.assign(map,s.entered,s.pending);
   var merged=Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return a.p-b.p;});
-  cloudBaseline(lot,merged);return merged;
+  merged=OldMacauFallback172.merge(lot,merged,s.deleting);cloudBaseline(lot,merged);return merged;
 }
 function queueRecordChanges(lot,rows){
   var s=cloudState(lot);
@@ -978,7 +982,7 @@ function cloudMerge(lot,local,server){
   if(confirmed)try{storeEntered160(lot);}catch(e){console.warn('开奖确认缓存暂未写入',e);}
   Object.assign(map,s.entered,s.pending);
   s.deleting.forEach(p=>delete map[p]);
-  return Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return a.p-b.p;});
+  return OldMacauFallback172.merge(lot,Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return a.p-b.p;}),s.deleting);
 }
 function cacheCloudRows(lot,rows){
   const cfg=LOTTERIES[lot],text=JSON.stringify(rows);
@@ -7162,6 +7166,7 @@ let recordSortDrop=false; // 正码排序：true=落球顺序
 function renderRecord(){
   const rows=DR.slice(-Math.min(recordShowCount,DR.length));
   let h='<div class="sec-title">📋 开奖记录（共'+DR.length+'期，'+periodLabel160(DR[0].p)+'-'+periodLabel160(LAST.p)+'期）</div>';
+  if(CUR_LOT==='la'&&window.OldMacauFallback172){const a=OldMacauFallback172.audit('la',DR,[]);if(a.conflicts.length)h+='<p class="card" style="color:#a64b00">已核实来源与现有记录冲突：'+a.conflicts.join('、')+'期；保留现有记录，请核对，未覆盖。</p>';else if(DR.some(r=>r.p===362)&&DR.some(r=>r.p===363))h+='<p class="card" style="color:#176c52">362、363期与三处同模板历史来源核对一致；页面已显示，保留既有手工记录，未自动写入云端。</p>';else if(a.status==='missing-anchor')h+='<p class="card" style="color:#a64b00">本机缺少已核验的361期锚点，未跳期补录；待同步原记录。</p>';}
   // ===== 智能搜索问答 =====
   h+='<div class="card" style="border:2px solid #1a6baa;background:linear-gradient(135deg,#0d1117,#161b22);color:#fff;margin-bottom:8px">'+
     '<div class="sec-title" style="color:#58a6ff;border-bottom-color:#1a6baa">🔍 智能搜索问答</div>'+
@@ -11899,6 +11904,7 @@ function renderTE(){
 
 // ===== Tab: 连肖（含二连肖、平特一肖、分组限制、复制框）=====
 function renderLX(){
+  const combo172=window.CombinationUI172?.context('lx');
   var applied137=appliedResearchFor137('lx');
   let zSc=scoreZod(true); // 表格用：包含用户force/excl设定
   let aiZSc=scoreZod(false); // 独立方案：纯统计，不受用户筛选影响
@@ -11947,6 +11953,7 @@ function renderLX(){
   function isValidLxCombo135(combo,n,forceList,exclList){
     if(!Array.isArray(combo)||combo.length!==n)return false;
     const zs=combo.map(function(x){return x.z;}),allowed=lxPoolFor135(exclList);
+    if(n>=3&&window.CombinationUI172&&!CombinationUI172.allowed(combo172,combo))return false;
     if(new Set(zs).size!==n||zs.some(function(z){return !allowed.some(function(x){return x.z===z;});}))return false;
     if(!Array.from(new Set(forceList||[])).every(function(z){return zs.indexOf(z)>=0;}))return false;
     for(var i=0;i<zs.length;i++)for(var j=i+1;j<zs.length;j++){
@@ -12069,6 +12076,7 @@ function renderLX(){
   let h='<div class="sec-title">🔗 连肖（五连/四连/三连/二连/平特一肖，预测第'+NEXT+'期）</div>'+
      '<div id="score-overview-lx171" class="card" style="background:#edf7f4;border:2px solid #31917e;font-size:12px;line-height:1.7"><b style="color:#166b60;font-size:15px">连肖评分 · 本期组合与单肖</b><br>'+(lx5.length===5?lx5.map(z=>EMJ[z.z]+z.z+' '+Number(z.s).toFixed(1)+'分').join('　')+'<br>组合得分 '+scoreLXCombo(lx5,zSc).s.toFixed(1)+' · 与上期同肖 '+sameCnt(lx5)+'个':'严格条件下无可用五肖组合')+'<br>九肖排列：'+((UP.lx9_seq1_period===NEXT&&(UP.lx9_seq1||[]).length===9)?UP.lx9_seq1.join('、'):'本期尚未确认九肖来源')+'<br><small>评分是排序，不是命中概率；连肖只按七球去重后完整组合核对。</small><div style="background:white;border-radius:6px;padding:6px;margin-top:6px"><b>当前有效单肖得分（按当前筛选排序）</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px">'+zSc.map(x=>'<span style="padding:4px;background:'+(exclLX.includes(x.z)?'#f6e5e5':'#e4effa')+';color:'+(exclLX.includes(x.z)?'#a64b32':'#245892')+'">'+EMJ[x.z]+x.z+' '+(exclLX.includes(x.z)||x.s<-500?'已排除':Number(x.s).toFixed(2)+'分')+'</span>').join('')+'</div></div><details><summary style="color:#245892;font-weight:700">查看每个生肖的真实计分项目</summary>'+ScoreProjects.table(zSc,'lx')+'</details></div>'+renderPlayActionPanel('lx')+(window.NormalEvidence121?.panel('lx',zSc.filter(x=>!exclLX.includes(x.z)).map(x=>x.z))||'');
 
+  if(window.CombinationUI172)h+=CombinationUI172.panel(combo172,lx5.map(x=>x.z));
   // ===== 传统生肖五行历史对照分析 =====
   if(DR.length>=3){
     var wxList=['金','木','水','火','土'];
@@ -15069,7 +15077,7 @@ function renderZ3(){
   const c3=arr=>{const r=[];for(let i=0;i<arr.length-2;i++)for(let j=i+1;j<arr.length-1;j++)for(let k=j+1;k<arr.length;k++)r.push([arr[i],arr[j],arr[k]]);return r;};
   const topZods=Array.from(new Set(sc.slice(0,12).map(x=>gz(x.n)))).slice(0,4);
 
-  let h='<div id="score-overview-z3171" class="card" style="background:#edf7f4;border:2px solid #31917e;font-size:12px;line-height:1.7"><b style="color:#166b60;font-size:15px">正码评分 · 三中三组合与单号</b><p>主组三码：'+(top3.length===3?top3.map(n=>String(n).padStart(2,'0')+' '+gz(n)).join('、')+'，组合得分 '+scoreZ3Combo(top3,indivMap).s.toFixed(1):'不足3码')+'</p><p>当前复式：'+topSet.slice(0,_needPool).map(n=>String(n).padStart(2,'0')).join('、')+'</p><small>只核对六正码，部分命中及对应生肖另外记录；评分不等于中奖概率。</small><div style="background:white;border-radius:6px;padding:6px;margin-top:6px"><b>当前有效正码得分（最多展示12个）</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px">'+sc.filter(x=>x.s>-500).slice(0,12).map(x=>'<span style="padding:4px;background:#e4effa;color:#245892">'+String(x.n).padStart(2,'0')+' '+gz(x.n)+' '+Number(x.s).toFixed(2)+'分</span>').join('')+'</div></div><details><summary style="color:#245892;font-weight:700">查看49码逐项真实得分</summary>'+ScoreProjects.table(sc,'normal')+'</details></div>'+renderPlayActionPanel('z3')+'<div class="card" style="border:2px solid #1a6baa"><div class="sec-title">🎛️ 三中三个人设定</div>'+
+  let h=(window.CombinationUI172?CombinationUI172.panel(CombinationUI172.context('normal'),top3):'')+'<div id="score-overview-z3171" class="card" style="background:#edf7f4;border:2px solid #31917e;font-size:12px;line-height:1.7"><b style="color:#166b60;font-size:15px">正码评分 · 三中三组合与单号</b><p>主组三码：'+(top3.length===3?top3.map(n=>String(n).padStart(2,'0')+' '+gz(n)).join('、')+'，组合得分 '+scoreZ3Combo(top3,indivMap).s.toFixed(1):'不足3码')+'</p><p>当前复式：'+topSet.slice(0,_needPool).map(n=>String(n).padStart(2,'0')).join('、')+'</p><small>只核对六正码，部分命中及对应生肖另外记录；评分不等于中奖概率。</small><div style="background:white;border-radius:6px;padding:6px;margin-top:6px"><b>当前有效正码得分（最多展示12个）</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px">'+sc.filter(x=>x.s>-500).slice(0,12).map(x=>'<span style="padding:4px;background:#e4effa;color:#245892">'+String(x.n).padStart(2,'0')+' '+gz(x.n)+' '+Number(x.s).toFixed(2)+'分</span>').join('')+'</div></div><details><summary style="color:#245892;font-weight:700">查看49码逐项真实得分</summary>'+ScoreProjects.table(sc,'normal')+'</details></div>'+renderPlayActionPanel('z3')+'<div class="card" style="border:2px solid #1a6baa"><div class="sec-title">🎛️ 三中三个人设定</div>'+
   // 自然语言输入框
   '<div style="margin-bottom:8px;padding:8px;background:#f0f4ff;border-radius:8px;border:2px dashed #1a6baa">'+
   '<b style="font-size:11px;color:#1a6baa">💬 智能输入（用中文描述你的需求）：</b>'+
@@ -19481,8 +19489,8 @@ if(_authed){
 <script src="prediction-review-ui.js?v=10101147"></script>
 <script src="image-material-audit165.js?v=10101165"></script>
 <script src="image-material-audit-ui165.js?v=10101165"></script>
-<script src="four-source166.js?v=10101171"></script>
-<script src="four-source-ui166.js?v=10101171"></script>
+<script src="four-source166.js?v=10101172"></script>
+<script src="four-source-ui166.js?v=10101172"></script>
 <script src="image-batch.js?v=10101120"></script>
 <script src="source-intersection.js?v=10101120"></script>
 <script src="source-slots.js?v=10101120"></script>
@@ -19534,7 +19542,7 @@ if(_authed){
 <script src="betting-timeline134.js?v=10101168"></script>
 <script src="betting-evidence155.js?v=10101164"></script>
 <script src="betting-research150.js?v=10101162"></script>
-<script src="betting-ui71.js?v=10101171"></script>
+<script src="betting-ui71.js?v=10101172"></script>
 <script src="betting-lab133.js?v=10101160"></script>
 <script src="betting-paired141.js?v=10101160"></script>
 <script src="rank-study125.js?v=10101160"></script>

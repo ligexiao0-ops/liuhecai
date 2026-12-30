@@ -14,8 +14,8 @@ function classify(label,source){let l=normalize(label).replace(/\s/g,'');if(l.le
  if(source==='S4'&&/[五5]不中/.test(l))return {key:'fiveNo',action:'exclude'};
  if(source==='S4'&&/刘伯温|解一句玄机/.test(l))return {key:'riddle',action:'track'};
  if(/组合提示|原图提示|原文备注/.test(l))return {key:'note',action:'track'};
- const g=/三中二|3中2/.test(l)?'z3in2':/三连尾|3连尾/.test(l)?'tail3':/三连肖|3连肖/.test(l)?'lx3':null;
- if(g)return source==='S4'?{key:g,action:'track'}:null;
+ const g=/三中二|3中2/.test(l)?'z3in2':/三连尾|3连尾/.test(l)?'tail3':/三连肖|3连肖|复式连肖/.test(l)?'lx3':null;
+ if(g)return source==='S4'||source==='S2'&&g==='lx3'?{key:g,action:'track'}:null;
  if(/(?:30|三十|36|三十六)码/.test(l)&&!/(杀|排除|正码|平码)/.test(l)){const size=/(?:36|三十六)码/.test(l)?36:30;return S[source]?.size===size?{key:'pool',action:'track'}:null}
  if(/正码|平码|连肖|二中二|三中三|平特/.test(l))return null;
  const action=/杀|排除|剔除/.test(l)?'exclude':'track';
@@ -46,7 +46,7 @@ function values(key,body){const def=defs[key];let s=normalize(body).replace(/(?:
  return s&&[...s].every(v=>def.valid.includes(v))?[...s]:[];
 }
 function canonicalField(f,source){const d=defs[f.key];if(!d||!Array.isArray(f.groups)||!f.groups.length||f.groups.length>20||typeof f.label!=='string'||!f.label.trim()||f.label.length>80)throw Error('栏目格式有误');
- if((d.group||['fiveNo','riddle'].includes(f.key))&&source!=='S4'||f.key==='pool'&&!S[source]?.size||f.key==='zodiac8'&&source!=='S3')throw Error('该栏目与来源不一致');
+ if((d.group||['fiveNo','riddle'].includes(f.key))&&source!=='S4'&&!(source==='S2'&&f.key==='lx3')||f.key==='pool'&&!S[source]?.size||f.key==='zodiac8'&&source!=='S3')throw Error('该栏目与来源不一致');
  const groups=f.groups.map(raw=>{
   if(!Array.isArray(raw)||!raw.length||raw.length>49)throw Error('空白或过长的栏目');
   let a=raw.map(v=>['text','note'].includes(d.kind)?String(v):Number(v));
@@ -62,7 +62,7 @@ function canonicalField(f,source){const d=defs[f.key];if(!d||!Array.isArray(f.gr
  if(f.key==='pool'&&(groups[0].length!==S[source].size||uniq(groups[0]).length!==S[source].size))warnings.push('原栏'+groups[0].length+'项、去重'+uniq(groups[0]).length+'项，应为'+S[source].size+'码，不参加三网交集');
  if(['z3in2','lx3'].includes(f.key)&&groups.length!==6)warnings.push('实际识别'+groups.length+'组，预计6组；只逐组核对，不计完整六组率');
  if(d.group&&new Set(groups.map(g=>JSON.stringify(g.slice().sort()))).size!==groups.length)warnings.push('存在重复组合，逐组保留，统计注明');
- return {key:f.key,label:f.key==='pool'?S[source].size+'码':f.key==='zodiac8'?defs.zodiac8.label:labelClean(f.label),action:f.key==='pool'||f.key==='zodiac8'?'track':f.action==='exclude'?'exclude':'track',groups,warnings};
+ return {key:f.key,label:f.key==='pool'?S[source].size+'码':f.key==='zodiac8'?defs.zodiac8.label:f.key==='lx3'&&source==='S2'?'复式连肖／三连肖':labelClean(f.label),action:f.key==='pool'||f.key==='zodiac8'?'track':f.action==='exclude'?'exclude':'track',groups,warnings};
 }
 function parse(text,source,issue){if(!S[source]||!C.validIssue(issue))throw Error('请指定来源及完整期号');
  const target=Number(issue)%1000,y=Math.floor(issue/1000),lines=normalize(text).split(/\r?\n/),fields=[],warnings=[];let found=false,current=null,activeIssue=null,heading=null;
@@ -77,6 +77,7 @@ function parse(text,source,issue){if(!S[source]||!C.validIssue(issue))throw Erro
   // Historical periods and explicit dates cannot leak into current inputs.
   const m=line.match(/^(?:第\s*)?(?:(20\d{2})[-年]?\s*)?(\d{1,3})\s*期\s*[:：.-]?\s*(.*)$/)||line.match(/^(20\d{2})[-—](\d{1,3})\s*(.*)$/);
   if(m){push();activeIssue=(m[1]?Number(m[1]):y)*1000+Number(m[2]);if(activeIssue===issue)found=true;line=m[3].trim();if(!line&&heading&&activeIssue===issue){const c=classify(heading,source);if(c)current={...c,label:heading,groups:[]};}if(!line)continue;}
+  if(source==='S2'&&activeIssue===issue){const row=line.match(/^[【\[]\s*(?:复式连肖|三连肖|3连肖)(?:\s*\/[^】\]]{1,24})?\s*[】\]]\s*(.*)$/);if(row){push();current={key:'lx3',label:'复式连肖／三连肖',action:'track',groups:[]};append(row[1]);continue;}}
   const colon=line.match(/^([^:：]{1,80})[:：]\s*(.*)$/)||line.match(/^([^【\[（(]{1,80}?)([【\[（(].*)$/);
   // Allow title blocks followed by rows such as “363期 【小】”, and explicit standard label:value.
   const name=colon?labelClean(colon[1]):labelClean(line.replace(/开奖.*$/,''));
@@ -107,8 +108,8 @@ function cacheIssue(row){const t=Date.parse(row.capturedAt),p=Number(row.period)
  const day=new Date(t+8*3600000).toISOString().slice(0,10),y=+day.slice(0,4),stamp=Date.parse(day);const options=[y-1,y,y+1].map(year=>({year,date:new Date(Date.UTC(year,0,p)).toISOString().slice(0,10)})).filter(x=>x.date.slice(0,4)===String(x.year)).map(x=>({...x,dist:Math.abs(Date.parse(x.date)-stamp)})).sort((a,b)=>a.dist-b.dist);
  return options[0]&&options[0].dist<=7*86400000?options[0].year*1000+p:null;
 }
-function autoField(e,source){if(!e||e.status==='pending'||e.struck)return null;const x=e.extraEvidence; if(source==='S3'&&x?.kind==='zodiac8'&&e.game==='te')return canonicalField({key:'zodiac8',label:defs.zodiac8.label,action:'track',groups:x.groups},source);if(source==='S4'&&x?.kind==='five')return canonicalField({key:'fiveNo',label:'五不中',action:'exclude',groups:[x.values]},source);if(source==='S4'&&x?.kind==='riddle')return canonicalField({key:'riddle',label:'刘伯温解一句玄机',action:'track',groups:[[x.values]]},source);const title=normalize(e.title||''),raw=normalize(e.predictionText||e.rawText||''),brackets=[...raw.matchAll(/[【\[〖〔]([^】\]〗〕]+)[】\]〗〕]/g)].map(m=>m[1]);
- const isZ3=source==='S4'&&/三中二|3中2/.test(title),isLX=source==='S4'&&/三连肖|3连肖/.test(title),isTail=source==='S4'&&(/平特三连尾|三连尾/.test(raw)||/三连尾/.test(title));
+function autoField(e,source){if(!e||e.status==='pending'||e.struck)return null;const x=e.extraEvidence;if(source==='S2'&&x?.kind==='lx3'&&e.game==='lx')return canonicalField({key:'lx3',label:'复式连肖／三连肖',action:'track',groups:x.groups},source); if(source==='S3'&&x?.kind==='zodiac8'&&e.game==='te')return canonicalField({key:'zodiac8',label:defs.zodiac8.label,action:'track',groups:x.groups},source);if(source==='S4'&&x?.kind==='five')return canonicalField({key:'fiveNo',label:'五不中',action:'exclude',groups:[x.values]},source);if(source==='S4'&&x?.kind==='riddle')return canonicalField({key:'riddle',label:'刘伯温解一句玄机',action:'track',groups:[[x.values]]},source);const title=normalize(e.title||''),raw=normalize(e.predictionText||e.rawText||''),brackets=[...raw.matchAll(/[【\[〖〔]([^】\]〗〕]+)[】\]〗〕]/g)].map(m=>m[1]);
+ const isZ3=source==='S4'&&/三中二|3中2/.test(title),isLX=source==='S4'&&/三连肖|3连肖/.test(title)||source==='S2'&&e.game==='lx'&&/复式连肖|三连肖|3连肖/.test(title),isTail=source==='S4'&&(/平特三连尾|三连尾/.test(raw)||/三连尾/.test(title));
  if(isZ3||isLX||isTail){const key=isZ3?'z3in2':isLX?'lx3':'tail3',groups=[];
   for(const b of brackets){const a=values(key,b);if(key==='tail3'?a.length>=3&&a.length<=10&&uniq(a).length===a.length:a.length===3&&uniq(a).length===3)groups.push(a);}
   if(!groups.length)return null;
@@ -133,7 +134,7 @@ function fromCache(cache){const out=[];for(const row of [...(cache?.sources||[])
  }
  return mergeAuto(cache?.fourArchive166||[],out);
 }
-function fromObserved(data,lot){const out=[];for(const r of data?.records||[]){if(r?.lot!==lot||r.origin!=='verified'||!['S1','S2','S3'].includes(r.source)||r.url!==S[r.source].url)continue;try{const q=validate(r,lot);if(q.fields.some(f=>!['pool','zodiac8','size','parity','sumParity','wave','element','zodiac','tail','head','family','note'].includes(f.key)||f.warnings.length))continue;out.push(q);}catch{}}return out;}
+function fromObserved(data,lot){const out=[];for(const r of data?.records||[]){if(r?.lot!==lot||r.origin!=='verified'||!['S1','S2','S3'].includes(r.source)||r.url!==S[r.source].url)continue;try{const q=validate(r,lot);if(q.fields.some(f=>!['pool','zodiac8','size','parity','sumParity','wave','element','zodiac','tail','head','family','note','lx3'].includes(f.key)||f.key==='lx3'&&q.source!=='S2'||f.warnings.length&&f.key!=='lx3'))continue;out.push(q);}catch{}}return out;}
 function observedStatus(data,lot,issue,field){const r=(data?.statuses||[]).find(r=>r.lot===lot&&Number(r.targetPeriod)===Number(issue)&&r.field===field&&r.source==='S3');return r&&r.status==='missing'?String(r.note||'尚未取得可靠正文'):null;}
 function mergeAuto(...lists){const map=new Map();for(const list of lists){if(!Array.isArray(list))continue;for(const raw of list){try{let r=validate(raw,'xa');if(r.origin!=='auto')continue;const old=map.get(r.key);if(!old||Date.parse(r.capturedAt)<Date.parse(old.capturedAt))map.set(r.key,r);}catch{}}}return [...map.values()].sort((a,b)=>a.targetPeriod-b.targetPeriod||a.source.localeCompare(b.source));}
 function intersectionAudit(records,rows,lot){const dm=drawMap(rows),issues=uniq((records||[]).filter(r=>r.lot===lot).map(r=>r.targetPeriod)).sort((a,b)=>a-b),out=[];

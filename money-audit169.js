@@ -8,9 +8,11 @@ const hist={
 };
 const names=['大小','单双','合数单双','家禽野兽','波色','生肖','五行','尾数'];
 const elements={金:[4,5,12,13,26,27,34,35,42,43],木:[8,9,16,17,24,25,38,39,46,47],水:[1,14,15,22,23,30,31,44,45],火:[2,3,10,11,18,19,32,33,40,41,48,49],土:[6,7,20,21,28,29,36,37]};
-const element=(n,day)=>{if(typeof day!=='string'||!/^2026-/.test(day)||day<'2026-02-17')return null;return Object.keys(elements).find(k=>elements[k].includes(n))||null;};
+const element=(n,day)=>{if(typeof day!=='string'||!/^20\d\d-\d\d-\d\d$/.test(day)||day<(root.DrawCalendar160?.horseStart||'2026-02-17')||day>=(root.DrawCalendar160?.goatStart||'2027-02-06'))return null;return Object.keys(elements).find(k=>elements[k].includes(n))||null;};
 const wave=n=>red.includes(n)?'红波':blue.includes(n)?'蓝波':'绿波';
-function digest(a){return a.result.map((xs,i)=>{if(!xs.length)return names[i]+'：映射待核';const hi=xs[0],lo=xs.at(-1),mean=xs.slice().sort((a,b)=>b.mean-a.mean),top=mean[0];return names[i]+'：'+(hi.total===lo.total?'总量并列':hi.key+' '+p(hi.share)+' ＞ '+lo.key+' '+p(lo.share)+'（差 '+((hi.share-lo.share)*100).toFixed(2)+'个百分点）')+'；每码均值最高 '+(mean.length>1&&mean[1].mean===top.mean?'并列':top.key);});}
+const extremes=(xs,key)=>{const high=Math.max(...xs.map(x=>x[key])),low=Math.min(...xs.map(x=>x[key]));return {high,low,hi:xs.filter(x=>x[key]===high),lo:xs.filter(x=>x[key]===low)};};
+const labelList=xs=>xs.map(x=>x.key).join('、')+(xs.length>1?'（并列）':'');
+function digest(a){return a.result.map((xs,i)=>{if(!xs.length)return names[i]+'：映射待核';const t=extremes(xs,'total'),m=extremes(xs,'mean');return names[i]+'：'+(t.high===t.low?'各组总量并列':'总额最高 '+labelList(t.hi)+' '+p(t.hi[0].share)+'，最低 '+labelList(t.lo)+' '+p(t.lo[0].share)+'（差 '+((t.hi[0].share-t.lo[0].share)*100).toFixed(2)+'个百分点）')+'；'+(m.high===m.low?'单码均值并列':'每码均值最高 '+labelList(m.hi)+' '+nfmt(m.high)+'，最低 '+labelList(m.lo)+' '+nfmt(m.low));});}
 
 function groups(snapshot,day){
  const arr=snapshot?.numbers;
@@ -35,11 +37,11 @@ function panel({snapshot,source,lot,issue,day,snapshots=[]}={}){
  const a=groups(snapshot,day),h=hist[source];let out='<section class="card" id="money-audit169"><h3>49码热度总量与属性核对</h3><p>以页面显示热度汇总，不等同于已核实的实际投注额。总量占比与单码均值分开，避免大小、单双、生肖组码数不同造成偏差；不作自动推荐或排除。</p>';
  if(!a)out+='<p>所选期号没有完整49个有效非零热度值，无法计算金额占比；不从名次补造数值。</p>';
  else{
-  const rows=a.result.flatMap((list,i)=>list.map(x=>[names[i],x.key,x.count,nfmt(x.total),p(x.share),nfmt(x.mean)]));
+  const rows=a.result.flatMap((list,i)=>list.map(x=>[names[i],x.key,x.count,nfmt(x.total),p(x.share),nfmt(x.mean),p(x.baseline)]));
   out+='<p>档案 '+E(issue)+'期 · '+E(snapshot.websiteUpdatedAt||snapshot.collectedAt||'未注明时间')+' · '+E(source)+'站总热度 '+nfmt(a.total)+'</p>';
   if(a.regular)out+='<p style="color:#a25c00;background:#fff4d4;padding:6px">⚠ 49个值几乎按等差间隔排列，可能由排名生成，不得当作真实市场投注金额。</p>';
   out+='<div style="background:#edf7f4;padding:8px;border-left:4px solid #188b75"><b>当前所选时点 · 热度观察结论</b><p>'+digest(a).map(E).join('<br>')+'</p><small>按每次所选快照重算，不把热度差异解释为未来概率。</small></div>';
-  out+=table(['属性','组别','号码数','热度合计','占比','每码均值'],rows);
+  out+=table(['属性','组别','号码数','热度合计','占比','每码均值','同范围理论基准'],rows);
   const seen=new Set(),timeline=snapshots.filter(s=>s&&s.resultSeenAtCollection===false&&!s.reviewOnly&&!s.historicalRead&&Date.parse(s.collectedAt)&&!seen.has(s.websiteUpdatedAt||s.collectedAt)&&seen.add(s.websiteUpdatedAt||s.collectedAt)).map(s=>({s,a:groups(s,day)})).filter(x=>x.a);
   if(timeline.length){const last=timeline.slice().sort((a,b)=>Date.parse(b.s.collectedAt)-Date.parse(a.s.collectedAt))[0];out+='<div style="background:#edf5fd;padding:8px;border-left:4px solid #3d83c3"><b>本期最近真实留存 '+E(last.s.websiteUpdatedAt||last.s.collectedAt)+'</b><p>'+digest(last.a).map(E).join('<br>')+'</p><small>独立于上方所选历史时点；新档案读取成功后随快照更新。</small></div>';out+='<details><summary>本期留存时点占比变化（'+timeline.length+'次）</summary>'+table(['采集／源时间',...names],timeline.map(({s,a})=>[s.websiteUpdatedAt||s.collectedAt,...a.result.map(gs=>gs.map(g=>g.key+' '+p(g.share)).join(' / '))]))+'</details>';}
   if(!a.numberTopZ)out+='<p>当前日期生肖映射未校验，家野和生肖计算已跳过。</p>';
@@ -48,9 +50,7 @@ function panel({snapshot,source,lot,issue,day,snapshots=[]}={}){
  }
  if(lot==='xa'&&h){
   if(source==='B')out+='<p>363期原始例：19:00榜首17号（虎）1,726,437；虎肖总热度5,662,712只排第4，马肖7,112,919排第1。20:00虎肖升至第1；21:00榜首35号、虎肖回到第4。单号榜首和生肖汇总不是同一指标。</p>';
-  out+='<h4>历史留档验证（截至2026-12-29）</h4><p>新澳'+E(source)+'站：'+h.periods+'期（'+E(h.range)+'），'+h.snapshots+'份19:00–21:30真实开奖前完整快照，按源更新时间去重、每期同等权重。全部'+h.snapshots+'份金额近等差；历史效果仅反映站内展示热度。独立生肖榜与号码汇总榜榜首一致 '+h.snapshots+'/'+h.snapshots+'；未显示独立信息量。'+(source==='B'?' B站单双和家野各一份总量并列，未记入热门对错。':'')+'</p>';
-  out+=table(['属性','总量热门命中','同组随机','单码均值热门命中','同组随机','均值非热门命中','总量最低组命中 / 基准'],names.slice(0,6).map((s,i)=>[s,h.total[i].toFixed(1)+'%',h.totalBase[i].toFixed(1)+'%',h.mean[i].toFixed(1)+'%',h.meanBase[i].toFixed(1)+'%',(100-h.mean[i]).toFixed(1)+'%',h.cold[i].toFixed(1)+'% / '+h.coldBase[i].toFixed(1)+'%']));
-  out+='<small>“非热门”对于波色和生肖包含其他多组，并不等于冷门最后一名。固定历史核验样本，不是实时重算；缺失不得补填。冷热、单期反向或高表面排除率均不能证明预测可靠。</small>';
+  out+='<p>八项属性的A/B历史实绩、最高／最低组的同范围随机基准和逐期原始快照，请见本页 <a href="#money-history-overall172">总体历史结论</a> 与 <a href="#money-history170">所选站历史记录</a>；不再重复展示旧版仅六项的静态百分比。</p>';
  }else out+='<p>此彩种尚未完成同口径的全金额历史校验；不套用新澳数据。</p>';
  return out+'</section>';
 }

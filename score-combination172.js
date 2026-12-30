@@ -1,0 +1,41 @@
+(function(root){'use strict';
+// Retrospective whole-combination evidence, not a predictor or win probability.
+const Z=[...'鼠牛虎兔龙蛇马羊猴鸡狗猪'],nums=Array.from({length:49},(_,i)=>i+1),uniq=a=>[...new Set(a)],validZ=a=>Array.isArray(a)&&a.every(z=>Z.includes(z))&&uniq(a).length===a.length;
+const C=root.DrawCalendar160||(typeof require==='function'?require('./draw-calendar160.js'):null);
+const day=r=>C.day(r?.d||r?.date),issue=r=>C.issue(r?.p,day(r));
+function combinations(xs,k){const result=[];function go(at,chosen){if(chosen.length===k){result.push(chosen.slice());return;}for(let i=at;i<=xs.length-k+chosen.length;i++){chosen.push(xs[i]);go(i+1,chosen);chosen.pop();}}go(0,[]);return result;}
+function boards(rows,lot){const out=new Map(),bad=new Set();for(const r of rows||[]){if(r.lot!==lot||!['A','B','lucky'].includes(r.source)||r.preDraw!==true||!C.validIssue(r.issue)||!validZ(r.zodiacs)||!Number.isFinite(Date.parse(r.capturedAt)))continue;if(r.source!=='lucky'&&r.zodiacs.length!==12||r.source==='lucky'&&!r.zodiacs.length)continue;const key=r.issue+'|'+r.source,old=out.get(key);if(!old||Date.parse(r.capturedAt)>Date.parse(old.capturedAt))out.set(key,r);else if(Date.parse(r.capturedAt)===Date.parse(old.capturedAt)&&JSON.stringify(r.zodiacs)!==JSON.stringify(old.zodiacs))bad.add(key);}for(const k of bad)out.delete(k);return out;}
+function sourceGroups(selected,lot){const map=new Map(),bad=new Set();for(const e of selected||[]){const r=e.r,f=e.f;if(!r||!f||r.lot!==lot||!['S2','S4'].includes(r.source)||f.key!=='lx3')continue;const key=r.targetPeriod+'|'+r.source;const count=f.groups?.length,partialS2=r.source==='S2'&&Number.isInteger(count)&&count>0&&count<6&&f.warnings?.length===1&&/实际识别\d+组.*预计6组/.test(f.warnings[0]);if(e.conflict||!e.preDraw||!((count===6&&!f.warnings?.length)||partialS2)||!f.groups.every(g=>validZ(g)&&g.length===3)){bad.add(key);continue;}const old=map.get(key);if(old&&JSON.stringify(old.groups)!==JSON.stringify(f.groups))bad.add(key);else map.set(key,{groups:f.groups,capturedAt:r.capturedAt,partial:partialS2});}for(const k of bad)map.delete(k);return map;}
+function history(rows){const map=new Map(),bad=new Set();for(const r of rows||[]){const p=issue(r);if(!p||!day(r)||!C.validNumbers(r.n,r.t))continue;const old=map.get(p);if(old&&JSON.stringify([day(old),old.n,old.t])!==JSON.stringify([day(r),r.n,r.t]))bad.add(p);else map.set(p,r);}return [...map].filter(([p])=>!bad.has(p)).sort((a,b)=>a[0]-b[0]);}
+function before(r,date){return r&&Number.isFinite(Date.parse(r.capturedAt))&&Date.parse(r.capturedAt)<Date.parse(date+'T21:30:00+08:00');}
+function context({game,previous,targetIssue,targetDate,rankings,sourceRows,lot,settings={},prepared}){
+ const b=prepared?.boards||boards(rankings,lot),s=prepared?.sources||sourceGroups(sourceRows,lot),z=n=>C.zodiacFor(n,targetDate),prior=game==='lx'?previous.n.concat(previous.t):previous.n;
+ const previousZ=uniq(prior.map(n=>C.zodiacFor(n,day(previous))).filter(Boolean)),previousTails=uniq(previous.n.map(n=>n%10)),features=[];
+ if(previousZ.length)features.push({key:'prevZ',label:game==='lx'?'与上期七球生肖重合数':'与上期六正码生肖重合数',set:previousZ});
+ if(game!=='lx'){features.push({key:'prevTail',label:'延用上期六正码尾数',set:previousTails});features.push({key:'shape',label:'同肖最大号码数'});}
+ for(const src of ['A','B','lucky']){const row=b.get(targetIssue+'|'+src);if(!before(row,targetDate))continue;if(src==='lucky')features.push({key:'lucky',label:'当期留档幸运肖重合数',set:row.zodiacs});else{features.push({key:src+'hot',label:src+'站前3生肖重合数',set:row.zodiacs.slice(0,3)},{key:src+'cold',label:src+'站后3生肖重合数',set:row.zodiacs.slice(-3)});}}
+ const groups={};for(const src of ['S2','S4']){const row=s.get(targetIssue+'|'+src);if(before(row,targetDate)){groups[src]=row.groups;features.push({key:src+'full'+(row.partial?'Partial'+row.groups.length:''),label:src+(row.partial?'原站实见'+row.groups.length+'/6组三肖（非完整六组）':'完整六组三肖')+'重合数',groups:row.groups});}}
+ return {game,features,groups,z,blockedSources:settings.blockSources===undefined?['S2','S4']:settings.blockSources};
+}
+function value(f,g,zs){if(f.key==='prevTail')return g.filter(n=>f.set.includes(n%10)).length;if(f.key==='shape')return Math.max(...zs.map(z=>zs.filter(x=>x===z).length));const distinct=uniq(zs);if(f.groups)return f.groups.filter(t=>t.every(z=>distinct.includes(z))).length;return distinct.filter(z=>f.set.includes(z)).length;}
+function evaluate(ctx,group){const g=group.slice(),zs=ctx.game==='lx'?g:g.map(ctx.z);if(ctx.game==='lx'?!validZ(g):!g.every(n=>nums.includes(n))||uniq(g).length!==g.length||zs.some(z=>!z))return {valid:false,features:[],conflicts:[]};const features=ctx.features.map(f=>({key:f.key,label:f.label,value:value(f,g,zs)})),conflicts=[];if(ctx.game==='lx')for(const src of ctx.blockedSources||[]){(ctx.groups[src]||[]).forEach((t,i)=>{if(t.every(z=>zs.includes(z)))conflicts.push({source:src,group:i+1,zodiacs:t.slice(),groupCount:ctx.groups[src].length});});}return {valid:true,features,conflicts,allowed:!conflicts.length};}
+// Exact possible-combination denominator in each historical draw; every complete winning group counted once.
+const poolCache=new Map();function pool(game,k){const key=game+'|'+k;if(!poolCache.has(key))poolCache.set(key,combinations(game==='lx'?Z:nums,k));return poolCache.get(key);}
+function study({rows,lot,game='lx',size=game==='lx'?5:3,rankings=[],sourceRows=[],limit=60}){
+ if(!['lx','normal'].includes(game)||!Number.isInteger(size)||size<2||size>(game==='lx'?5:3))throw Error('仅逐组评估2-5连肖或2-3正码');
+ const h=history(rows),prepared={boards:boards(rankings,lot),sources:sourceGroups(sourceRows,lot)},stats={},examples=[];for(let i=Math.max(1,h.length-1-Math.min(120,Math.max(1,limit))+1);i<h.length;i++){
+  const [a,previous]=h[i-1],[p,target]=h[i];if(!C.isNextIssue(a,p)||!(day(previous)<day(target)))continue;
+  const targetDate=day(target),ctx=context({game,previous,targetIssue:p,targetDate,lot,prepared}),winning=game==='lx'?uniq(target.n.concat(target.t).map(ctx.z)):target.n;
+  if(winning.some(v=>v==null)||!ctx.features.length)continue;
+  const w=new Set(winning),all=pool(game,size),totalW=combinations(winning,size).length,local={};
+  for(const g of all){const zs=game==='lx'?g:g.map(ctx.z),ok=g.every(x=>w.has(x));for(const f of ctx.features){const v=value(f,g,zs),key=f.key+'|'+v;const b=local[key]||(local[key]={key:f.key,label:f.label,value:v,total:0,hits:0});b.total++;b.hits+=+ok;}}
+  for(const [key,v] of Object.entries(local)){const st=stats[key]||(stats[key]={...v,total:0,hits:0,issues:0,expected:0});st.total+=v.total;st.hits+=v.hits;st.issues++;st.expected+=v.total*totalW/all.length;}
+  examples.push({issue:p,game,distinctWinning:winning.length,completeGroups:totalW});
+ }
+ return {game,size,issues:examples.length,examples,buckets:Object.values(stats).map(v=>({...v,rate:v.total?v.hits/v.total:null,baseline:v.total?v.expected/v.total:null})),basis:'逐期完整组合枚举；每期只用上期及有效开奖前来源；按实际可完整命中的组合数量计算同一期基准；并非预测概率'};
+}
+function describe(ctx,group,result){const x=evaluate(ctx,group);if(!x.valid)return x;return {...x,features:x.features.map(f=>({...f,history:result?.buckets.find(v=>v.key===f.key&&v.value===f.value)||null}))};}
+const pct=x=>Number.isFinite(x)?(100*x).toFixed(2)+'%':'—',esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function panel(ctx,group,result){const x=describe(ctx,group,result);if(!x.valid)return '';return '<section class="card"><b>整组历史证据 · '+(ctx.game==='lx'?'七球去重生肖':'六个正码')+'</b><p>逐项历史计数，非中奖概率；缺少对应开奖前资料不计样本。不自动反向使用特码排除。</p><p>本组 '+esc(group.join('、'))+' · '+(x.conflicts.length?'⚠ 用户设定三肖冲突：'+esc(x.conflicts.map(c=>c.source+'第'+c.group+'/'+c.groupCount+'组 '+c.zodiacs.join('')).join('；')):'未触发已启用的完整三肖冲突限制')+'</p><table style="width:100%;font-size:12px"><tr><th>结构</th><th>本组</th><th>完整命中/全部组</th><th>覆盖期 / 基准</th></tr>'+x.features.map(f=>'<tr><td>'+esc(f.label)+'</td><td>'+f.value+'</td><td>'+(f.history?f.history.hits+'/'+f.history.total+' ('+pct(f.history.rate)+')':'无样本')+'</td><td>'+(f.history?f.history.issues+'期 / '+pct(f.history.baseline):'—')+'</td></tr>').join('')+'</table></section>';}
+root.Combination172={boards,sourceGroups,context,evaluate,study,describe,panel};if(typeof module!=='undefined')module.exports=root.Combination172;
+})(typeof window==='undefined'?globalThis:window);
