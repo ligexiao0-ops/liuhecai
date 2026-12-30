@@ -274,7 +274,8 @@ function paint(panel,out,context){
  const extra=current&&context.lot!=='la'?'<section data-betting155-comparison><h3>A/B 最新有效榜单 · 前五与映射交集</h3><p>两站可用各自时点。上期到本期的映射在各站内部同刻进行；本期榜单用于开奖前观察，21:30、21:35在排名表中另行核对。</p>'+
   ['z3','lx'].map(game=>root.BettingEvidence155.rankTable(current,game,{zod:gz,draw:current.current.draw,attrs:n=>({'生肖':gz(n),'五行':gwx(n)})})+
   '<details><summary>'+ (game==='lx'?'生肖':'号码') +'前五历史核对与结论</summary>'+root.BettingEvidence155.historyHtml(root.BettingEvidence155.learn(context.sources,{period:context.period,game,zod:gz,slot}),game)+'</details>').join('')+'</section>':'';
- const markup=extra+view(model,{zod:gz,apply});
+ const histAudit=root.MappedSlotAudit178?'<details open id="mapped-slot-audit178"><summary><b>历史真实固定时点映射 · 三中三与特码覆盖</b></summary>'+context.sources.map((sourceData,i)=>context.lot==='la'&&i===0?'':root.MappedSlotAudit178.panel({...sourceData,lot:context.lot},context.sources[1-i],stations[i])).join('')+'</details>':'';
+ const markup=histAudit+extra+view(model,{zod:gz,apply});
  if(rendered.get(out)===markup)return;
  const state=root.PracticalActions?.captureView();
  out.innerHTML=markup;
