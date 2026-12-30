@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30T12:41:00+08:00",
+  "updatedAt": "2026-12-30T13:32:00+08:00",
   "note": "实际网页正文人工核验；这不是连续自动采集。时间精确到分钟；开奖后读到的历史行不得作为开奖前快照。仅新澳，未核验老澳或港彩。 30/30/36历史行来自同次实读，页面可能选择性保留，缺期不补猜。",
   "records": [
     {
@@ -1376,6 +1376,268 @@
         }
       ],
       "raw": "363期：无错特围36码 开鼠07\n02 03 04 05 06 07 08 09 10 11 12 13 15 16 17 18 22 25 26 27 28 29 30 31 32 35 37 39 40 41 42 43 44 45 47 49\n（开奖后原网页读到的历史行，不是当期预测快照）"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2026364,
+      "capturedAt": "2026-12-30T13:32:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "head",
+          "label": "综合绝杀·头数",
+          "action": "exclude",
+          "groups": [
+            [
+              3
+            ]
+          ]
+        },
+        {
+          "key": "tail",
+          "label": "综合绝杀·尾数",
+          "action": "exclude",
+          "groups": [
+            [
+              1
+            ]
+          ]
+        },
+        {
+          "key": "zodiac",
+          "label": "综合绝杀·生肖",
+          "action": "exclude",
+          "groups": [
+            [
+              "虎"
+            ]
+          ]
+        },
+        {
+          "key": "note",
+          "label": "综合绝杀·原文复合项",
+          "action": "track",
+          "groups": [
+            [
+              "红单为波色与单双的交叉条件，未拆成单独排红或排单；仅保留原文。"
+            ]
+          ]
+        }
+      ],
+      "raw": "2026-364\n聚宝盆【综合绝杀】\n364期:绝杀 3头.1尾.红单.虎肖 开？00"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2026364,
+      "capturedAt": "2026-12-30T13:32:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "parity",
+          "label": "单双中特",
+          "action": "track",
+          "groups": [
+            [
+              "双"
+            ]
+          ]
+        }
+      ],
+      "raw": "2026-364\n聚宝盆『单双中特』\n364期:单双中特〖双双双〗开:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2026364,
+      "capturedAt": "2026-12-30T13:32:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "wave",
+          "label": "绝杀一波",
+          "action": "exclude",
+          "groups": [
+            [
+              "红"
+            ]
+          ]
+        }
+      ],
+      "raw": "2026-364\n慈善网『绝杀一波』\n364期:绝杀一波《红波》开:？00准✔"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2026364,
+      "capturedAt": "2026-12-30T13:32:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "size",
+          "label": "精准大小",
+          "action": "track",
+          "groups": [
+            [
+              "大"
+            ]
+          ]
+        }
+      ],
+      "raw": "2026-364\n364期:精准大小〈〈大数〉〉开？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2026364,
+      "capturedAt": "2026-12-30T13:32:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "family",
+          "label": "火爆家野",
+          "action": "track",
+          "groups": [
+            [
+              "野"
+            ]
+          ]
+        }
+      ],
+      "raw": "2026-364\n慈善网『家野中特』\n364期:火爆家野〈〈野兽〉〉开？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2026364,
+      "capturedAt": "2026-12-30T13:32:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "parity",
+          "label": "单双中特",
+          "action": "track",
+          "groups": [
+            [
+              "双"
+            ]
+          ]
+        }
+      ],
+      "raw": "2026-364\n慈善网『单双中特』\n364期:单双中特〈〈双数〉〉开？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026364,
+      "capturedAt": "2026-12-30T13:32:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "zodiac",
+          "label": "砍杀两肖",
+          "action": "exclude",
+          "groups": [
+            [
+              "兔",
+              "牛"
+            ]
+          ]
+        }
+      ],
+      "raw": "2026-364\n中彩网『砍杀两肖』\n364期:砍杀两肖【兔牛】省钱開:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026364,
+      "capturedAt": "2026-12-30T13:32:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "head",
+          "label": "绝杀①头",
+          "action": "exclude",
+          "groups": [
+            [
+              3
+            ]
+          ]
+        }
+      ],
+      "raw": "2026-364\n中彩网『绝杀①头』\n364期:绝杀①头【3头】開:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026364,
+      "capturedAt": "2026-12-30T13:32:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "tail",
+          "label": "禁杀二尾",
+          "action": "exclude",
+          "groups": [
+            [
+              8,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw": "2026-364\n中彩网『禁杀二尾』\n364期:禁杀二尾【8尾0尾】開:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026364,
+      "capturedAt": "2026-12-30T13:32:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "sumParity",
+          "label": "合数单双",
+          "action": "track",
+          "groups": [
+            [
+              "双"
+            ]
+          ]
+        }
+      ],
+      "raw": "2026-364\n中彩网『合数单双』\n364期:合数单双【合数双】特開:？00准"
     }
   ],
   "statuses": [

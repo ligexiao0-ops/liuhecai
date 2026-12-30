@@ -133,7 +133,7 @@ function fromCache(cache){const out=[];for(const row of [...(cache?.sources||[])
  }
  return mergeAuto(cache?.fourArchive166||[],out);
 }
-function fromObserved(data,lot){const out=[];for(const r of data?.records||[]){if(r?.lot!==lot||r.origin!=='verified'||!['S1','S2','S3'].includes(r.source)||r.url!==S[r.source].url)continue;try{const q=validate(r,lot);if(q.fields.some(f=>!['pool','zodiac8'].includes(f.key)||f.warnings.length))continue;out.push(q);}catch{}}return out;}
+function fromObserved(data,lot){const out=[];for(const r of data?.records||[]){if(r?.lot!==lot||r.origin!=='verified'||!['S1','S2','S3'].includes(r.source)||r.url!==S[r.source].url)continue;try{const q=validate(r,lot);if(q.fields.some(f=>!['pool','zodiac8','size','parity','sumParity','wave','element','zodiac','tail','head','family','note'].includes(f.key)||f.warnings.length))continue;out.push(q);}catch{}}return out;}
 function observedStatus(data,lot,issue,field){const r=(data?.statuses||[]).find(r=>r.lot===lot&&Number(r.targetPeriod)===Number(issue)&&r.field===field&&r.source==='S3');return r&&r.status==='missing'?String(r.note||'尚未取得可靠正文'):null;}
 function mergeAuto(...lists){const map=new Map();for(const list of lists){if(!Array.isArray(list))continue;for(const raw of list){try{let r=validate(raw,'xa');if(r.origin!=='auto')continue;const old=map.get(r.key);if(!old||Date.parse(r.capturedAt)<Date.parse(old.capturedAt))map.set(r.key,r);}catch{}}}return [...map.values()].sort((a,b)=>a.targetPeriod-b.targetPeriod||a.source.localeCompare(b.source));}
 function intersectionAudit(records,rows,lot){const dm=drawMap(rows),issues=uniq((records||[]).filter(r=>r.lot===lot).map(r=>r.targetPeriod)).sort((a,b)=>a-b),out=[];
