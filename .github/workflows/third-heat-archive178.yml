@@ -1,0 +1,41 @@
+name: Third source heat archive
+on:
+  workflow_dispatch:
+    inputs:
+      probe_only:
+        description: '仅验证原站能否读取，不写数据'
+        type: boolean
+        default: true
+  schedule:
+    - cron: '45 10 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: third-source-heat-archive
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 205
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.55.0
+      - run: google-chrome --version
+      - name: Source read and archive
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.probe_only }}" != "false" ]; then
+            python tools/collect-third-heat178.py --probe
+          else
+            python tools/collect-third-heat178.py
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: third-source-raw-observations
+          path: /tmp/s3-heat-observations/
+          if-no-files-found: ignore
