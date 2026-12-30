@@ -1,0 +1,21 @@
+{
+  "lot": "la",
+  "status": "awaiting-next-draw",
+  "checkedAt": "2026-12-30",
+  "source": "聚宝盆 / 慈善网 / 中彩网公开澳门彩开奖记录",
+  "matchedHistoricalRows": 50,
+  "sourceLatestPeriod": 363,
+  "sourceLatestDate": "2026-12-29",
+  "sourceLatestNumbers": [
+    16,
+    18,
+    48,
+    46,
+    10,
+    21
+  ],
+  "sourceLatestSpecial": 49,
+  "writeEnabled": false,
+  "note": "三站50条有明确日期及开奖号顺序的老澳历史记录相符，属于网站间交叉核对，不是官方独立认证；待实际364期验证和无人值守采集测试。尚未启用自动录入，不覆盖手工记录。",
+  "matchedSources": 3
+}

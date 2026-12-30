@@ -1,0 +1,628 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-30T12:41:00+08:00",
+  "note": "实际网页正文人工核验；这不是连续自动采集。时间精确到分钟；开奖后读到的历史行不得作为开奖前快照。仅新澳，未核验老澳或港彩。",
+  "records": [
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2026364,
+      "capturedAt": "2026-12-30T12:31:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "pool",
+          "label": "30码",
+          "action": "track",
+          "groups": [
+            [
+              3,
+              4,
+              5,
+              7,
+              8,
+              9,
+              10,
+              11,
+              13,
+              16,
+              18,
+              20,
+              21,
+              22,
+              24,
+              28,
+              29,
+              31,
+              32,
+              37,
+              38,
+              39,
+              40,
+              41,
+              43,
+              44,
+              45,
+              47,
+              48,
+              49
+            ]
+          ]
+        }
+      ],
+      "raw": "2026-364\n澳彩30码中特：03 04 05 07 08 09 10 11 13 16 18 20 21 22 24 28 29 31 32 37 38 39 40 41 43 44 45 47 48 49\n开？00"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2026364,
+      "capturedAt": "2026-12-30T12:31:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "pool",
+          "label": "30码",
+          "action": "track",
+          "groups": [
+            [
+              3,
+              4,
+              5,
+              6,
+              10,
+              11,
+              12,
+              14,
+              16,
+              17,
+              18,
+              23,
+              25,
+              26,
+              27,
+              28,
+              29,
+              31,
+              33,
+              34,
+              35,
+              36,
+              37,
+              39,
+              40,
+              41,
+              42,
+              43,
+              48,
+              49
+            ]
+          ]
+        }
+      ],
+      "raw": "2026-364\n澳彩30码中特：03 04 05 06 10 11 12 14 16 17 18 23 25 26 27 28 29 31 33 34 35 36 37 39 40 41 42 43 48 49\n开？00"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026364,
+      "capturedAt": "2026-12-30T12:17:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "pool",
+          "label": "36码",
+          "action": "track",
+          "groups": [
+            [
+              1,
+              2,
+              3,
+              4,
+              7,
+              8,
+              10,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              39,
+              40,
+              41,
+              42,
+              45,
+              49
+            ]
+          ]
+        }
+      ],
+      "raw": "2026-364\n澳彩36码中特：01 02 03 04 07 08 10 13 14 15 16 17 18 19 20 21 23 24 25 26 27 28 29 30 32 33 34 35 36 37 39 40 41 42 45 49\n开？00"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026363,
+      "capturedAt": "2026-12-30T12:41:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": false,
+      "fields": [
+        {
+          "key": "zodiac8",
+          "label": "单双四肖（八肖）",
+          "action": "track",
+          "groups": [
+            [
+              "马",
+              "虎",
+              "鼠",
+              "猴"
+            ],
+            [
+              "牛",
+              "羊",
+              "鸡",
+              "兔"
+            ]
+          ]
+        }
+      ],
+      "raw": "363期 单:马虎鼠猴 双:牛羊鸡兔 开:鼠07准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026362,
+      "capturedAt": "2026-12-30T12:41:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": false,
+      "fields": [
+        {
+          "key": "zodiac8",
+          "label": "单双四肖（八肖）",
+          "action": "track",
+          "groups": [
+            [
+              "虎",
+              "狗",
+              "猴",
+              "马"
+            ],
+            [
+              "牛",
+              "鸡",
+              "猪",
+              "蛇"
+            ]
+          ]
+        }
+      ],
+      "raw": "362期 单:虎狗猴马 双:牛鸡猪蛇 开:马49准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026361,
+      "capturedAt": "2026-12-30T12:41:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": false,
+      "fields": [
+        {
+          "key": "zodiac8",
+          "label": "单双四肖（八肖）",
+          "action": "track",
+          "groups": [
+            [
+              "马",
+              "猴",
+              "鼠",
+              "狗"
+            ],
+            [
+              "羊",
+              "兔",
+              "牛",
+              "猪"
+            ]
+          ]
+        }
+      ],
+      "raw": "361期 单:马猴鼠狗 双:羊兔牛猪 开:牛30准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026360,
+      "capturedAt": "2026-12-30T12:41:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": false,
+      "fields": [
+        {
+          "key": "zodiac8",
+          "label": "单双四肖（八肖）",
+          "action": "track",
+          "groups": [
+            [
+              "虎",
+              "狗",
+              "龙",
+              "猴"
+            ],
+            [
+              "鸡",
+              "牛",
+              "蛇",
+              "兔"
+            ]
+          ]
+        }
+      ],
+      "raw": "360期 单:虎狗龙猴 双:鸡牛蛇兔 开:虎17准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026359,
+      "capturedAt": "2026-12-30T12:41:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": false,
+      "fields": [
+        {
+          "key": "zodiac8",
+          "label": "单双四肖（八肖）",
+          "action": "track",
+          "groups": [
+            [
+              "龙",
+              "猴",
+              "狗",
+              "鼠"
+            ],
+            [
+              "猪",
+              "牛",
+              "蛇",
+              "鸡"
+            ]
+          ]
+        }
+      ],
+      "raw": "359期 单:龙猴狗鼠 双:猪牛蛇鸡 开:猪20准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026358,
+      "capturedAt": "2026-12-30T12:41:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": false,
+      "fields": [
+        {
+          "key": "zodiac8",
+          "label": "单双四肖（八肖）",
+          "action": "track",
+          "groups": [
+            [
+              "猴",
+              "鼠",
+              "龙",
+              "狗"
+            ],
+            [
+              "蛇",
+              "猪",
+              "兔",
+              "羊"
+            ]
+          ]
+        }
+      ],
+      "raw": "358期 单:猴鼠龙狗 双:蛇猪兔羊 开:猴11准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026357,
+      "capturedAt": "2026-12-30T12:41:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": false,
+      "fields": [
+        {
+          "key": "zodiac8",
+          "label": "单双四肖（八肖）",
+          "action": "track",
+          "groups": [
+            [
+              "龙",
+              "狗",
+              "鼠",
+              "猴"
+            ],
+            [
+              "牛",
+              "猪",
+              "蛇",
+              "鸡"
+            ]
+          ]
+        }
+      ],
+      "raw": "357期 单:龙狗鼠猴 双:牛猪蛇鸡 开:狗45准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026356,
+      "capturedAt": "2026-12-30T12:41:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": false,
+      "fields": [
+        {
+          "key": "zodiac8",
+          "label": "单双四肖（八肖）",
+          "action": "track",
+          "groups": [
+            [
+              "马",
+              "虎",
+              "龙",
+              "鼠"
+            ],
+            [
+              "兔",
+              "猪",
+              "蛇",
+              "羊"
+            ]
+          ]
+        }
+      ],
+      "raw": "356期 单:马虎龙鼠 双:兔猪蛇羊 开:兔40准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026355,
+      "capturedAt": "2026-12-30T12:41:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": false,
+      "fields": [
+        {
+          "key": "zodiac8",
+          "label": "单双四肖（八肖）",
+          "action": "track",
+          "groups": [
+            [
+              "龙",
+              "猴",
+              "虎",
+              "鼠"
+            ],
+            [
+              "牛",
+              "兔",
+              "鸡",
+              "蛇"
+            ]
+          ]
+        }
+      ],
+      "raw": "355期 单:龙猴虎鼠 双:牛兔鸡蛇 开:牛06准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026354,
+      "capturedAt": "2026-12-30T12:41:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": false,
+      "fields": [
+        {
+          "key": "zodiac8",
+          "label": "单双四肖（八肖）",
+          "action": "track",
+          "groups": [
+            [
+              "马",
+              "龙",
+              "虎",
+              "鼠"
+            ],
+            [
+              "兔",
+              "羊",
+              "蛇",
+              "牛"
+            ]
+          ]
+        }
+      ],
+      "raw": "354期 单:马龙虎鼠 双:兔羊蛇牛 开:羊24准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026353,
+      "capturedAt": "2026-12-30T12:41:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": false,
+      "fields": [
+        {
+          "key": "zodiac8",
+          "label": "单双四肖（八肖）",
+          "action": "track",
+          "groups": [
+            [
+              "马",
+              "狗",
+              "鼠",
+              "猴"
+            ],
+            [
+              "鸡",
+              "牛",
+              "兔",
+              "猪"
+            ]
+          ]
+        }
+      ],
+      "raw": "353期 单:马狗鼠猴 双:鸡牛兔猪 开:狗21准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026352,
+      "capturedAt": "2026-12-30T12:41:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": false,
+      "fields": [
+        {
+          "key": "zodiac8",
+          "label": "单双四肖（八肖）",
+          "action": "track",
+          "groups": [
+            [
+              "狗",
+              "马",
+              "猴",
+              "鼠"
+            ],
+            [
+              "兔",
+              "牛",
+              "鸡",
+              "猪"
+            ]
+          ]
+        }
+      ],
+      "raw": "352期 单:狗马猴鼠 双:兔牛鸡猪 开:兔16准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026351,
+      "capturedAt": "2026-12-30T12:41:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": false,
+      "fields": [
+        {
+          "key": "zodiac8",
+          "label": "单双四肖（八肖）",
+          "action": "track",
+          "groups": [
+            [
+              "虎",
+              "龙",
+              "马",
+              "鼠"
+            ],
+            [
+              "羊",
+              "牛",
+              "鸡",
+              "蛇"
+            ]
+          ]
+        }
+      ],
+      "raw": "351期 单:虎龙马鼠 双:羊牛鸡蛇 开:牛42准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2026350,
+      "capturedAt": "2026-12-30T12:41:00+08:00",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": false,
+      "fields": [
+        {
+          "key": "zodiac8",
+          "label": "单双四肖（八肖）",
+          "action": "track",
+          "groups": [
+            [
+              "虎",
+              "狗",
+              "鼠",
+              "龙"
+            ],
+            [
+              "羊",
+              "蛇",
+              "牛",
+              "兔"
+            ]
+          ]
+        }
+      ],
+      "raw": "350期 单:虎狗鼠龙 双:羊蛇牛兔 开:虎17准"
+    }
+  ],
+  "statuses": [
+    {
+      "source": "S3",
+      "lot": "xa",
+      "targetPeriod": 2026364,
+      "field": "zodiac8",
+      "status": "missing",
+      "capturedAt": "2026-12-30T12:41:00+08:00",
+      "note": "364期原栏目仅显示广告提示，未公布完整八肖；不使用旧一期冒充。"
+    }
+  ]
+}
