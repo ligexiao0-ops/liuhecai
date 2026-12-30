@@ -170,7 +170,7 @@ function panel(){const st=state(),d=draft(),pr=d.preview;if(CUR_LOT==='xa'&&!las
   for(const w of pr.warnings)h+='<p style="color:#a64b00;font-size:12px">'+esc(w)+'</p>';
   if(pr.found&&pr.fields.length)h+='<button type="button" data-fs166="save" '+(saving?'disabled':'')+'>核对正确，确认入档</button> <small>保存后保留原期，不自动使用任何排除。</small>';
  }
- h+='<hr>'+currentRecordPanel(st)+'<hr><h4>各来源独立准确率（两种口径分别显示）</h4><div style="display:flex;gap:5px;flex-wrap:wrap"><button data-fs166="pre" '+(st.mode==='pre'?'disabled':'')+'>开奖前留档</button><button data-fs166="all" '+(st.mode==='all'?'disabled':'')+'>全部样本（含回填）</button></div><p style="font-size:11px">人工确认 '+manualRecords().length+' 份；自动原文档案 '+(CUR_LOT==='xa'?autoRecords.length:0)+' 份；独立实读档案 '+F.fromObserved(observedData,CUR_LOT).length+' 份。开奖后历史读到的原文不能证明真实预测表现；重复内容不会重复计数；冲突、缺档不作为命中或未中。</p>';
+ h+='<hr>'+currentRecordPanel(st)+(root.SourceArchive174?.panel(CUR_LOT,Number(st.view)||nextIssue())||'')+'<hr><h4>各来源独立准确率（两种口径分别显示）</h4><div style="display:flex;gap:5px;flex-wrap:wrap"><button data-fs166="pre" '+(st.mode==='pre'?'disabled':'')+'>开奖前留档</button><button data-fs166="all" '+(st.mode==='all'?'disabled':'')+'>全部样本（含回填）</button></div><p style="font-size:11px">人工确认 '+manualRecords().length+' 份；自动原文档案 '+(CUR_LOT==='xa'?autoRecords.length:0)+' 份；独立实读档案 '+F.fromObserved(observedData,CUR_LOT).length+' 份。开奖后历史读到的原文不能证明真实预测表现；重复内容不会重复计数；冲突、缺档不作为命中或未中。</p>';
  const stats=F.audit(records(),rows(),CUR_LOT,attr).sort((a,b)=>Object.keys(F.defs).indexOf(a.key)-Object.keys(F.defs).indexOf(b.key)||a.source.localeCompare(b.source));h+=stats.length?stats.map(g=>scoreCard(g,st.mode)).join(''):'<p>尚无可复盘资料，先保存源站当前期资料。</p>';
  return h+'</section>';
 }
