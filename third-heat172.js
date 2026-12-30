@@ -32,20 +32,59 @@ function parseDocument(doc,options){
 function save(r){if(!valid(r))throw Error('无效留档');const next=storage.slice();if(!next.some(x=>k(x)===k(r)))next.push(r);root.localStorage.setItem(KEY,JSON.stringify(next));storage=next;return r;}
 function currentIssue(){try{return DrawCalendar160.issue(NEXT);}catch{return null;}}
 function redraw(){try{if(typeof render==='function')render();}catch{}}
+const fixedSlots=['19:00','19:30','20:00','20:30','21:00','21:30'];
+const dayKey=s=>new Date(Date.parse(s)+8*3600000).toISOString().slice(0,10);
+const timeKey=s=>new Date(Date.parse(s)+8*3600000).toISOString().slice(11,19);
+const cash=v=>Number(v).toLocaleString('zh-CN');
+const sig=r=>r.numbers.map(x=>x.n+':'+x.money).join(',');
+function compareRows(lot,rows,chosen){
+ if(lot!=='xa'||!chosen)return [];
+ const issue=chosen.issue,day=dayKey(chosen.capturedAt);
+ return fixedSlots.map(slot=>({slot,rec:rows.find(r=>r.issue===issue&&dayKey(r.capturedAt)===day&&r.scheduledSlot===slot&&r.resultSeenAtCollection===false&&!r.manualImport)||null}));
+}
+function comparePanel(lot,rows,chosen){
+ const slots=compareRows(lot,rows,chosen);if(!slots.length)return '';
+ const base=slots.find(x=>x.slot==='21:00')?.rec||null;
+ const available=slots.filter(x=>x.rec);let prev=null;
+ const card=slots.map(({slot,rec})=>{
+  if(!rec)return '<th data-third176-slot="'+slot+'"><b>'+slot+'</b><br><small>暂无已留档</small></th>';
+  const same=prev&&sig(prev)===sig(rec);prev=rec;
+  return '<th data-third176-slot="'+slot+'"><b>'+slot+'</b><br><small>实采 '+E(timeKey(rec.capturedAt))+'</small><br><span style="color:#176c52">49/49</span> · '+(same?'与前档相同':'已留档')+'<br><small>总量 '+cash(rec.numbers.reduce((a,x)=>a+x.money,0))+'</small></th>';
+ }).join('');
+ let h='<section id="third-heat-compare176" style="background:#edf6fa;padding:9px;border-radius:9px;margin:9px 0"><b>🕘 中彩网 · '+E(chosen.issue)+'期 · 特码排名时间表（北京时间）</b><p style="font-size:12px">共 '+available.length+'/6 个时点；每一列是相应时点实采榜单，左右滑动即可对比。原值相同也独立留档。暂无已留档不等于没有变化。</p>';
+ if(!available.length)return h+'<div class="bet-grid134"><table><thead><tr><th>名次</th>'+card+'</tr></thead></table></div></section>';
+ const th='<th style="white-space:nowrap">项目</th>'+slots.map(s=>'<th style="white-space:nowrap">'+s.slot+'</th>').join('');
+ const style='style="font-size:11px;min-width:690px;width:100%;background:#fff"';
+ const ball=n=>root.MoneyHistory170?.drawBall(n)||fmt(n);
+ h+='<div id="third-ranking-horizontal176" class="bet-grid134" tabindex="0" aria-label="第三站各时点排名"><table '+style+'><thead><tr><th>名次</th>'+card+'</tr></thead><tbody>'+Array.from({length:49},(_,i)=>i).map(i=>'<tr><th>'+(i+1)+'</th>'+slots.map(({rec})=>{const x=rec?.numbers[i];if(!x)return '<td>—</td>';const day=dayKey(rec.capturedAt),z=root.DrawCalendar160?.zodiacFor(x.n,day)||'—',el=root.MoneyAudit169?.element(x.n,day)||'—';return '<td style="white-space:nowrap;text-align:center">'+ball(x.n)+' <span>'+E(z)+' · '+E(el)+'</span><br><small>'+cash(x.money)+'</small></td>';}).join('')+'</tr>').join('')+'</tbody></table></div>';
+ const data=slots.map(x=>x.rec&&root.MoneyAudit169?.groups(x.rec,dayKey(x.rec.capturedAt)));
+ const baseData=base&&root.MoneyAudit169?.groups(base,dayKey(base.capturedAt));
+ let v='';
+ for(let i=0;i<8;i++){
+  const names=[...new Set(data.flatMap(x=>x?x.result[i].map(g=>g.key):[]))];
+  if(!names.length)continue;
+  for(const label of names){
+   const b=baseData?.result[i].find(g=>g.key===label);
+   v+='<tr><th style="text-align:left;white-space:nowrap">'+E(root.MoneyAudit169.names[i]+' · '+label)+'</th>'+data.map((x,j)=>{const m=x?.result[i].find(g=>g.key===label);if(!m)return '<td>—</td>';const d=b?(m.share-b.share)*100:null;const delta=d==null?'':Math.abs(d)<0.005?' · →0.00':d>0?' · ↑'+d.toFixed(2):' · ↓'+Math.abs(d).toFixed(2);return '<td style="white-space:nowrap;color:'+(d==null||Math.abs(d)<0.005?'#333':d>0?'#16734b':'#b23b3b')+'">'+(m.share*100).toFixed(2)+'%'+delta+'</td>';}).join('')+'</tr>';
+  }
+ }
+ h+='<p style="font-size:11px">'+(base?'已取得21:00参考；箭头为相对21:00的占比差（百分点）。':'21:00参考暂未留档，先并排显示各时点真实占比。')+'</p><details open><summary>属性金额占比逐时点对照</summary><div style="overflow-x:auto"><table '+style+'><thead><tr>'+th+'</tr></thead><tbody>'+v+'</tbody></table></div></details>';
+ return h+'</section>';
+}
 function controls(lot){const rows=list(lot,root.MoneyHistory170Data?.thirdSnapshots||[]),chosen=selected(lot,rows),disabled=lot==='xa'&&!busy[lot]?'':' disabled';
- return '<div class="card" style="border:1px solid #85aeca;margin:6px 0;background:#f5faff"><b>📁 独立采集档案</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"><button class="btn btn-blue" data-third172="refresh" data-lot="'+E(lot)+'"'+disabled+'>↻ 获取最新已存档</button><button class="btn btn-blue" data-third172="live" data-lot="'+E(lot)+'"'+disabled+'>⏱ 尝试直接读取原站</button><button class="btn btn-gray" data-third172="export" data-lot="'+E(lot)+'"'+(rows.length?'':' disabled')+'>⬇ 导出</button></div><div role="status" style="color:#805900">'+E(message[lot]||'真实快照：'+rows.length+'份；页面显示时钟不代表榜单更新时间。')+'</div>'+ (rows.length?'<label>查看留档：<select data-third172-select="'+E(lot)+'" style="max-width:100%"><option value="">自动最新留档</option>'+rows.map(r=>'<option value="'+E(k(r))+'"'+(selectedKeys[lot]===k(r)?' selected':'')+'>'+E(r.issue+'期 · '+date(r.capturedAt)+(r.manualImport?' · 手工导入':''))+'</option>').join('')+'</select></label>':'')+'<p style="font-size:11px">原站若限制跨域或返回验证页，获取会明确失败，不会复制旧值冒充新快照。晚间真实定时快照仍需服务端试采并发布。浏览器手工导入留在本机，导出可备份。</p>'+(lot==='xa'?'<details><summary>原站获取失败？粘贴完整原文留档</summary><p>只复制中彩网新澳【特码热度排行榜(完整期号)】及第1至49名、号码、金额；手工导入不会标为开奖前实读。</p><textarea id="third172-raw" rows="5" style="width:100%" placeholder="粘贴完整标题、名次、号码与金额"></textarea><button class="btn btn-blue" data-third172="import" data-lot="xa">保存手工留档</button></details>':'')+'</div>';
+ return '<div class="card" style="border:1px solid #85aeca;margin:6px 0;background:#f5faff"><b>📁 独立采集档案</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"><button class="btn btn-blue" data-third172="refresh" data-lot="'+E(lot)+'"'+disabled+'>↻ 获取最新已存档</button><button class="btn btn-blue" data-third172="live" data-lot="'+E(lot)+'"'+disabled+'>⏱ 尝试直接读取原站</button><button class="btn btn-gray" data-third172="export" data-lot="'+E(lot)+'"'+(rows.length?'':' disabled')+'>⬇ 导出</button></div><div role="status" style="color:#805900">'+E(message[lot]||'真实快照：'+rows.length+'份；页面显示时钟不代表榜单更新时间。')+'</div>'+ (rows.length?'<label>查看留档：<select data-third172-select="'+E(lot)+'" style="max-width:100%"><option value="">自动最新留档</option>'+rows.map(r=>'<option value="'+E(k(r))+'"'+(selectedKeys[lot]===k(r)?' selected':'')+'>'+E(r.issue+'期 · '+date(r.capturedAt)+(r.manualImport?' · 手工导入':''))+'</option>').join('')+'</select></label>':'')+comparePanel(lot,rows,chosen)+'<p style="font-size:11px">原站若限制跨域或返回验证页，获取会明确失败，不会复制旧值冒充新快照。固定时点由后台采集并追加到档案，若网页未获得新记录将保留此前真实档。浏览器手工导入留在本机，导出可备份。</p>'+(lot==='xa'?'<details><summary>原站获取失败？粘贴完整原文留档</summary><p>只复制中彩网新澳【特码热度排行榜(完整期号)】及第1至49名、号码、金额；手工导入不会标为开奖前实读。</p><textarea id="third172-raw" rows="5" style="width:100%" placeholder="粘贴完整标题、名次、号码与金额"></textarea><button class="btn btn-blue" data-third172="import" data-lot="xa">保存手工留档</button></details>':'')+'</div>';
 }
 async function fetchArchive(lot){const r=await fetch(archiveURL+'?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('独立档案 HTTP '+r.status);const j=await r.json();if(j.schemaVersion!==1||!Array.isArray(j.records)||j.records.some(r=>!valid(r)))throw Error('独立档案格式异常');const before=list(lot,root.MoneyHistory170Data?.thirdSnapshots||[]).length;const m=new Map([...remote,...j.records].map(r=>[k(r),r]));remote=[...m.values()];const after=list(lot,root.MoneyHistory170Data?.thirdSnapshots||[]).length;return '真实档案刷新成功；新增 '+(after-before)+' 份，原始采集时间保持不变。';}
 // Refresh the independently published archive as the A/B archive refreshes.
 // No fresh timestamp is invented and a failed refresh does not remove data.
 function poll(lot){if(lot!=='xa'||polling||Date.now()-pollAt<60000)return;pollAt=Date.now();polling=true;const count=list(lot,root.MoneyHistory170Data?.thirdSnapshots||[]).length;fetchArchive(lot).then(()=>{if(list(lot,root.MoneyHistory170Data?.thirdSnapshots||[]).length>count){message[lot]='发现新发布的真实采集档案。';redraw();}}).catch(()=>{}).finally(()=>{polling=false;});}
 async function handle(e){const b=e.target.closest?.('[data-third172]');if(!b)return;const lot=b.dataset.lot,op=b.dataset.third172;if(op==='export'){const rows=list(lot,root.MoneyHistory170Data?.thirdSnapshots||[]);if(!rows.length)return;const blob=new Blob([JSON.stringify({schemaVersion:1,records:rows},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URLObject(blob);a.download='中彩网-热度档案-'+lot+'.json';a.click();setTimeout(()=>root.URL.revokeObjectURL(a.href),1000);return;}
- if(busy[lot])return;busy[lot]=true;message[lot]='正在读取或保存，旧档不变。';const raw=op==='import'?document.getElementById('third172-raw')?.value:'';redraw();
+ if(op==='choose'){selectedKeys[lot]=b.dataset.thirdKey;redraw();return;}if(busy[lot])return;busy[lot]=true;message[lot]='正在读取或保存，旧档不变。';const raw=op==='import'?document.getElementById('third172-raw')?.value:'';redraw();
  try{if(op==='refresh')message[lot]=await fetchArchive(lot);
  else if(op==='live'){let archiveNote='';try{archiveNote=await fetchArchive(lot);}catch{}const issue=currentIssue();if(!issue)throw Error('当前期号未确认');let response;try{response=await fetch(URL,{mode:'cors',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)});}catch{throw Error((archiveNote?archiveNote+'；':'')+'原站跨域、网络或访问验证限制，本次没有获取实时新榜；显示最新已留存资料，时间不会改写。');}if(!response.ok)throw Error('原站 HTTP '+response.status+'，未取得新榜');const html=await response.text();const r=parseDocument(new DOMParser().parseFromString(html,'text/html'),{lot,issue});save(r);selectedKeys[lot]=null;message[lot]='已获取并在本机独立保存49码；实际时间 '+date(r.capturedAt);}
  else if(op==='import'){const r=parseText(raw,{lot,issue:currentIssue(),manual:true});save(r);selectedKeys[lot]=null;message[lot]='已保存手工来源49码，未冒充开奖前自动数据。';}
  }catch(err){message[lot]='未保存新档：'+err.message;}finally{busy[lot]=false;redraw();}}
 function URLObject(blob){return root.URL.createObjectURL(blob);}
 if(root.document){document.addEventListener('click',handle);document.addEventListener('change',e=>{const x=e.target.closest?.('[data-third172-select]');if(!x)return;selectedKeys[x.dataset.third172Select]=x.value;redraw();});}
-root.ThirdHeat172={valid,parseText,parseDocument,list,selected,controls,save,fetchArchive,poll};if(typeof module!=='undefined')module.exports=root.ThirdHeat172;
+root.ThirdHeat172={compareRows,comparePanel,valid,parseText,parseDocument,list,selected,controls,save,fetchArchive,poll};if(typeof module!=='undefined')module.exports=root.ThirdHeat172;
 })(typeof window==='undefined'?globalThis:window);
