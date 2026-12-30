@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.72">
+<meta name="app-version" content="10.1011.73">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -203,7 +203,7 @@ textarea{border:1px solid #ddd;border-radius:5px;padding:6px;font-size:11px;widt
 #four-source-166 button[disabled]{opacity:.55;cursor:not-allowed}
 @media(max-width:600px){#four-source-166 article{padding:8px!important}.fs170-head strong{font-size:13px}.fs170-badges span{padding:4px 6px}#money-history170 td,#third-heat170 td{white-space:normal}}
 </style>
-</head>
+<style>.heat-routes173{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}.heat-routes173 .heat-route-group173{display:inline-flex;gap:3px;flex-wrap:wrap}.heat-routes173 button,.fixed64-controls button[data-fixed64-op]{border:1px solid #9eb6ca;border-radius:6px;background:#e7f3fc;color:#17466d;padding:4px 7px;font-size:12px;min-height:32px}.heat-routes173 button[data-practical="exclude"],.fixed64-controls button[data-fixed64-op^="exclude"]{background:#f9e8e7;border-color:#dfaaa6;color:#8b2728}.heat-routes173 button:disabled,.fixed64-controls button:disabled{opacity:.55;color:#475569;background:#eee;cursor:not-allowed}.heat-routes173 small{flex-basis:100%}.heat-route173 summary{cursor:pointer;font-weight:600;color:#215c91}.heat-route173[open]{min-width:180px}</style></head>
 <body>
 <!-- ===== 登录系统覆盖层 ===== -->
 <div class="login-overlay" id="loginOverlay">
@@ -322,14 +322,14 @@ textarea{border:1px solid #ddd;border-radius:5px;padding:6px;font-size:11px;widt
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="draw-calendar160.js?v=10101160"></script>
-<script src="la-verified-fallback172.js?v=10101172"></script>
-<script src="score-combination172.js?v=10101172"></script>
-<script src="third-heat172.js?v=10101172"></script>
-<script src="combination-ui172.js?v=10101172"></script>
+<script src="la-verified-fallback172.js?v=10101173"></script>
+<script src="score-combination172.js?v=10101173"></script>
+<script src="third-heat172.js?v=10101173"></script>
+<script src="combination-ui172.js?v=10101173"></script>
 <script src="historical-evidence168.js?v=10101168"></script>
-<script src="money-audit169.js?v=10101172"></script>
-<script src="money-history170-data.js?v=10101172"></script>
-<script src="money-history170.js?v=10101172"></script>
+<script src="money-audit169.js?v=10101173"></script>
+<script src="money-history170-data.js?v=10101173"></script>
+<script src="money-history170.js?v=10101173"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="new-hk-data.js?v=10101120"></script>
 <script src="xa-corrections63.js?v=10101120"></script>
@@ -16949,16 +16949,17 @@ function imgPreviewRules(){
   var tails=imgParseTails(s.fields.tails);
   var lx9ExclZods=imgParseZods(s.fields.lx9||'');
   var lx9InclZods=ZODS.filter(function(z){return lx9ExclZods.indexOf(z)<0;});
+  function badge173(v,kind){var colors={红:'#a7263b',蓝:'#2356a4',绿:'#167044',金:'#725400',木:'#267049',水:'#205594',火:'#a72d2a',土:'#79512b',大:'#744db0',小:'#21579e',单:'#815019',双:'#356f81',合单:'#815019',合双:'#356f81',家:'#315e9e',野:'#88541e'};var str=String(v),key=str.replace('波','');return '<span style="display:inline-block;background:'+(colors[key]||'#425d7a')+';color:#fff;border-radius:5px;padding:1px 5px;margin:1px;font-weight:600">'+str+'</span>';}
   var h='<div style="margin-top:8px;padding:8px;background:#f8f9fa;border-radius:6px;font-size:11px;line-height:1.8">';
-  h+='<b style="color:#e67e22">🧠 反向排除规则：</b> <span style="font-size:10px;color:#888">图中推荐的号码/生肖→反向排除（庄家让你买的=你该排除的）</span><br>';
-  h+='① 三中三+三中二+二中二+重点+中特+平特一码+24码 反向排除('+uniqExcl.length+'码): '+(uniqExcl.length?uniqExcl.map(function(n){return String(n).padStart(2,'0');}).join(' '):'无')+'<br>';
+  h+='<b style="color:#e67e22">🧠 反向排除规则：</b> <span style="font-size:10px;color:#888">下方为你设置的反向排除参考，不代表必定不开。</span><br>';
+  h+='① 三中三+三中二+二中二+重点+中特+平特一码+24码 反向排除('+uniqExcl.length+'码): '+(uniqExcl.length?uniqExcl.map(function(n){return ball(n,24);}).join(''):'无')+'<br>';
   h+='　→ 应用到: <b>特码排除</b>(te_excl_nums) + <b>三中三排除</b>(zm3_excl_nums) + 二中二号码→<b>二中二排除</b>(z2_excl_nums)<br>';
-  h+='② 生肖排除(特码+三中三+连肖+平特): '+(allZodExcl.length?allZodExcl.join(' '):'无')+'<br>';
+  h+='② 生肖排除(特码+三中三+连肖+平特): '+(allZodExcl.length?allZodExcl.map(function(z){return ztag(z);}).join(' '):'无')+'<br>';
   var tailNums=[];
   for(var i=1;i<=49;i++){if(tails.indexOf(i%10)>=0)tailNums.push(i);}
-  h+='③ 特码选尾('+tails.length+'个尾→'+tailNums.length+'码): 尾'+tails.join(',')+' → '+tailNums.map(function(n){return String(n).padStart(2,'0');}).join(' ');
+  h+='③ 特码选尾('+tails.length+'个尾→'+tailNums.length+'码): 尾'+tails.join(',')+' → '+tailNums.map(function(n){return ball(n,24);}).join('');
   if(lx9ExclZods.length>0){
-    h+='<br>④ 九肖排除('+lx9ExclZods.length+'肖→九肖='+lx9InclZods.length+'肖): 排除'+lx9ExclZods.join('')+' → 九肖='+lx9InclZods.join('');
+    h+='<br>④ 九肖排除('+lx9ExclZods.length+'肖→九肖='+lx9InclZods.length+'肖): 排除'+lx9ExclZods.map(function(z){return ztag(z);}).join('')+' → 九肖='+lx9InclZods.map(function(z){return ztag(z);}).join('');
   }
   // ===== 扩展属性预览 =====
   var luckyWvList=imgParseWv(s.fields.luckyWv||'');
@@ -16971,49 +16972,49 @@ function imgPreviewRules(){
   var famList=imgParseFam(s.fields.fam||'');
   var wxList=imgParseWx(s.fields.wx||'');
   var attrNums=0;
-  if(luckyWvList.length>0){attrNums++;h+='<br>⑤ 旺波反向排除('+luckyWvList.join('/')+'): 图中旺波色默认反向排除';}
-  if(buyHeadList.length>0){attrNums++;h+='<br>⑥ 买头反向排除('+buyHeadList.join(',')+'头): 图中推荐头数默认反向排除';}
+  if(luckyWvList.length>0){attrNums++;h+='<br>⑤ 旺波反向排除('+luckyWvList.map(function(v){return badge173(v);}).join(' ')+'): 图中旺波色默认反向排除';}
+  if(buyHeadList.length>0){attrNums++;h+='<br>⑥ 买头反向排除('+buyHeadList.map(function(v){return badge173(v);}).join(' ')+'头): 图中推荐头数默认反向排除';}
   if(wvList.length>0){
     var wvNums=[];
     for(var i=1;i<=49;i++){if(wvList.indexOf(gwv(i))>=0)wvNums.push(i);}
     attrNums++;
-    h+='<br>⑦ 波色排除('+wvList.join('/')+'→'+wvNums.length+'码): '+wvNums.map(function(n){return String(n).padStart(2,'0');}).join(' ');
+    h+='<br>⑦ 波色排除('+wvList.map(function(v){return badge173(v);}).join(' ')+'→'+wvNums.length+'码): '+wvNums.map(function(n){return ball(n,24);}).join('');
   }
   if(headList.length>0){
     var hdNums=[];
     for(var i=1;i<=49;i++){if(headList.indexOf(ghd(i))>=0)hdNums.push(i);}
     attrNums++;
-    h+='<br>⑧ 头数排除('+headList.join('/')+'头→'+hdNums.length+'码): '+hdNums.map(function(n){return String(n).padStart(2,'0');}).join(' ');
+    h+='<br>⑧ 头数排除('+headList.map(function(v){return badge173(v);}).join(' ')+'头→'+hdNums.length+'码): '+hdNums.map(function(n){return ball(n,24);}).join('');
   }
   if(szList.length>0){
     var szNums=[];
     for(var i=1;i<=49;i++){if(szList.indexOf(gsz(i))>=0)szNums.push(i);}
     attrNums++;
-    h+='<br>⑨ 大小排除('+szList.join('/')+'→'+szNums.length+'码): '+szNums.map(function(n){return String(n).padStart(2,'0');}).join(' ');
+    h+='<br>⑨ 大小排除('+szList.map(function(v){return badge173(v);}).join(' ')+'→'+szNums.length+'码): '+szNums.map(function(n){return ball(n,24);}).join('');
   }
   if(parList.length>0){
     var parNums=[];
     for(var i=1;i<=49;i++){if(parList.indexOf(gpar(i))>=0)parNums.push(i);}
     attrNums++;
-    h+='<br>⑩ 单双排除('+parList.join('/')+'→'+parNums.length+'码): '+parNums.map(function(n){return String(n).padStart(2,'0');}).join(' ');
+    h+='<br>⑩ 单双排除('+parList.map(function(v){return badge173(v);}).join(' ')+'→'+parNums.length+'码): '+parNums.map(function(n){return ball(n,24);}).join('');
   }
   if(heList.length>0){
     var heNums=[];
     for(var i=1;i<=49;i++){if(heList.indexOf(ghe(i))>=0)heNums.push(i);}
     attrNums++;
-    h+='<br>⑪ 合数排除('+heList.join('/')+'→'+heNums.length+'码): '+heNums.map(function(n){return String(n).padStart(2,'0');}).join(' ');
+    h+='<br>⑪ 合数排除('+heList.map(function(v){return badge173(v);}).join(' ')+'→'+heNums.length+'码): '+heNums.map(function(n){return ball(n,24);}).join('');
   }
   if(famList.length>0){
     var famNums=[];
     for(var i=1;i<=49;i++){if(famList.indexOf(gfam(i))>=0)famNums.push(i);}
     attrNums++;
-    h+='<br>⑫ 家野排除('+famList.join('/')+'→'+famNums.length+'码): '+famNums.map(function(n){return String(n).padStart(2,'0');}).join(' ');
+    h+='<br>⑫ 家野排除('+famList.map(function(v){return badge173(v);}).join(' ')+'→'+famNums.length+'码): '+famNums.map(function(n){return ball(n,24);}).join('');
   }
   if(wxList.length>0){
     var wxNums=[];
     for(var i=1;i<=49;i++){if(wxList.indexOf(gwx(i))>=0)wxNums.push(i);}
     attrNums++;
-    h+='<br>⑬ 五行排除('+wxList.join('/')+'→'+wxNums.length+'码): '+wxNums.map(function(n){return String(n).padStart(2,'0');}).join(' ');
+    h+='<br>⑬ 五行排除('+wxList.map(function(v){return badge173(v);}).join(' ')+'→'+wxNums.length+'码): '+wxNums.map(function(n){return ball(n,24);}).join('');
   }
   h+='</div>';
   return h;
@@ -19462,7 +19463,7 @@ if(_authed){
 <script src="reference-system.js?v=10101169"></script>
 <script src="prediction-review.js?v=10101160"></script>
 <script src="candidate-display.js?v=10101120"></script>
-<script src="practical-actions.js?v=10101145"></script>
+<script src="practical-actions.js?v=10101173"></script>
 <script src="practice-evidence.js?v=10101120"></script>
 <script src="exact-combos.js?v=10101120"></script>
 <script src="evidence-model80.js?v=10101124"></script>
@@ -19489,8 +19490,8 @@ if(_authed){
 <script src="prediction-review-ui.js?v=10101147"></script>
 <script src="image-material-audit165.js?v=10101165"></script>
 <script src="image-material-audit-ui165.js?v=10101165"></script>
-<script src="four-source166.js?v=10101172"></script>
-<script src="four-source-ui166.js?v=10101172"></script>
+<script src="four-source166.js?v=10101173"></script>
+<script src="four-source-ui166.js?v=10101173"></script>
 <script src="image-batch.js?v=10101120"></script>
 <script src="source-intersection.js?v=10101120"></script>
 <script src="source-slots.js?v=10101120"></script>
@@ -19501,7 +19502,7 @@ if(_authed){
 <script src="material-source152.js?v=10101152"></script>
 <script src="betting-audit154.js?v=10101154"></script>
 <script src="coverage-study162.js?v=10101162"></script>
-<script src="material-guide152.js?v=10101164"></script>
+<script src="material-guide152.js?v=10101173"></script>
 <script src="web-text-ui.js?v=10101152"></script>
 <script src="applied-audit.js?v=10101120"></script>
 <script src="applied-audit-ui.js?v=10101120"></script>
@@ -19539,10 +19540,10 @@ if(_authed){
 <script src="betting-period94.js?v=10101160"></script>
 <script src="betting-match117.js?v=10101160"></script>
 <script src="betting-review123.js?v=10101160"></script>
-<script src="betting-timeline134.js?v=10101168"></script>
+<script src="betting-timeline134.js?v=10101173"></script>
 <script src="betting-evidence155.js?v=10101164"></script>
 <script src="betting-research150.js?v=10101162"></script>
-<script src="betting-ui71.js?v=10101172"></script>
+<script src="betting-ui71.js?v=10101173"></script>
 <script src="betting-lab133.js?v=10101160"></script>
 <script src="betting-paired141.js?v=10101160"></script>
 <script src="rank-study125.js?v=10101160"></script>
