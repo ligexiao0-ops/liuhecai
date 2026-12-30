@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.69">
+<meta name="app-version" content="10.1011.70">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -182,6 +182,27 @@ textarea{border:1px solid #ddd;border-radius:5px;padding:6px;font-size:11px;widt
   .login-box{max-width:400px;}
 }
 </style>
+<style id="visual170">
+#four-source-166,#money-audit169,#money-history170,#third-heat170{--v-ink:#20384c;--v-teal:#166b60;--v-blue:#245892;--v-gold:#936000;--v-border:#d7e3ed;color:var(--v-ink)}
+#four-source-166 h3,#money-audit169 h3,#third-heat170 h3{color:var(--v-teal);border-bottom:2px solid #bcded7;padding:0 0 7px;margin:3px 0 8px}
+#four-source-166 h4,#money-audit169 h4,#money-history170 h4{color:var(--v-blue);background:#edf5fd;border-left:4px solid #3d83c3;padding:6px 8px;border-radius:4px}
+#four-source-166 article{background:linear-gradient(145deg,#fff,#f8fbff)!important;border-color:#cbd9e5!important;box-shadow:0 1px 4px #19364d0d;border-radius:10px!important;padding:10px!important}
+.fs170-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 8px;margin-bottom:7px}
+.fs170-head strong{color:#164f88;font-size:14px}.fs170-head span{font-size:12px;background:#eaf4ff;color:#225a93;padding:3px 7px;border-radius:8px}
+.fs170-badges{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 9px}.fs170-badges span{font-size:11px;font-weight:600;border-radius:18px;padding:4px 8px;background:#eef3f7;color:#52657a;border:1px solid #dce5ed}
+.fs170-badges .fs170-verified{background:#e7f6ee;color:#176b46;border-color:#bce9d0}.fs170-badges .fs170-pending{background:#fff4d9;color:#85590b;border-color:#f1dca1}.fs170-badges .fs170-history{background:#eeeafe;color:#6247a4;border-color:#d9cef9}.fs170-badges .fs170-alert{background:#fce8e8;color:#a62a2a;border-color:#f2c1c1}
+.fs170-result{padding:7px 8px;margin:6px 0;border-radius:7px;line-height:1.55;font-size:12px}.fs170-result b{display:block;margin-bottom:3px}.fs170-result-pre{background:#eaf7ef;border-left:3px solid #42a477;color:#176044}.fs170-result-history{background:#f1edff;border-left:3px solid #8f72d0;color:#594396}
+#money-audit169 table,#money-history170 table,#third-heat170 table{border-collapse:separate!important;border-spacing:0;font-size:11px}
+#money-audit169 th,#money-history170 th,#third-heat170 th{background:#e4effa!important;color:#245892!important;border-bottom:1px solid #bbcee1;padding:6px}
+#money-audit169 td,#money-history170 td,#third-heat170 td{background:#fff;color:#20384c;padding:5px;border-bottom:1px solid #e5edf4}
+#money-audit169 tbody tr:nth-child(even) td,#money-history170 tbody tr:nth-child(even) td,#third-heat170 tbody tr:nth-child(even) td{background:#f5f9fd}
+#money-history170>p b,#third-heat170>p b,#money-audit169>p b{color:#155c8e}
+#money-history170 details summary,#third-heat170 details summary,#four-source-166 details summary{color:#245892;font-weight:650;padding:5px;cursor:pointer}
+#money-history170 details.card{border:1px solid #cbdbe8;background:#f8fbff;border-radius:8px}
+#four-source-166 button[data-fs166^="transfer"]{background:#e7f7f1;color:#176b55;border-color:#abdccc}
+#four-source-166 button[disabled]{opacity:.55;cursor:not-allowed}
+@media(max-width:600px){#four-source-166 article{padding:8px!important}.fs170-head strong{font-size:13px}.fs170-badges span{padding:4px 6px}#money-history170 td,#third-heat170 td{white-space:normal}}
+</style>
 </head>
 <body>
 <!-- ===== 登录系统覆盖层 ===== -->
@@ -303,6 +324,8 @@ textarea{border:1px solid #ddd;border-radius:5px;padding:6px;font-size:11px;widt
 <script src="draw-calendar160.js?v=10101160"></script>
 <script src="historical-evidence168.js?v=10101168"></script>
 <script src="money-audit169.js?v=10101169"></script>
+<script src="money-history170-data.js?v=10101170"></script>
+<script src="money-history170.js?v=10101170"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="new-hk-data.js?v=10101120"></script>
 <script src="xa-corrections63.js?v=10101120"></script>
@@ -19459,7 +19482,7 @@ if(_authed){
 <script src="image-material-audit165.js?v=10101165"></script>
 <script src="image-material-audit-ui165.js?v=10101165"></script>
 <script src="four-source166.js?v=10101169"></script>
-<script src="four-source-ui166.js?v=10101169"></script>
+<script src="four-source-ui166.js?v=10101170"></script>
 <script src="image-batch.js?v=10101120"></script>
 <script src="source-intersection.js?v=10101120"></script>
 <script src="source-slots.js?v=10101120"></script>
@@ -19511,7 +19534,7 @@ if(_authed){
 <script src="betting-timeline134.js?v=10101168"></script>
 <script src="betting-evidence155.js?v=10101164"></script>
 <script src="betting-research150.js?v=10101162"></script>
-<script src="betting-ui71.js?v=10101169"></script>
+<script src="betting-ui71.js?v=10101170"></script>
 <script src="betting-lab133.js?v=10101160"></script>
 <script src="betting-paired141.js?v=10101160"></script>
 <script src="rank-study125.js?v=10101160"></script>
