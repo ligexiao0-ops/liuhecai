@@ -151,13 +151,17 @@ function clockCoverage(histories){
 }
 
 const list=values=>values===null?'待同刻榜单':values.length?values.map(fmt).join('、'):'空集';
-const items=rows=>rows.length?rows.map(row=>fmt(row.value)).join('、'):'无';
+const chip=n=>typeof n==='number'&&Number.isInteger(n)&&n>=1&&n<=49&&root.CandidateDisplay?.pool?root.CandidateDisplay.pool([n]):esc(fmt(n));
+const listMarkup=values=>values===null?'待同刻榜单':values.length?values.map(chip).join('、'):'空集';
+const items=rows=>rows.length?rows.map(row=>chip(row.value)).join('、'):'无';
+const rich=html=>({html});
+const cell=value=>value&&typeof value==='object'&&typeof value.html==='string'?value.html:esc(value);
 const rank=(row,index)=>row.old[index]+' → '+row.next[index]+(row.delta[index]===0?' 持平':row.delta[index]>0?' ↑'+row.delta[index]:' ↓'+(-row.delta[index]));
 const pctChange=value=>(value>0?'+':'')+(value*100).toFixed(3)+' 个百分点';
 function table(headers,rows){
  return '<div style="overflow-x:auto;max-width:100%"><table style="width:100%;min-width:420px;font-size:13px"><thead><tr>'+
   headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+
-  row.map(value=>'<td>'+esc(value)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  row.map(value=>'<td>'+cell(value)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 function timingView(timing,scopes){
  const first=scopes[0];
@@ -181,12 +185,12 @@ function timingView(timing,scopes){
 function periodClockView(model,scopes){
  const cell=(pool,draw)=>{
   if(!pool)return '缺同刻榜单';
-  if(!draw)return '待开奖 · '+list(pool);
+  if(!draw)return rich('待开奖 · '+listMarkup(pool));
   const hits=draw.n.filter(n=>pool.includes(n)),n=hits.length;
-  return '中'+n+'个 '+(n?'【'+list(hits)+'】':'')+(n>=3?' · 覆盖三中三':'')+' ｜ 候选 '+list(pool);
+  return rich('中'+n+'个 '+(n?'【'+listMarkup(hits)+'】':'')+(n>=3?' · 覆盖三中三':'')+' ｜ 候选 '+listMarkup(pool));
  };
  return '<h4 id="paired-period146">第'+model.period+'期 · 各时点正码命中</h4>'+
-  '<p>开奖六正码 '+(model.current.draw?esc(list(model.current.draw.n)):'待核对')+
+  '<p>开奖六正码 '+(model.current.draw?listMarkup(model.current.draw.n):'待核对')+
   '。覆盖三中三表示候选范围含有至少3个正码。实际保存的三码组在复盘逐组核对。</p>'+
   table(['时点',...scopes.map(i=>poolNames[i])],model.periodClocks.map(({time,pools})=>
    [time+(time>'21:00'?'（只核对）':''),...scopes.map(i=>cell(pools[i],model.current.draw))]));
@@ -195,7 +199,7 @@ function observed(pool,draw,kind,zod,date){
  if(!pool||!draw||(kind==='zodiac'&&!inZodiacYear(date)))return '—';
  const hit=kind==='number'?draw.n.filter(n=>pool.includes(n)):[...new Set(draw.n.concat(draw.t).map(zod))].filter(z=>pool.includes(z));
  const special=kind==='number'?draw.t:zod(draw.t);
- return (kind==='number'?'正码 ':'七球去重 ')+hit.length+(kind==='number'?' 个':' 肖')+(hit.length?'【'+list(hit)+'】':'')+' · '+(kind==='number'?'特码':'特肖')+(pool.includes(special)?'中 '+fmt(special):'未中');
+ return (kind==='number'?'正码 ':'七球去重 ')+hit.length+(kind==='number'?' 个':' 肖')+(hit.length?'【'+listMarkup(hit)+'】':'')+' · '+(kind==='number'?'特码':'特肖')+(pool.includes(special)?'中 '+chip(special):'未中');
 }
 function poolControls(pool,label,model,apply,sourceId){
  const copy='<button type="button" data-bet-copy="'+pool.join(',')+'">复制号码</button>';
@@ -214,7 +218,7 @@ function changeView(kind,lot,period){
    (comparison.hasShares?'<p><b>两站金额占比都下降</b> '+items(comparison.shareDown)+'</p>':'')+
    (i===0?'<details id="'+id+'-ranks"><summary>查看'+label+'排名变化明细</summary>'+
     table(['项目','A站名次','B站名次',...(comparison.hasShares?['A占比变化','B占比变化']:[])],comparison.rows.map(row=>
-     [fmt(row.value),rank(row,0),rank(row,1),...(comparison.hasShares?row.share.map(pctChange):[])]))+'</details>':'');
+     [rich(chip(row.value)),rank(row,0),rank(row,1),...(comparison.hasShares?row.share.map(pctChange):[])]))+'</details>':'');
   return i===0?'<p><b>'+time+' → 21:00</b></p>'+content:
    '<details id="'+id+'-'+time.replace(':','')+'"><summary>'+time+' → 21:00</summary>'+content+'</details>';
  }).join('');
@@ -233,8 +237,8 @@ function view(model,{zod,apply}){
   for(const i of scopes){
    const pool=kind.pools[i];
    out.push('<div style="margin:6px 0;padding:6px 9px;border-left:3px solid '+(i>=2?'#44738b':'#d5e0ea')+'"><b>'+poolNames[i]+
-    '</b> '+esc(list(pool))+(pool?'（'+pool.length+(kind.kind==='number'?'码':'肖')+'）':'')+
-    (current.draw&&pool?'<br><small>'+esc(observed(pool,current.draw,kind.kind,zod,current.date))+'</small>':''));
+    '</b> '+listMarkup(pool)+(pool?'（'+pool.length+(kind.kind==='number'?'码':'肖')+'）':'')+
+    (current.draw&&pool?'<br><small>'+observed(pool,current.draw,kind.kind,zod,current.date)+'</small>':''));
    if(pool?.length){
     if(kind.kind==='number')out.push('<div>'+poolControls(pool,slot+' '+poolNames[i]+' · 七球号码映射',model,apply,stations[i]||poolNames[i])+'</div>');
     else out.push(' <button type="button" data-bet-copy-z="'+pool.join(',')+'">复制生肖</button>');
@@ -252,8 +256,8 @@ function view(model,{zod,apply}){
  if(history.detailsEntries.length){
   out.push('<details id="paired141-history"><summary>逐期核对正码、候选及命中明细</summary>'+
    table(['期号／日期',...scopes.map(i=>poolNames[i])],history.detailsEntries.slice().reverse().map(entry=>[
-    entry.issue%1000+'期 · '+entry.date,...scopes.map(i=>entry.results[i]).map(r=>!r?'缺同刻配对':r.hits.length+' 中／'+r.pool.length+
-     ' 码'+(r.hits.length?'【'+list(r.hits)+'】':'')+'；候选 '+list(r.pool))
+    entry.issue%1000+'期 · '+entry.date,...scopes.map(i=>entry.results[i]).map(r=>!r?'缺同刻配对':rich(r.hits.length+' 中／'+r.pool.length+
+     ' 码'+(r.hits.length?'【'+listMarkup(r.hits)+'】':'')+'；候选 '+listMarkup(r.pool)))
    ]))+'</details>');
  }
  out.push('<p>升降以名次为准，第2名到第5名为下降。金额占比单独列出。持平只比较两个端点。</p>');

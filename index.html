@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.78">
+<meta name="app-version" content="10.1011.79">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -322,6 +322,7 @@ textarea{border:1px solid #ddd;border-radius:5px;padding:6px;font-size:11px;widt
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="draw-calendar160.js?v=10101160"></script>
+<script src="te-attribute-review179.js?v=10101179"></script>
 <script src="la-verified-fallback172.js?v=10101173"></script>
 <script src="score-combination172.js?v=10101173"></script>
 <script src="third-heat172.js?v=10101178"></script>
@@ -2737,6 +2738,8 @@ function syncTimelineChanges(before,after){
 }
 function periodLabel160(p){return DrawCalendar160.label(p);}
 function nextRecordPeriod160(record,lot=CUR_LOT){
+  // Official HKJC holiday announcement (2026-12-27): Dec 29 and 31 canceled, next draw Jan 2, 2027.
+  if(lot==='gc'&&DrawCalendar160.issue(record.p,record.d)===2026137&&DrawCalendar160.day(record.d)==='2026-12-27')return 2027001;
   const nextDay=DrawCalendar160.stepDay(DrawCalendar160.day(record.d),1,LOTTERIES[lot].draw_days);
   return DrawCalendar160.recordKey(DrawCalendar160.nextIssue(record.p,nextDay));
 }
@@ -8299,6 +8302,7 @@ function renderReview(){
   const prevApp=Array.from(new Set(DR.slice(-7,-1).flatMap(d=>[].concat(d.n,[d.t]))));
   const cz=calcCurZhuang(),czH=calcZhuangHist();
   let h='<div class="sec-title">🔁 复盘：第'+prev.p+'期→第'+act.p+'期</div>';
+  h+=window.TeAttributeReview179?.panel({lot:CUR_LOT,rows:DR,mode:'review',windowMode:__winActive||WIN_OFF>0})||'';
   h+=renderRuleHealth();
 
   // 实际开奖
@@ -11527,6 +11531,7 @@ function renderTE(){
   const reversals=checkStreakReversal();
 
   let h='<div class="sec-title">🔍 特码预测（第'+NEXT+'期）</div>'+renderPlayActionPanel('te');
+  h+=window.TeAttributeReview179?.panel({lot:CUR_LOT,targetPeriod:NEXT,targetDate:recordDay160(NEXT),rows:DR,windowMode:__winActive||WIN_OFF>0,preDraw:UP.forum_betting_latest98})||'';
   if(warns.length>0)h+='<div class="concl-warn">⚠️ 预测逻辑被推翻提醒：<br>'+warns.map(w=>'• '+w).join('<br>')+'</div>';
   // 【v10.0803.02】上期预测复盘提醒（开奖录入后常驻显示：当时预测排名第几、是否命中TOP3/TOP10）
   if(UP.te_pred_result&&UP.te_pred_result.period===LAST.p){
@@ -19462,7 +19467,7 @@ if(_authed){
 <script src="reference-rules.js?v=10101120"></script>
 <script src="reference-system.js?v=10101169"></script>
 <script src="prediction-review.js?v=10101160"></script>
-<script src="candidate-display.js?v=10101120"></script>
+<script src="candidate-display.js?v=10101179"></script>
 <script src="practical-actions.js?v=10101173"></script>
 <script src="practice-evidence.js?v=10101120"></script>
 <script src="exact-combos.js?v=10101120"></script>
@@ -19491,7 +19496,7 @@ if(_authed){
 <script src="image-material-audit165.js?v=10101165"></script>
 <script src="image-material-audit-ui165.js?v=10101165"></script>
 <script src="four-source166.js?v=10101173"></script>
-<script src="source-archive174.js?v=10101178"></script>
+<script src="source-archive174.js?v=10101179"></script>
 <script src="four-source-ui166.js?v=10101178"></script>
 <script src="image-batch.js?v=10101120"></script>
 <script src="source-intersection.js?v=10101120"></script>
@@ -19536,18 +19541,18 @@ if(_authed){
 <script src="betting-reader78.js?v=10101168"></script>
 <script src="betting-live85.js?v=10101159"></script>
 <script src="betting-changes79.js?v=10101120"></script>
-<script src="betting-slots82.js?v=10101160"></script>
+<script src="betting-slots82.js?v=10101179"></script>
 <script src="betting-focus88.js?v=10101139"></script>
 <script src="betting-period94.js?v=10101160"></script>
 <script src="betting-match117.js?v=10101160"></script>
 <script src="betting-review123.js?v=10101160"></script>
-<script src="betting-timeline134.js?v=10101173"></script>
-<script src="betting-evidence155.js?v=10101164"></script>
+<script src="betting-timeline134.js?v=10101179"></script>
+<script src="betting-evidence155.js?v=10101179"></script>
 <script src="betting-research150.js?v=10101162"></script>
-<script src="betting-ui71.js?v=10101173"></script>
+<script src="betting-ui71.js?v=10101179"></script>
 <script src="betting-lab133.js?v=10101160"></script>
 <script src="mapped-slot-audit178.js?v=10101178"></script>
-<script src="betting-paired141.js?v=10101178"></script>
+<script src="betting-paired141.js?v=10101179"></script>
 <script src="rank-study125.js?v=10101160"></script>
 <script src="betting-guide135.js?v=10101160"></script>
 <script src="normal-evidence121.js?v=10101160"></script>
@@ -19566,6 +19571,7 @@ document.addEventListener('DOMContentLoaded',()=>{const base=window.render;windo
 <script src="history-mapping138.js?v=10101145"></script>
 <script src="attribute-evidence138.js?v=10101160"></script>
 <script src="research-tools138.js?v=10101160"></script>
+<script src="combo-link179.js?v=10101179"></script>
 </body>
 </html>
 <!-- GitHub Pages deploy trigger: v10.1010.72 -->

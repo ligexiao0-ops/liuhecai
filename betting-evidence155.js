@@ -130,9 +130,13 @@ function score(signal,learned,value){
  return (learned?.factors||[]).filter(f=>signal.pools[f.key]?.includes(value)).map(f=>({name:f.name,points:f.weight,
   sample:f.total.n,supported:f.weight!==0}));
 }
+const chip=n=>typeof n==='number'&&Number.isInteger(n)&&n>=1&&n<=49&&root.CandidateDisplay?.pool?root.CandidateDisplay.pool([n]):esc(fmt(n));
+const visibleList=(pool,size)=>pool===null?'缺档':pool.length?'【'+pool.map(chip).join('、')+'】'+(size?' '+pool.length+esc(size):''):'空集';
+const rich=html=>({html});
+const cell=value=>value&&typeof value==='object'&&typeof value.html==='string'?value.html:esc(value);
 function table(head,rows,label){
  return '<div style="overflow-x:auto" tabindex="0" aria-label="'+esc(label)+'"><table style="min-width:560px;width:100%"><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+
-  '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+cell(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 const metric=m=>m.samples?m.hits+'/'+m.samples+' · 基准 '+m.expected.toFixed(1)+' 次':'—';
 function historyHtml(report,game){
@@ -154,8 +158,8 @@ function rankTable(current,game,{attrs,zod,draw}){
  const hint=(value)=>{
   if(value===undefined)return '—';
   if(game==='lx'){const seen=draw&&draw.n.concat(draw.t).map(zod);return value+(seen?.includes(value)?' · 七球出现':'')+(draw&&zod(draw.t)===value?' · 特肖':'');}
-  return fmt(value)+' · '+root.BettingTimeline134.numberDetails(value,{attrs,zod})+
-   (draw?.n.includes(value)?' · 中正码':draw?.t===value?' · 中特码':'');
+  return rich(chip(value)+' · '+esc(root.BettingTimeline134.numberDetails(value,{attrs,zod}))+
+   (draw?.n.includes(value)?' · 中正码':draw?.t===value?' · 中特码':''));
  };
  const caption=current.stations.map(s=>s.source+'站 '+(s.latestSlot||'缺档')).join(' ／ ');
  const time=current.stations.map(s=>s.source+'站 '+(s.mappedSlot||'缺上期同刻')).join(' ／ ');
@@ -166,9 +170,9 @@ function rankTable(current,game,{attrs,zod,draw}){
    const a=signal.top[0]?.[i],b=signal.top[1]?.[i];
    return [i+1,hint(a),hint(b),'A→B：'+(a!==undefined&&(signal.ranks[1].indexOf(a)+1)||'—')+' ／ B→A：'+(b!==undefined&&(signal.ranks[0].indexOf(b)+1)||'—')];
   }),'A B 前五名比较')+
-  '<p>两站前五交集 '+esc(showList(signal.pools.shared,unit))+'，仅 A '+esc(showList(signal.pools.aOnly))+'，仅 B '+esc(showList(signal.pools.bOnly))+'。</p>'+
-  '<p><b>上期位次映射交集</b> '+esc(showList(signal.pools.mappedBoth,unit))+' · '+esc(time)+'</p>'+
-  '<p>A 站映射 '+esc(showList(pools[0]))+' ／ B 站映射 '+esc(showList(pools[1]))+'</p>'+
+  '<p>两站前五交集 '+visibleList(signal.pools.shared,unit)+'，仅 A '+visibleList(signal.pools.aOnly)+'，仅 B '+visibleList(signal.pools.bOnly)+'。</p>'+
+  '<p><b>上期位次映射交集</b> '+visibleList(signal.pools.mappedBoth,unit)+' · '+esc(time)+'</p>'+
+  '<p>A 站映射 '+visibleList(pools[0])+' ／ B 站映射 '+visibleList(pools[1])+'</p>'+
   (signal.pools.mappedBoth?.length?'<button type="button" '+(game==='lx'?'data-bet-copy-z':'data-bet-copy')+'="'+signal.pools.mappedBoth.join(',')+'">复制映射交集</button>':'');
 }
 

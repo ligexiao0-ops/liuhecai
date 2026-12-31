@@ -1,7 +1,8 @@
 (function(root){'use strict';
 const slots=['19:00','19:30','20:00','20:30','21:00','21:30','21:35'];
 const analysisSlots=slots.filter(slot=>slot<='21:00');
-const hkDates=new Map([[2026125,'2026-11-28']]);
+// HKJC 27 Dec 2026 announcement cancels Dec 29/31 draws; next Jan 2, 2027.
+const hkDates=new Map([[2026125,'2026-11-28'],[2027001,'2027-01-02']]);
 function day(value,year=2026){
  const text=String(value||''),full=text.match(/^\d{4}-\d\d-\d\d/)?.[0],short=text.match(/^(\d\d)\/(\d\d)$/);
  return full||(short?year+'-'+short[1]+'-'+short[2]:null);
