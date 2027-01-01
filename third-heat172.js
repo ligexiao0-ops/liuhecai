@@ -43,6 +43,7 @@ const fixedSlots=['19:00','19:30','20:00','20:30','21:00','21:30'];
 const dayKey=s=>new Date(Date.parse(s)+8*3600000).toISOString().slice(0,10);
 const timeKey=s=>new Date(Date.parse(s)+8*3600000).toISOString().slice(11,19);
 const cash=v=>Number(v).toLocaleString('zh-CN');
+function manualGroup172(at){const t=timeKey(at).slice(0,5);if(t<'19:00'||t>='22:00')return null;return t.slice(0,2)+':'+(+t.slice(3)<30?'00':'30');}
 const sig=r=>r.numbers.map(x=>x.n+':'+x.money).join(',');
 function compareRows(lot,rows,chosen){
  if(lot!=='xa'||!chosen)return [];
@@ -55,15 +56,15 @@ function comparePanel(lot,rows,chosen){
  const available=slots.filter(x=>x.rec);let prev=null;
  const card=slots.map(({slot,rec})=>{
   if(!rec)return '<th data-third176-slot="'+slot+'"><b>'+slot+'</b><br><small>暂无已留档</small></th>';
-  const same=prev&&sig(prev)===sig(rec);prev=rec;
-  return '<th data-third176-slot="'+slot+'"><b>'+slot+'</b><br><small>实采 '+E(timeKey(rec.capturedAt))+'</small><br><span style="color:#176c52">49/49</span> · '+(same?'与前档相同':'已留档')+'<br><small>总量 '+cash(rec.numbers.reduce((a,x)=>a+x.money,0))+'</small></th>';
+  const before=prev,same=before&&sig(before)===sig(rec);prev=rec;
+  return '<th data-third176-slot="'+slot+'"><b>'+slot+'</b><br><small>实采 '+E(timeKey(rec.capturedAt))+(before?'<br>对比 '+E(timeKey(before.capturedAt)):'')+'</small><br><span style="color:#176c52">49/49</span> · '+(same?'与前档相同':'已留档')+'<br><small>总量 '+cash(rec.numbers.reduce((a,x)=>a+x.money,0))+'</small></th>';
  }).join('');
  let h='<section id="third-heat-compare176" style="background:#edf6fa;padding:9px;border-radius:9px;margin:9px 0"><b>🕘 中彩网 · '+E(chosen.issue)+'期 · 特码排名时间表（北京时间）</b><p style="font-size:12px">共 '+available.length+'/6 个时点；每一列是相应时点实采榜单，左右滑动即可对比。原值相同也独立留档。↑升／↓降表示同一号码比左侧相邻时点的名次变化；持平为名次不变，缺档不推算。</p>';
  if(!available.length)return h+'<div class="bet-grid134"><table><thead><tr><th>名次</th>'+card+'</tr></thead></table></div></section>';
  const th='<th style="white-space:nowrap">项目</th>'+slots.map(s=>'<th style="white-space:nowrap">'+s.slot+'</th>').join('');
  const style='style="font-size:11px;min-width:690px;width:100%;background:#fff"';
  const ball=n=>root.MoneyHistory170?.drawBall(n)||fmt(n);
- h+='<div id="third-ranking-horizontal176" class="bet-grid134" tabindex="0" aria-label="第三站各时点排名"><table '+style+'><thead><tr><th>名次</th>'+card+'</tr></thead><tbody>'+Array.from({length:49},(_,i)=>i).map(i=>'<tr><th>'+(i+1)+'</th>'+slots.map(({rec},j)=>{const x=rec?.numbers[i];if(!x)return '<td>—</td>';const day=dayKey(rec.capturedAt),z=root.DrawCalendar160?.zodiacFor(x.n,day)||'—',el=root.MoneyAudit169?.element(x.n,day)||'—';const before=j?slots[j-1].rec:null,prevIndex=before?before.numbers.findIndex(y=>y.n===x.n):-1,move=prevIndex<0?null:prevIndex-i,change=move===null?'—':move===0?'持平':move>0?'↑'+move:'↓'+(-move),color=move===null||move===0?'#6b7683':move>0?'#08775c':'#b33d3d';return '<td style="white-space:nowrap;text-align:center">'+ball(x.n)+' <span>'+E(z)+' · '+E(el)+'</span> <small data-third-move="'+(move===null?'unknown':move)+'" style="color:'+color+'">'+change+'</small><br><small>'+cash(x.money)+'</small></td>';}).join('')+'</tr>').join('')+'</tbody></table></div>';
+ h+='<div id="third-ranking-horizontal176" class="bet-grid134" tabindex="0" aria-label="第三站各时点排名"><table '+style+'><thead><tr><th>名次</th>'+card+'</tr></thead><tbody>'+Array.from({length:49},(_,i)=>i).map(i=>'<tr><th>'+(i+1)+'</th>'+slots.map(({rec},j)=>{const x=rec?.numbers[i];if(!x)return '<td>—</td>';const day=dayKey(rec.capturedAt),z=root.DrawCalendar160?.zodiacFor(x.n,day)||'—',el=root.MoneyAudit169?.element(x.n,day)||'—';const before=slots.slice(0,j).reverse().find(x=>x.rec)?.rec||null,prevIndex=before?before.numbers.findIndex(y=>y.n===x.n):-1,move=prevIndex<0?null:prevIndex-i,change=move===null?'—':move===0?'持平':move>0?'↑'+move:'↓'+(-move),color=move===null||move===0?'#6b7683':move>0?'#08775c':'#b33d3d';return '<td style="white-space:nowrap;text-align:center">'+ball(x.n)+' <span>'+E(z)+' · '+E(el)+'</span> <small data-third-move="'+(move===null?'unknown':move)+'" style="color:'+color+'">'+change+'</small><br><small>'+cash(x.money)+'</small></td>';}).join('')+'</tr>').join('')+'</tbody></table></div>';
  const data=slots.map(x=>x.rec&&root.MoneyAudit169?.groups(x.rec,dayKey(x.rec.capturedAt)));
  const baseData=base&&root.MoneyAudit169?.groups(base,dayKey(base.capturedAt));
  let v='';
@@ -84,7 +85,7 @@ function manualCompare(lot,rows,chosen){
  const extra=all.filter(r=>!r.scheduledSlot||r.manualImport||r.resultSeenAtCollection!==false);
  if(!extra.length)return '';
  const kind=r=>r.manualImport?'手工原文':r.scheduledSlot&&r.resultSeenAtCollection===false?'准点档':r.manualCapture?'手动实读':'非固定实采';
- const headers=all.map((r,j)=>'<th style="white-space:nowrap" data-third178-manual-time="'+E(timeKey(r.capturedAt))+'">'+E(timeKey(r.capturedAt))+'<br><small>'+E(kind(r))+'</small><br><small>'+ (j&&sig(r)===sig(all[j-1])?'与前档相同':'49/49')+'</small></th>').join('');
+ const headers=all.map((r,j)=>'<th style="white-space:nowrap" data-third178-manual-time="'+E(timeKey(r.capturedAt))+'">'+E(timeKey(r.capturedAt))+'<br><small>'+E(kind(r))+(r.manualCapture||r.manualImport?'<br>时段 '+E(manualGroup172(r.capturedAt)||'非晚间时段'):'')+(j?'<br>对比 '+E(timeKey(all[j-1].capturedAt)):'')+'</small><br><small>'+ (j&&sig(r)===sig(all[j-1])?'与前档相同':'49/49')+'</small></th>').join('');
  const ball=n=>root.MoneyHistory170?.drawBall(n)||fmt(n);
  return '<details open id="third178-manual-compare"><summary><b>全部实采时点与手动采集对比 · '+E(chosen.issue)+'期 · '+all.length+'份</b></summary><p style="font-size:12px">按实际保存时间排序，含非固定时点；手动实读和手工原文是本机记录，不替代自动准点档或作为已验证开奖前样本。重复观察也保留。左右滑动可看升降。</p><div class="bet-grid134" style="overflow-x:auto"><table style="font-size:11px;min-width:'+Math.max(500,all.length*110)+'px;background:#fff"><thead><tr><th>名次</th>'+headers+'</tr></thead><tbody>'+Array.from({length:49},(_,i)=>'<tr><th>'+(i+1)+'</th>'+all.map((r,j)=>{const x=r.numbers[i],before=j?all[j-1].numbers.findIndex(y=>y.n===x.n):-1,move=before<0?null:before-i,change=move===null?'—':move===0?'持平':move>0?'↑'+move:'↓'+(-move),color=move===null||move===0?'#6b7683':move>0?'#08775c':'#b33d3d';return '<td style="white-space:nowrap;text-align:center">'+ball(x.n)+' <small data-third178-manual-move="'+(move===null?'unknown':move)+'" style="color:'+color+'">'+change+'</small><br><small>'+cash(x.money)+'</small></td>';}).join('')+'</tr>').join('')+'</tbody></table></div></details>';
 }

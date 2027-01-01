@@ -3,7 +3,7 @@ import unicodedata
 from source_structured import parse_structured
 import requests
 import concurrent.futures
-import subprocess
+import subprocess,os,shutil
 import argparse,datetime,hashlib,html,json,re,urllib.parse
 from pathlib import Path
 from bs4 import BeautifulSoup
@@ -37,6 +37,21 @@ def read(url):
    raise ValueError('来源返回访问验证页')
   return s
  raise ValueError('正文跳转次数过多')
+
+def read_s4_windows(url):
+ # Normal Windows HTTPS client only, for the exact public frame verified by the user.
+ # Do not retry HTTP access denials, certificate failures, security pages or redirects.
+ if os.name!='nt' or url!='https://kbqrgzhbxp.19333hi.app:2768/htm/':raise ValueError('未配置普通系统HTTPS读取方式')
+ ps=shutil.which('pwsh')
+ if not ps:raise ValueError('系统HTTPS客户端不可用')
+ cmd="[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; $ProgressPreference='SilentlyContinue'; $ErrorActionPreference='Stop'; $r=Invoke-WebRequest -UseBasicParsing -Uri 'https://kbqrgzhbxp.19333hi.app:2768/htm/' -MaximumRedirection 0 -TimeoutSec 10; if($r.StatusCode -ne 200){throw 'HTTPS non-200'}; [Console]::Write($r.Content)"
+ try:
+  r=subprocess.run([ps,'-NoProfile','-NonInteractive','-Command',cmd],capture_output=True,timeout=15,check=True)
+ except (OSError,subprocess.SubprocessError) as e:raise ValueError('正常系统HTTPS读取失败') from e
+ if len(r.stdout)>3000000:raise ValueError('公开网页超过读取上限')
+ t=r.stdout.decode('utf-8','strict')
+ if re.search(r'<title[^>]*>\s*(?:Security|Access Denied|安全验证)|(?:cf-chl|challenge-platform)/',t,re.I):raise ValueError('来源返回访问验证页')
+ return t
 
 def plain(s):
  s=re.sub(r'<!--.*?-->','',s,flags=re.S)
@@ -113,7 +128,48 @@ def s4_extra(s,url,lot,period):
   out.append({'lot':lot,'period':period,'title':title,'game':'source_extra','action':'track','predictionText':val if kind=='riddle' else ' '.join(map(str,val)),'numbers':val if kind=='five' else [],'zodiacs':[],'rawText':original,'rawHtml':str(node),'url':url,'status':'needs_review','struck':False,'colors':[],'extraEvidence':{'kind':kind,'values':val}})
  return out
 
+# The user authorizes exactly these three S4 columns, XA only.
+def s4_requested(s,url,lot,period):
+ if lot!='xa' or url!='https://kbqrgzhbxp.19333hi.app:2768/htm/':return []
+ doc=BeautifulSoup(s,'html.parser')
+ clean=lambda t:unicodedata.normalize('NFKC',t)
+ definitions={'z3in2':('不倒翁【平特3中2】','平特三中二','z3in2','track',3,49),'tail3':('状元郎【平特三连尾】','平特三连尾','pt','track',3,9),'five':('不倒翁【最准五不中】','五不中','source_extra','exclude',5,49)}
+ grouped={k:[] for k in definitions}
+ for heading in doc.select('.list-title'):
+  title=clean(heading.get_text('',strip=True))
+  kind=next((k for k,d in definitions.items() if title.startswith(d[0])),None)
+  if not kind:continue
+  label,game,action=definitions[kind][1:4]
+  for row in heading.parent.find_all('li'):
+   original=clean(row.get_text(' ',strip=True))
+   m=re.match(r'^\s*(\d{1,3})期\s*[:：]',original)
+   if not m or int(m[1])!=period or row.find(['s','strike','del']):continue
+   payload=original[m.end():]
+   prediction=re.split(r'(?:特开|开奖|开出|结果|开)\s*[:：]',payload,maxsplit=1)[0].strip()
+   groups=[]
+   for b in re.findall(r'【([^】]+)】',prediction):
+    b=b.strip()
+    if kind=='tail3':b=re.sub(r'尾$','',b)
+    if not re.fullmatch(r'[0-9\s.,，、]+',b):continue
+    nums=[int(n) for n in re.findall(r'(?<!\d)\d{1,2}(?!\d)',b)]
+    if not nums or len(nums)!=len(set(nums)):continue
+    if kind=='tail3':
+     if not 3<=len(nums)<=10 or not all(0<=n<=9 for n in nums):continue
+    elif len(nums)!=definitions[kind][4] or not all(1<=n<=49 for n in nums):continue
+    groups.append(nums)
+   if len(groups)!=(6 if kind=='z3in2' else 1):continue
+   if len({tuple(sorted(g)) for g in groups})!=len(groups):continue
+   e={'lot':lot,'period':period,'title':label,'game':game,'action':action,
+      'predictionText':' '.join('【'+' '.join(str(n).zfill(2) if kind!='tail3' else str(n) for n in g)+'】' for g in groups),
+      'numbers':list(dict.fromkeys(n for g in groups for n in g)) if kind!='tail3' else [],
+      'zodiacs':[],'rawText':title+'\n'+original,'rawHtml':str(row),'url':url,
+      'status':'needs_review','struck':False,'colors':[],
+      'extraEvidence':{'kind':kind,'values':groups[0]} if kind=='five' else {'kind':kind,'groups':groups}}
+   grouped[kind].append(e)
+ return [items[0] for items in grouped.values() if len(items)==1]
+
 def parse(s,url,lot,period):
+ if urllib.parse.urlsplit(url).hostname=='kbqrgzhbxp.19333hi.app':return s4_requested(s,url,lot,period)
  result=[];seen=set();kw=r'码|平特|复式|复试|三中|二中|3中|平码|中特|杀|肖|特|尾|头|波|五行|单双|大小|家禽|野兽'
  normalize=lambda v:unicodedata.normalize('NFKC',v).translate(str.maketrans('龍雞豬馬殺碼綠藍門頭數復開','龙鸡猪马杀码绿蓝门头数复开'))
  blocks=list(re.finditer(r'<tr\b.*?</tr>|<li\b.*?</li>',s,re.S|re.I))
@@ -208,6 +264,12 @@ def collect_source(slot,target,live=False):
  pages={}
  def add(u):
   try:pages[u]=read(u)
+  except requests.exceptions.SSLError as e:
+   # Only retry a connection EOF using the OS's normal TLS client; not a certificate failure or access refusal.
+   if slot['id']=='F' and 'UNEXPECTED_EOF_WHILE_READING' in str(e) and os.name=='nt':
+    try:pages[u]=read_s4_windows(u)
+    except (ValueError,UnicodeError) as x:row['errors'].append({'url':u,'error':str(x)[:200]})
+   else:row['errors'].append({'url':u,'error':str(e)[:200]})
   except (ValueError,requests.RequestException) as e:row['errors'].append({'url':u,'error':str(e)[:200]})
  try:
   if target is None:raise ValueError('缺少近期确认的港彩期号')
@@ -216,6 +278,14 @@ def collect_source(slot,target,live=False):
   add(entry)
   if not pages:raise ValueError('未取得公开正文页面')
   row['resolvedUrl']=entry
+  if slot['id']=='F':
+   row['entries']=s4_requested(pages[entry],entry,lot,target)
+   row['pageCount']=1
+   if not row['entries']:raise ValueError('指定三栏未取得可靠目标期正文')
+   row['status']='read'
+   row['hash']=hashlib.sha256(json.dumps(row['entries'],ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+   row['capturedAt']=datetime.datetime.now(datetime.timezone.utc).isoformat()
+   return row
   for _ in range(2):
    frames={}
    for u,s in list(pages.items()):

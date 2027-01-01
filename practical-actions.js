@@ -2,19 +2,23 @@
 'use strict';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function payload(pool,game,label,action,context){return esc(JSON.stringify({pool:pool.slice(),game,label,action,...(context?{context}: {})}));}
+function fullIssue160(p){return window.DrawCalendar160?.issue(p)??null;}
 function contextError(c){
  if(!c)return '';
  if(c.blockedReason)return c.blockedReason;
- if(c.observer||/^\d\d:\d\d$/.test(c.slot||'')&&c.slot>'21:00')return '该时点仅供开奖核对';
- if(c.lot!==CUR_LOT||Number(c.targetPeriod)!==Number(NEXT))return '彩种或目标期已变化，请重新读取后操作';
+ if(c.observer)return '该时点仅供开奖核对';
+ const target=fullIssue160(c.targetPeriod),source=fullIssue160(c.sourcePeriod),current=fullIssue160(NEXT);
+ if(!current||!target||c.lot!==CUR_LOT||target!==current)return '彩种或目标期已变化，请重新读取后操作';
  if(typeof winCurOff==='function'&&winCurOff()>0)return '当前是历史回看，请回到当前预测期操作';
- if(!Number.isInteger(c.sourcePeriod)||c.sourcePeriod>Number(NEXT))return '来源期不正确，请重新读取';
- if(c.sourcePeriod<Number(NEXT)&&c.referenceMode!=='retrospective')return '旧期资料须标为本期人工参考后才能应用';
- if(c.sourcePeriod===Number(NEXT)){
-  if(c.sourceSettled)return '本期开奖已更新，请先录入开奖并切到下一期';
+ if(!source||source>current)return '来源期不正确，请重新读取';
+ if(source<current&&c.referenceMode!=='retrospective')return '旧期资料须标为本期人工参考后才能应用';
+ if(source===current){
+  const all=typeof __DR_FULL!=='undefined'&&__DR_FULL?__DR_FULL:typeof DR!=='undefined'?DR:[];
+  const recorded=all.some(r=>window.DrawCalendar160?.issue(r.p,r.d||r.date)===current&&window.DrawCalendar160?.validNumbers(r.n,r.t));
+  if(c.sourceSettled||recorded)return '本期开奖已更新，请先录入开奖并切到下一期';
   if(c.referenceMode==='retrospective')return '当前期不能冒充历史参考，请重新读取';
   if(c.observer)return '当前期该时点仅供核对，不能当作开奖前排除';
-  if(c.validUntil&&Date.now()>=c.validUntil)return '当前期观察时间已结束，请录入开奖后再操作';
+  if(c.validUntil&&new Date(Date.now()+28800000).toISOString().slice(0,10)>new Date(c.validUntil+28800000).toISOString().slice(0,10))return '当前期日期已过，请先更新开奖记录';
  }
  return '';
 }
@@ -23,7 +27,7 @@ function buttons(pool,game,label,action='track',context=null){
  const disabled=contextError(context),attr=disabled?' disabled aria-disabled="true"':'';
  return '<span class="practical-actions" data-action-payload="'+payload(pool,game,label,action,context)+'">'+
   '<button data-practical="save" title="保存待开奖核对" aria-label="保存待开奖核对"'+attr+'>🗂</button> '+
-  '<button data-practical="copy" title="仅复制文字" aria-label="仅复制文字"'+attr+'>📋</button> '+
+  '<button data-practical="copy" title="仅复制文字" aria-label="仅复制文字"'+''+'>📋</button> '+
   '<button data-practical="pick" title="选用到筛选池并记录" aria-label="选用到筛选池并记录"'+attr+'>✅</button> '+
   '<button type="button" data-practical="exclude" title="排除此集合（连肖为排除整组）" aria-label="排除此集合"'+attr+'>'+(['z3','z3in2','normal'].includes(game)?'逐个排除':'🚫')+'</button>'+
   (game==='z3'?'<button data-practical="exclude-combination" title="排除复式：该范围最多中2个正码"'+attr+'>整组最多中2码</button>':'')+'</span>';
@@ -43,7 +47,7 @@ function routeButtons(pool,kind,label,context,{compact=false}={}){
  const ns=isNum?validNumbers(values):Array.from({length:49},(_,i)=>i+1).filter(n=>values.includes(gz(n)));
  const zs=[...new Set(isNum?ns.map(n=>gz(n)):values)].filter(z=>typeof ZODS!=='undefined'&&ZODS.includes(z));
  if(!ns.length||!zs.length)return '';
- const base=contextError(context)||(!context?'缺少期号来源':context.sourcePeriod!==context.targetPeriod?'历史资料只供复盘':'');
+ const base=contextError(context)||(!context?'缺少期号来源':fullIssue160(context.sourcePeriod)!==fullIssue160(context.targetPeriod)?'历史资料只供复盘':'');
  const groupReason=zs.length>5?'连肖最多五肖，需先缩小所选范围':'';
  const routes=[['z3',ns,'正码'],['te',ns,'特码'],['lx',zs,'连肖']];
  const controls=routes.map(([game,items,name])=>{
@@ -117,7 +121,7 @@ document.addEventListener('click',function(e){
  e.preventDefault?.();
  let x;try{x=JSON.parse(b.closest('[data-action-payload]').dataset.actionPayload);}catch{return;}
  if(!x)return;
- const contextFailure=contextError(x.context);if(contextFailure){showClickFeedback(contextFailure);return;}
+ const contextFailure=contextError(x.context);if(contextFailure&&b.dataset.practical!=='copy'){showClickFeedback(contextFailure);return;}
  const simulation=/随机实验/.test(x.label),redraw=()=>{
   if(typeof activeTab!=='undefined'&&activeTab==='betting'){refreshExclusions();return;}
   const view=captureView(b);render();restoreView(view);
@@ -128,8 +132,8 @@ document.addEventListener('click',function(e){
   UP.practical_actions=UP.practical_actions||[];UP.practical_actions.push(record({method:'save'}));saveData();redraw();showClickFeedback('✅ 已保存，录入目标期开奖后自动核对');return;
  }
  if(b.dataset.practical==='copy'){
-  if(typeof winCurOff!=='function'||winCurOff()===0){UP.practical_actions=UP.practical_actions||[];UP.practical_actions.push(record({method:'copy'}));saveData();}
-  navigator.clipboard.writeText(PredictionReview.format(CUR_LOT,x.game,x.pool,x.action)).then(()=>showClickFeedback('✅ 已复制 '+x.pool.length+'项')).catch(()=>showClickFeedback('❌ 复制失败，请手动复制'));return;
+  if(!contextFailure&&(typeof winCurOff!=='function'||winCurOff()===0)){UP.practical_actions=UP.practical_actions||[];UP.practical_actions.push(record({method:'copy'}));saveData();}
+  navigator.clipboard.writeText(PredictionReview.format(x.context?.lot||CUR_LOT,x.game,x.pool,x.action)).then(()=>showClickFeedback('✅ 已复制 '+x.pool.length+'项')).catch(()=>showClickFeedback('❌ 复制失败，请手动复制'));return;
  }
  if(typeof winCurOff==='function'&&winCurOff()>0){alert('历史回看仅核对，请回到当前期应用。');return;}
  if(b.dataset.practical==='exclude-combination'||b.dataset.practical==='exclude'&&x.game==='lx'&&x.pool.length>1){

@@ -66,5 +66,11 @@ function create({fetch:request,now=()=>Date.now()}={}){
  }
  return {read};
 }
-root.BettingLive85={create,normalize,comparison,readStatus};if(typeof module!=='undefined')module.exports=root.BettingLive85;
+function manualGroup(at){const ms=Date.parse(at);if(!Number.isFinite(ms))return null;const t=new Date(ms+28800000).toISOString().slice(11,16);if(t<'19:00'||t>='22:00')return null;return t.slice(0,2)+':'+(+t.slice(3)<30?'00':'30');}
+const realBoard=s=>!s?.historicalRead&&s?.timestampPrecision!=='posthoc'&&Array.isArray(s?.numbers)&&s.numbers.length===49&&new Set(s.numbers.map(x=>x.n)).size===49&&s.numbers.every(x=>Number.isInteger(x.n)&&x.n>=1&&x.n<=49&&Number.isFinite(x.money)&&x.money>=0)&&s.numbers.some(x=>x.money>0)&&Array.isArray(s.zodiacs)&&s.zodiacs.length===12&&new Set(s.zodiacs.map(x=>x.z)).size===12&&s.zodiacs.every(x=>ANIMALS.includes(x.z)&&Number.isFinite(x.money)&&x.money>=0);
+function manualObservation(result,now=Date.now()){const s=result?.snapshot,at=result?.collectedAt;if(!['xa','gc'].includes(result?.lot)||!['A','B'].includes(result?.sourceId)||result.cached||!Number.isInteger(result.issue)||result.issue%1000!==result.period||!realBoard(s)||!Number.isFinite(Date.parse(at))||Date.parse(at)>now||Date.parse(s.collectedAt)!==Date.parse(at))return null;return {lot:result.lot,source:result.sourceId,issue:result.issue,period:result.period,capturedAt:at,group:manualGroup(at),snapshot:{...s,manualCapture:true,scheduledAt:null},manualCapture:true};}
+const manualKey=r=>[r.lot,r.source,r.issue,r.capturedAt].join('|');
+function manualAppend(rows,result,now=Date.now()){const r=manualObservation(result,now);return r&&!rows.some(x=>manualKey(x)===manualKey(r))?[...rows,r]:rows;}
+function earlierSnapshot(snapshots,current){const at=Date.parse(current?.collectedAt);return snapshots.filter(s=>realBoard(s)&&Date.parse(s.collectedAt)<at).sort((a,b)=>Date.parse(b.collectedAt)-Date.parse(a.collectedAt))[0]||null;}
+root.BettingLive85={create,normalize,comparison,readStatus,manualGroup,manualObservation,manualAppend,earlierSnapshot};if(typeof module!=='undefined')module.exports=root.BettingLive85;
 })(typeof window==='undefined'?globalThis:window);
