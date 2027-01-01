@@ -54,15 +54,15 @@ function withRaw(period,raw,lot,source){
 }
 function observedSnapshot(p,slot,kind='number',expectedDay,now=Date.now(),archiveView=false){
  const known=[...(Array.isArray(p?.snapshots)?p.snapshots:[]),p?.first,p?.last,p?.retained,p?.eveningLast,p?.snapshot].filter(Boolean);
- for(const o of (Array.isArray(p?.observations)?p.observations:[]).slice().sort((a,b)=>Date.parse(a?.collectedAt)-Date.parse(b?.collectedAt))){if(typeof o?.scheduledAt!=='string'||o.scheduledAt.slice(11,16)!==slot||o.phase!==(slot==='21:35'?'final':'evening'))continue;const snap=known.find(s=>s.id===o.snapshotId);if(!snap)continue;const candidate={...snap,collectedAt:o.collectedAt,scheduledAt:o.scheduledAt,resultSeenAtCollection:!!o.resultSeen,confirmedObservation138:true};if(!snapshotReason138(candidate,slot,kind,expectedDay,now,archiveView))return candidate;}return null;
+ for(const o of (Array.isArray(p?.observations)?p.observations:[]).slice().sort((a,b)=>Date.parse(a?.collectedAt)-Date.parse(b?.collectedAt))){if(typeof o?.scheduledAt!=='string'||o.scheduledAt.slice(11,16)!==slot||o.phase!==(slot==='21:35'?'final':'evening'))continue;const snap=known.find(s=>s.id===o.snapshotId);if(!snap)continue;const candidate={...snap,collectedAt:o.collectedAt,scheduledAt:o.scheduledAt,resultSeenAtCollection:typeof o.resultSeen==='boolean'?o.resultSeen:undefined,confirmedObservation138:true};if(!snapshotReason138(candidate,slot,kind,expectedDay,now,archiveView))return candidate;}return null;
 }
-function captureDays156(raw){
- return unique((raw?.snapshots||[]).flatMap(s=>{
-  const at=Date.parse(s.collectedAt);
-  if(!Number.isFinite(at)||s.historicalRead||s.timestampPrecision==='posthoc')return [];
-  const local=new Date(at+28800000).toISOString();
-  return local.slice(11,16)>='19:00'&&valid(s,'number')&&valid(s,'zodiac')?[local.slice(0,10)]:[];
- })).sort().reverse();
+function captureDays156(raw,now=Date.now()){
+ const days=[],boards=new Map();
+ const real=(s)=>s&&!s.historicalRead&&s.timestampPrecision!=='posthoc'&&valid(s,'number')&&valid(s,'zodiac');
+ const localDay=t=>{const at=Date.parse(t);return Number.isFinite(at)&&at<=now?new Date(at+28800000).toISOString().slice(0,10):null;};
+ for(const s of raw?.snapshots||[]){if(real(s)){boards.set(s.id,s);const d=localDay(s.collectedAt);if(d)days.push(d);}}
+ for(const o of raw?.observations||[]){const d=localDay(o.collectedAt);if(d&&boards.has(o.snapshotId)&&/^\d{4}-\d\d-\d\dT/.test(o.scheduledAt||'')&&o.scheduledAt.slice(0,10)===d)days.push(d);}
+ return unique(days).sort().reverse();
 }
 function baseline19(p,kind,date,now){
  const options=(p?.snapshots||[]).filter(s=>{
@@ -83,7 +83,7 @@ function clock(p,slot,kind,expectedDay,now=Date.now(),allowBaseline=false,archiv
  const thin=p?.timeSlots?.[slot],reason=thin?snapshotReason138(thin,slot,kind,expectedDay,now,archiveView):null;
  if(thin&&!reason){
   const full=p?.snapshots?.find(s=>s.id===thin.id);
-  return {snapshot:full?{...full,collectedAt:thin.collectedAt,scheduledAt:thin.scheduledAt}:thin,reason:null};
+  return {snapshot:full?{...full,collectedAt:thin.collectedAt,scheduledAt:thin.scheduledAt,resultSeenAtCollection:typeof thin.resultSeenAtCollection==='boolean'?thin.resultSeenAtCollection:undefined}:thin,reason:null};
  }
  const confirmed=observedSnapshot(p,slot,kind,expectedDay,now,archiveView);if(confirmed)return {snapshot:{...confirmed,recoveredInvalidThin138:!!thin},reason:null};
  const base=allowBaseline&&slot==='19:00'?baseline19(p,kind,expectedDay,now):null;
@@ -105,7 +105,7 @@ function build({periods,issue,kind='number',manual=[],zod,raw,previousRaw,expect
   let before=clock(previous,slot,kind,oldDay),approximate=false;
   if(earlySlot(slot)&&now.snapshot&&!before.snapshot){const comparable=comparableEarly(previous,now.snapshot,kind,oldDay);if(comparable){before={snapshot:comparable,reason:null};approximate=true;}}
   const seen=root.BettingSlots82?.initialBoard159?.(now.snapshot)||root.BettingSlots82?.initialBoard159?.(before.snapshot)||
-   lot==='gc'&&now.snapshot&&root.BettingSlots82&&!root.BettingSlots82.observedOn(now.snapshot,newDay)||now.snapshot?.resultSeenAtCollection||before.snapshot?.resultSeenAtCollection||now.snapshot?.baseline19||!!viewDay&&viewDay!==expectedDay;
+   lot==='gc'&&now.snapshot&&root.BettingSlots82&&!root.BettingSlots82.observedOn(now.snapshot,newDay)||!!now.snapshot&&now.snapshot.resultSeenAtCollection!==false||!!before.snapshot&&before.snapshot.resultSeenAtCollection!==false||now.snapshot?.baseline19||!!viewDay&&viewDay!==expectedDay;
   const ready=slot<='21:15'&&now.snapshot&&before.snapshot&&old.draw&&!old.reason&&!seen&&oldDay&&newDay&&oldDay<newDay;
   if(ready){const oldRanks=values(before.snapshot,kind),newRanks=values(now.snapshot,kind);old.draw.n.concat(old.draw.t).forEach((n,i)=>{const value=kind==='number'?n:zod(n),rank=oldRanks.indexOf(value)+1;if(rank>0)mapping.push({position:i===6?'特':'正'+(i+1),number:n,value,rank,mapped:newRanks[rank-1]});});}
   return {slot,...now,approximate,previousCapture:before.snapshot?new Date(Date.parse(before.snapshot.collectedAt)+28800000).toISOString().slice(11,19):null,previousSnapshot:before.snapshot,previousObserver:!!before.snapshot?.resultSeenAtCollection,previousReason:old.reason||(!old.draw?'上期开奖未齐':seen?'采时已见结果，仅核对':before.reason),mapping,pool:mapping.length===7?unique(mapping.map(x=>x.mapped)):null,special:mapping.find(x=>x.position==='特')?.mapped??null};});

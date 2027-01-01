@@ -37,7 +37,7 @@ function previousIssue(value,records){
  if(!validIssue(n))return null;
  if(n%1000>1)return n-1;
  const last=records.filter(r=>Math.floor(Number(r.issue)/1000)===Math.floor(n/1000)-1&&
-  /^20\d\d-12-(29|30|31)$/.test(r.result?.date||'')).map(r=>Number(r.issue));
+  (/^20\d\d-12-(29|30|31)$/.test(r.result?.date||'')||n===2027001&&Number(r.issue)===2026137&&day(r.result?.date)==='2026-12-27')).map(r=>Number(r.issue));
  return last.length?Math.max(...last):null;
 }
 function periodOn(dayValue,weekdays){

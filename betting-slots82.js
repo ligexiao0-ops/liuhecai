@@ -20,7 +20,7 @@ function expectedDay(lot,period,estimated,now=Date.now()){
 }
 function confirmedHongKongDay(period){const p=Number(period);return hkDates.get(p>1000?p:2026000+p)||null;}
 function confirmedHongKongPeriod(date){
- for(const [issue,known] of hkDates)if(known===date)return issue%1000;
+ for(const [issue,known] of hkDates)if(known===date)return issue>=2027001?issue:issue%1000;
  return null;
 }
 function initialBoard159(s){
