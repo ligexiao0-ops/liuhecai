@@ -60,7 +60,7 @@ function canonicalField(f,source){const d=defs[f.key];if(!d||!Array.isArray(f.gr
  if(!d.group&&f.key!=='zodiac8'&&groups.length!==1)throw Error('一个属性栏只能有一份值');
  const warnings=[];
  if(f.key==='pool'&&(groups[0].length!==S[source].size||uniq(groups[0]).length!==S[source].size))warnings.push('原栏'+groups[0].length+'项、去重'+uniq(groups[0]).length+'项，应为'+S[source].size+'码，不参加三网交集');
- if(['z3in2','lx3'].includes(f.key)&&groups.length!==6)warnings.push('实际识别'+groups.length+'组，预计6组；只逐组核对，不计完整六组率');
+ if(['z3in2','lx3'].includes(f.key)&&!(f.key==='lx3'&&source==='S2'?[4,6].includes(groups.length):groups.length===6))warnings.push('实际识别'+groups.length+'组，与原栏已核验组数不符；仅逐组核对');
  if(d.group&&new Set(groups.map(g=>JSON.stringify(g.slice().sort()))).size!==groups.length)warnings.push('存在重复组合，逐组保留，统计注明');
  return {key:f.key,label:f.key==='pool'?S[source].size+'码':f.key==='zodiac8'?defs.zodiac8.label:f.key==='lx3'&&source==='S2'?'复式连肖／三连肖':labelClean(f.label),action:f.key==='pool'||f.key==='zodiac8'?'track':f.action==='exclude'?'exclude':'track',groups,warnings};
 }
@@ -154,8 +154,9 @@ function score(f,draw,attr){const d=defs[f.key],pool=f.key==='zodiac8'?f.groups.
 }
 function audit(records,rows,lot,attr){const {map,conflict}=drawMap(rows),groups=new Map();for(const e of selected(records,lot)){const {r,f}=e;if(['note','riddle'].includes(f.key))continue;const id=JSON.stringify([r.source,f.key,f.label,f.action]);const g=groups.get(id)||{source:r.source,key:f.key,label:f.label,action:f.action,pending:0,conflict:0,unmapped:0,incomplete:0,events:[]};groups.set(id,g);if(e.conflict||conflict.has(r.targetPeriod)){g.conflict++;continue;}if(f.key==='pool'&&f.warnings.length){g.incomplete++;continue;}const draw=map.get(r.targetPeriod);if(!draw){g.pending++;continue;}const result=score(f,draw,attr);if(!result){g.unmapped++;continue;}g.events.push({issue:r.targetPeriod,preDraw:e.preDraw&&Date.parse(r.capturedAt)<Date.parse(C.day(draw.d||draw.date)+'T21:30:00+08:00'),groups:f.groups,warnings:f.warnings,...result});}return [...groups.values()];}
 // Keep each original three-zodiac group independent; never flatten the six groups.
-function groupRules(f){if(f?.key!=='lx3'||f.groups.length!==6||f.groups.some(g=>g.length!==3||uniq(g).length!==3||g.some(z=>!defs.lx3.valid.includes(z))))throw Error('必须取得原站完整6组三连肖');return f.groups.map(g=>({zods:g.slice(),max:2}));}
+function groupRules(f,source='S4',min=0,max=2){if(f?.key!=='lx3'||!(source==='S2'?[4,6].includes(f.groups.length):source==='S4'&&f.groups.length===6)||!Number.isInteger(min)||!Number.isInteger(max)||min<0||max>3||min>max||f.groups.some(g=>g.length!==3||uniq(g).length!==3||g.some(z=>!defs.lx3.valid.includes(z)))||new Set(f.groups.map(g=>g.slice().sort().join(''))).size!==f.groups.length)throw Error('原站三连肖分组或覆盖范围无效');return f.groups.map(g=>({zods:g.slice(),...(min?{min}:{}),max}));}
 function groupEqual(a,b){return (a?.min||0)===(b?.min||0)&&Number(a?.max??a?.limit)===Number(b?.max??b?.limit)&&Array.isArray(a?.zods)&&Array.isArray(b?.zods)&&a.zods.length===b.zods.length&&a.zods.every(z=>b.zods.includes(z));}
 function ruleCopy(f){if(f.key==='zodiac8')return '单：'+f.groups[0].join('、')+' 双：'+f.groups[1].join('、');if(f.key==='lx3')return f.groups.map(g=>'【'+g.join('')+'】 最多2肖').join('\n');if(f.key==='z3in2')return f.groups.map(g=>'【'+g.map(fmt).join(' ')+'】').join('\n');return f.groups.map(g=>g.map(v=>defs[f.key]?.kind==='digit'?String(v):fmt(v)).join('、')).join('\n');}
 const api={S,defs,normalize,parse,validate,make,intersection,intersectionAudit,drawMap,audit,score,fmt,selected,fromCache,fromObserved,observedStatus,mergeAuto,groupRules,groupEqual,ruleCopy};root.FourSource166=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
+
