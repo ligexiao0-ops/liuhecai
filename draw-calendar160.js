@@ -49,6 +49,19 @@ function periodOn(dayValue,weekdays){
  for(let i=d.slice(0,4)+'-01-01';i<=d;i=stepDay(i,1))if(weekdays.includes(new Date(i).getUTCDay()))count++;
  return count;
 }
+// For daily Macau issues from 2027, the complete issue is the calendar-day ordinal.
+// This independent canonical date prevents a stale legacy date helper from disabling valid current-year data.
+// Hong Kong and legacy issues continue to use their existing schedule; no daily calendar inference.
+function actionDay(period,lot,scheduleDate){
+ const n=issue(period);
+ if(!validIssue(n))return null;
+ const year=Math.floor(n/1000),ordinal=n%1000;
+ if((lot==='xa'||lot==='la')&&year>=2027){
+  const canonical=stepDay(year+'-01-01',ordinal-1);
+  return canonical?.startsWith(String(year)+'-')&&periodOn(canonical)===ordinal?canonical:null;
+ }
+ return day(scheduleDate);
+}
 function validNumbers(numbers,special){
  return Array.isArray(numbers)&&numbers.length===6&&new Set([...numbers,special]).size===7&&
   [...numbers,special].every(n=>Number.isInteger(n)&&n>=1&&n<=49);
@@ -59,6 +72,6 @@ function zodiacFor(n,date){
  const first=d<goatStart?6:7;
  return zodiacOrder[(first-(n-1)%12+12)%12];
 }
-const api={legacyYear,horseStart,goatStart,day,issue,recordKey,validIssue,label,stepDay,nextIssue,isNextIssue,previousIssue,periodOn,validNumbers,zodiacFor};
+const api={legacyYear,horseStart,goatStart,day,issue,recordKey,validIssue,label,stepDay,nextIssue,isNextIssue,previousIssue,periodOn,actionDay,validNumbers,zodiacFor};
 root.DrawCalendar160=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

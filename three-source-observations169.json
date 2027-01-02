@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2027-01-01T08:52:30+08:00",
+  "updatedAt": "2027-01-02T08:32:53.603Z",
   "note": "实际网页正文人工核验；这不是连续自动采集。时间精确到分钟；开奖后读到的历史行不得作为开奖前快照。仅新澳，未核验老澳或港彩。 30/30/36历史行来自同次实读，页面可能选择性保留，缺期不补猜。 慈善网复式连肖14:52实读：360–364每期原栏仅4组；未取得6组，不补猜，也不把开奖后历史算作真实前瞻。；2027-01-01 早间真实新澳及老澳001期独立原文补档，保留真实观察时间。",
   "records": [
     {
@@ -6606,6 +6606,1309 @@
         }
       ],
       "raw": "001期:平特一肖【鼠鼠鼠】平開:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:30:49.149Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "wave",
+          "label": "原创双波",
+          "action": "track",
+          "groups": [
+            [
+              "蓝",
+              "红"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:原创双波【蓝波-红波】開:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:30:49.149Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "zodiac",
+          "label": "家野各四肖",
+          "action": "track",
+          "groups": [
+            [
+              "狗",
+              "马",
+              "鸡",
+              "牛",
+              "猴",
+              "兔",
+              "鼠",
+              "虎"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:家【狗马鸡牛】野【猴兔鼠虎】 √"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:30:49.149Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "tail",
+          "label": "独家7尾",
+          "action": "track",
+          "groups": [
+            [
+              8,
+              7,
+              5,
+              4,
+              3,
+              2,
+              1
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:独家7尾【8754321尾】開:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:30:49.149Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "head",
+          "label": "原创③头",
+          "action": "track",
+          "groups": [
+            [
+              4,
+              3,
+              1
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:原创③头【4-3-1头】特開:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:30:49.149Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "zodiac",
+          "label": "砍杀两肖",
+          "action": "exclude",
+          "groups": [
+            [
+              "蛇",
+              "龙"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:砍杀两肖【蛇龙】省钱開:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:30:49.149Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "note",
+          "label": "平特一肖（非特码）",
+          "action": "track",
+          "groups": [
+            [
+              "002期:平特一肖【兔兔兔】平開:？00准"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:平特一肖【兔兔兔】平開:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:30:49.149Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "family",
+          "label": "独家家野",
+          "action": "track",
+          "groups": [
+            [
+              "野"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:家野【野兽】开:？00√"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:30:49.149Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "note",
+          "label": "三字平特",
+          "action": "track",
+          "groups": [
+            [
+              "002期:平特【蛇吞鳖】开:？00√"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:平特【蛇吞鳖】开:？00√"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:30:49.149Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "sumParity",
+          "label": "合数单双",
+          "action": "track",
+          "groups": [
+            [
+              "双"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:合数单双【合数双】特開:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:30:49.149Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "head",
+          "label": "绝杀①头",
+          "action": "exclude",
+          "groups": [
+            [
+              0
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:绝杀①头【0头】開:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:30:49.149Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "tail",
+          "label": "禁杀二尾",
+          "action": "exclude",
+          "groups": [
+            [
+              6,
+              5
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:禁杀二尾【6尾5尾】開:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:30:49.149Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "pool",
+          "label": "36码",
+          "action": "track",
+          "groups": [
+            [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              17,
+              18,
+              19,
+              20,
+              25,
+              26,
+              27,
+              28,
+              29,
+              31,
+              32,
+              34,
+              36,
+              39,
+              41,
+              42,
+              43,
+              44,
+              46,
+              47,
+              48,
+              49
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:【无错特围36码】特開:？00准【01.02.03.04.05.06.07.08.09.10.11.12】【13.14.17.18.19.20.25.26.27.28.29.31】【32.34.36.39.41.42.43.44.46.47.48.49】"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:30:49.149Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "zodiac",
+          "label": "九肖",
+          "action": "track",
+          "groups": [
+            [
+              "牛",
+              "马",
+              "羊",
+              "猪",
+              "蛇",
+              "虎",
+              "鼠",
+              "狗",
+              "鸡"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期九肖: 牛 马 羊 猪 蛇 虎 鼠 狗 鸡"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:30:49.149Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "parity",
+          "label": "单双六码",
+          "action": "track",
+          "groups": [
+            [
+              "单"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期【单数】主【虎猴狗】开:？00准 / 主博六码【41.29.23.11.09.33】"
+    },
+    {
+      "lot": "xa",
+      "source": "S3",
+      "url": "https://yyaaff018899.49018899gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:30:49.149Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "note",
+          "label": "③个半单双",
+          "action": "track",
+          "groups": [
+            [
+              "002期:③个半单双【大单大双小双】開:？00准"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:③个半单双【大单大双小双】開:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "note",
+          "label": "复式连肖（原组六肖）",
+          "action": "track",
+          "groups": [
+            [
+              "002期:复式连肖【羊鼠兔龙虎马】必赚！"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:复式连肖【羊鼠兔龙虎马】必赚！"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "family",
+          "label": "精选家野",
+          "action": "track",
+          "groups": [
+            [
+              "野"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期家禽野兽 开:？00准\n【野兽:龙鼠猴蛇】\n【39.27.19.31.11.23.38.26】"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "pool",
+          "label": "30码",
+          "action": "track",
+          "groups": [
+            [
+              2,
+              3,
+              5,
+              6,
+              10,
+              11,
+              15,
+              16,
+              18,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              29,
+              32,
+              34,
+              36,
+              38,
+              39,
+              41,
+              42,
+              43,
+              45,
+              46,
+              47,
+              48,
+              49
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:澳彩30码中特开？00\n02 03 05 06 10 11 15 16 18 20\n21 22 23 24 25 26 29 32 34 36\n38 39 41 42 43 45 46 47 48 49"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "note",
+          "label": "平特一尾（非特码）",
+          "action": "track",
+          "groups": [
+            [
+              "002期:平特一尾【9999尾】开：？00准"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:平特一尾【9999尾】开：？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "head",
+          "label": "三头中特",
+          "action": "track",
+          "groups": [
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:三头中特021头开:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "zodiac",
+          "label": "无错八肖",
+          "action": "track",
+          "groups": [
+            [
+              "猴",
+              "鼠",
+              "羊",
+              "兔",
+              "狗",
+              "马",
+              "蛇",
+              "虎"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:⑧肖\t猴鼠羊兔狗马蛇虎\t开:？00"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "note",
+          "label": "理财平特一肖（非特码）",
+          "action": "track",
+          "groups": [
+            [
+              "002期:理财平特【鼠鼠鼠】开:？00准✔"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:理财平特【鼠鼠鼠】开:？00准✔"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "tail",
+          "label": "六尾中特",
+          "action": "track",
+          "groups": [
+            [
+              5,
+              6,
+              3,
+              7,
+              8,
+              2
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:六尾中特【5-6-3-7-8-2】开:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "wave",
+          "label": "双波中特",
+          "action": "track",
+          "groups": [
+            [
+              "红",
+              "蓝"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:双波中特【红波+蓝波】开:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "head",
+          "label": "综合绝杀·头数",
+          "action": "exclude",
+          "groups": [
+            [
+              2
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:绝杀\t2头.9尾.红双.羊肖\t开？00"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "tail",
+          "label": "综合绝杀·尾数",
+          "action": "exclude",
+          "groups": [
+            [
+              9
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:绝杀\t2头.9尾.红双.羊肖\t开？00"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "zodiac",
+          "label": "综合绝杀·生肖",
+          "action": "exclude",
+          "groups": [
+            [
+              "羊"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:绝杀\t2头.9尾.红双.羊肖\t开？00"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "note",
+          "label": "综合绝杀·原文",
+          "action": "track",
+          "groups": [
+            [
+              "002期:绝杀\t2头.9尾.红双.羊肖\t开？00"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:绝杀\t2头.9尾.红双.羊肖\t开？00"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "parity",
+          "label": "单双中特",
+          "action": "track",
+          "groups": [
+            [
+              "单"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:单双中特〖单单单〗开:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "zodiac",
+          "label": "输尽光玄机·生肖",
+          "action": "exclude",
+          "groups": [
+            [
+              "虎"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期聚宝盆【输尽光】独家出版开？00\n今期买虎输尽光，9尾特码不要买"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "tail",
+          "label": "输尽光玄机·尾数",
+          "action": "exclude",
+          "groups": [
+            [
+              9
+            ]
+          ]
+        }
+      ],
+      "raw": "002期聚宝盆【输尽光】独家出版开？00\n今期买虎输尽光，9尾特码不要买"
+    },
+    {
+      "lot": "xa",
+      "source": "S1",
+      "url": "https://yyaall49041.4901884gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:19.164Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "note",
+          "label": "天地中特",
+          "action": "track",
+          "groups": [
+            [
+              "天地中特【地肖+猴马】"
+            ]
+          ]
+        }
+      ],
+      "raw": "天地中特【地肖+猴马】"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "note",
+          "label": "平特一肖（非特码）",
+          "action": "track",
+          "groups": [
+            [
+              "002期:平特一肖««狗狗狗»»开？00准"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:平特一肖««狗狗狗»»开？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "size",
+          "label": "精准大小",
+          "action": "track",
+          "groups": [
+            [
+              "大"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:精准大小〈〈大数〉〉开？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "family",
+          "label": "火爆家野",
+          "action": "track",
+          "groups": [
+            [
+              "野"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:火爆家野〈〈野兽〉〉开？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "zodiac",
+          "label": "稳赚九肖",
+          "action": "track",
+          "groups": [
+            [
+              "鸡",
+              "虎",
+              "猪",
+              "狗",
+              "牛",
+              "兔",
+              "羊",
+              "蛇",
+              "龙"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:⑨肖〈鸡虎猪狗牛兔羊蛇龙〉开？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "parity",
+          "label": "单双中特",
+          "action": "track",
+          "groups": [
+            [
+              "单"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:单双中特〈〈单数〉〉开？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "note",
+          "label": "半单双",
+          "action": "track",
+          "groups": [
+            [
+              "002期:半单双〖小单.小双.大单〗开？00准"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:半单双〖小单.小双.大单〗开？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "lx3",
+          "label": "复式连肖／三连肖",
+          "action": "track",
+          "groups": [
+            [
+              "兔",
+              "羊",
+              "蛇"
+            ],
+            [
+              "猪",
+              "牛",
+              "鼠"
+            ],
+            [
+              "狗",
+              "蛇",
+              "牛"
+            ],
+            [
+              "羊",
+              "蛇",
+              "猪"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期[复式连肖/11.1倍]\n[兔羊蛇][猪牛鼠][狗蛇牛][羊蛇猪]"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "note",
+          "label": "平特一尾（非特码）",
+          "action": "track",
+          "groups": [
+            [
+              "002期:平特一尾《9999》开？00准"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:平特一尾《9999》开？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "tail",
+          "label": "赢钱五尾",
+          "action": "track",
+          "groups": [
+            [
+              3,
+              9,
+              8,
+              1,
+              5
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:赢钱五尾«3-9-8-1-5»开？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "wave",
+          "label": "绝杀一波",
+          "action": "exclude",
+          "groups": [
+            [
+              "绿"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:绝杀一波《绿波》开:？00准✔"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "zodiac",
+          "label": "名震全坛九肖",
+          "action": "track",
+          "groups": [
+            [
+              "马",
+              "狗",
+              "虎",
+              "猴",
+              "龙",
+              "羊",
+              "猪",
+              "蛇",
+              "鼠"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:⑨肖\t马狗虎猴龙羊猪蛇鼠\t？00中"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "head",
+          "label": "澳门三头",
+          "action": "track",
+          "groups": [
+            [
+              4,
+              1,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:澳门三头«4头1头0头»开？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "note",
+          "label": "平特三中二",
+          "action": "track",
+          "groups": [
+            [
+              "002期:平特三中二 【兔28蛇02猴23】 必赚"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:平特三中二 【兔28蛇02猴23】 必赚"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "note",
+          "label": "五字平特",
+          "action": "track",
+          "groups": [
+            [
+              "002期:五字平特〖野猴觅食忙〗平开:？00准"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:五字平特〖野猴觅食忙〗平开:？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "pool",
+          "label": "30码",
+          "action": "track",
+          "groups": [
+            [
+              1,
+              4,
+              6,
+              8,
+              12,
+              14,
+              15,
+              16,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              32,
+              33,
+              36,
+              38,
+              39,
+              40,
+              41,
+              43,
+              46,
+              47,
+              49
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:澳彩30码中特开？00\n01 04 06 08 12 14 15 16 20 21\n22 23 24 25 26 27 28 29 30 32\n33 36 38 39 40 41 43 46 47 49"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "wave",
+          "label": "双波中特",
+          "action": "track",
+          "groups": [
+            [
+              "绿",
+              "红"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:双波中特《绿波红波》开开？00准"
+    },
+    {
+      "lot": "xa",
+      "source": "S2",
+      "url": "https://zzyymm49304.4901995gg.app:8450/ok.html",
+      "targetPeriod": 2027002,
+      "capturedAt": "2027-01-02T08:32:53.603Z",
+      "capturePrecision": "minute",
+      "origin": "verified",
+      "preDraw": true,
+      "fields": [
+        {
+          "key": "element",
+          "label": "灭庄三行",
+          "action": "track",
+          "groups": [
+            [
+              "土",
+              "火",
+              "木"
+            ]
+          ]
+        }
+      ],
+      "raw": "002期:灭庄三行«土火木»开？00准"
     }
   ],
   "statuses": []
