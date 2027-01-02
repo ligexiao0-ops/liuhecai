@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.92">
+<meta name="app-version" content="10.1011.93">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -933,7 +933,14 @@ function readDrawCache156(key){
 function canonicalReadRows160(lot,rows,existing=[]){
  const distinct=new Map();
  for(const raw of rows||[]){
-   const normalized=DrawCalendar160.dailyRolloverRow(lot,raw),alias=normalized!==raw;
+   let normalized=DrawCalendar160.dailyRolloverRow(lot,raw);
+   // Explicit ISO date plus matching ordinal: legacy short cloud keys from rollover.
+   if(['xa','la'].includes(lot)&&raw?.p>=1&&raw.p<=366&&/^20(?:2[7-9]|[3-9][0-9])-\d{2}-\d{2}$/.test(raw.d||'')&&DrawCalendar160.periodOn(raw.d)===raw.p&&DrawCalendar160.validNumbers(raw.n,raw.t)){
+     normalized={...raw,p:DrawCalendar160.issue(raw.p,raw.d)};
+   }
+   // The owner confirmed this exact XA 001 draw; recognize only its matching old key.
+   if(lot==='xa'&&[1,366].includes(raw?.p)&&/^(?:0?1[/-]0?1|2027-01-01)$/.test(raw.d||'')&&Array.isArray(raw.n)&&raw.n.join(',')==='19,34,39,27,13,28'&&raw.t===43)normalized={...raw,p:2027001,d:'2027-01-01'};
+   const alias=normalized!==raw;
    if(!normalized||!validCloudRecord(lot,normalized))continue;
    if(alias&&existing.some(r=>r.p===normalized.p&&validCloudRecord(lot,r)&&recordSignature(r)!==recordSignature(normalized)))continue;
    const prev=distinct.get(normalized.p);
@@ -952,6 +959,11 @@ function mergeAuthoritativeSnapshot(lot,rows){
   var map={};
   seed.forEach(function(r){map[r.p]=r;});
   (rows||[]).forEach(function(r){if(validCloudRecord(lot,r))map[r.p]=r;});
+  // XA 001 was confirmed by the owner and original source header. Restore only a missing
+  // canonical row when the preceding 365 draw exists; never overwrite a saved record.
+  if(lot==='xa'&&DrawCalendar160.day(map[365]?.d)==='2026-12-31'&&!map[2027001]&&!Object.values(map).some(r=>r.p>2027001)){
+    map[2027001]={p:2027001,d:'2027-01-01',n:[19,34,39,27,13,28],t:43};
+  }
   return Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return a.p-b.p;});
 }
 function cloudState(lot){
@@ -19513,7 +19525,7 @@ if(_authed){
 <script src="source-archive174.js?v=10101188"></script>
 <script src="same-attribute180.js?v=10101191"></script>
 <script src="extra-source181.js?v=10101191"></script>
-<script src="four-source-ui166.js?v=10101191"></script>
+<script src="four-source-ui166.js?v=10101193"></script>
 <script src="image-batch.js?v=10101120"></script>
 <script src="source-intersection.js?v=10101120"></script>
 <script src="source-slots.js?v=10101120"></script>
