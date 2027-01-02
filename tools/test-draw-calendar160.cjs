@@ -7,7 +7,7 @@ assert.equal(calendar.nextIssue(365, '2027-01-01'), 2027001);
 assert.equal(calendar.nextIssue(2026139, '2027-01-02'), 2027001);
 assert.equal(calendar.recordKey(2026365), 365);
 assert.equal(calendar.recordKey(2027001), 2027001);
-assert.equal(calendar.label(2027001), '01');
+assert.equal(calendar.label(2027001), '001');
 assert.equal(calendar.periodOn('2027-01-02', [2, 4, 6]), 1);
 assert.equal(calendar.periodOn('2027-01-01', [2, 4, 6]), null);
 assert.equal(calendar.zodiacFor(1, '2027-01-01'), '马');

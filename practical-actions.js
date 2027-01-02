@@ -7,9 +7,10 @@ function contextError(c){
  if(!c)return '';
  if(c.blockedReason)return c.blockedReason;
  if(c.observer)return '该时点仅供开奖核对';
- const target=fullIssue160(c.targetPeriod),source=fullIssue160(c.sourcePeriod),current=fullIssue160(NEXT);
+ const target=fullIssue160(c.targetPeriod),source=fullIssue160(c.sourcePeriod),sourceSwitch=c.currentReference91===true,current=sourceSwitch?window.FourSourceUI166?.currentTarget91?.(c.lot):fullIssue160(NEXT);
  if(!current||!target||c.lot!==CUR_LOT||target!==current)return '彩种或目标期已变化，请重新读取后操作';
- if(typeof winCurOff==='function'&&winCurOff()>0)return '当前是历史回看，请回到当前预测期操作';
+ if(sourceSwitch){if(source!==target||c.referenceMode==='retrospective')return '旧期资料只供复盘';const reason=window.FourSourceUI166?.guardReason189?.(source,c.lot);if(reason!== '')return reason||'当前资料尚未核验';}
+ else if(typeof winCurOff==='function'&&winCurOff()>0)return '当前是历史回看，请回到当前预测期操作';
  if(!source||source>current)return '来源期不正确，请重新读取';
  if(source<current&&c.referenceMode!=='retrospective')return '旧期资料须标为本期人工参考后才能应用';
  if(source===current){
@@ -121,7 +122,8 @@ document.addEventListener('click',function(e){
  e.preventDefault?.();
  let x;try{x=JSON.parse(b.closest('[data-action-payload]').dataset.actionPayload);}catch{return;}
  if(!x)return;
- const contextFailure=contextError(x.context);if(contextFailure&&b.dataset.practical!=='copy'){showClickFeedback(contextFailure);return;}
+ let contextFailure=contextError(x.context);if(contextFailure&&b.dataset.practical!=='copy'){showClickFeedback(contextFailure);return;}
+ if(x.context?.currentReference91===true&&b.dataset.practical!=='copy'){try{window.FourSourceUI166.prepareCurrent91(x.context.sourcePeriod,x.context.lot);contextFailure=contextError(x.context);if(contextFailure){showClickFeedback(contextFailure);return;}}catch(err){showClickFeedback(err.message);return;}}
  const simulation=/随机实验/.test(x.label),redraw=()=>{
   if(typeof activeTab!=='undefined'&&activeTab==='betting'){refreshExclusions();return;}
   const view=captureView(b);render();restoreView(view);

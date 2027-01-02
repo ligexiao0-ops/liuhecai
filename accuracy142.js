@@ -42,7 +42,7 @@ function cohort(history){
  return {rows,conflicts};
 }
 function adjacent(a,b){
- return !!a&&b.p===a.p+1&&day(a)<day(b);
+ return !!a&&(root.DrawCalendar160?root.DrawCalendar160.recordsConsecutive(a,b):b.p===a.p+1&&day(a)<day(b));
 }
 function summarize(tests){
  const n=tests.length,h=tests.filter(x=>x.ok).length;

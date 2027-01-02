@@ -38,7 +38,7 @@ function captureContext(){
  const latest=DR.reduce((a,b)=>Number(b.p)>Number(a.p)?b:a);
  // A save may run after DR changed but before calcDerived refreshed LAST/NEXT.
  // Do not create a forecast for an outcome already available in the record set.
- if(LAST.p!==latest.p||NEXT!==latest.p+1||DR.some(r=>r.p===NEXT))return null;
+ const expected=typeof nextRecordPeriod160==='function'?nextRecordPeriod160(latest):null;if(LAST.p!==latest.p||!expected||NEXT!==expected||DR.some(r=>r.p===NEXT))return null;
  return {sourcePeriod:latest.p,targetPeriod:NEXT};
 }
 function records(meta){

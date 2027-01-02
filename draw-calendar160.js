@@ -15,7 +15,7 @@ function issue(period,date){
  return Number.isInteger(n)&&n>=1&&n<=366?Number(d?.slice(0,4)||legacyYear)*1000+n:null;
 }
 function recordKey(value){return validIssue(value)?Math.floor(Number(value)/1000)===legacyYear?Number(value)%1000:Number(value):null;}
-function label(period){return Number.isInteger(Number(period))&&Number(period)>0?String(Number(period)%1000).padStart(2,'0'):'';}
+function label(period){return Number.isInteger(Number(period))&&Number(period)>0?String(Number(period)%1000).padStart(validIssue(period)?3:2,'0'):'';}
 function stepDay(value,offset=0,weekdays){
  const d=new Date(value+'T00:00:00Z'),step=Math.sign(offset);
  if(!Number.isFinite(+d))return null;
@@ -31,6 +31,25 @@ function isNextIssue(previous,next){
  const a=Number(previous),b=Number(next);
  return validIssue(a)&&validIssue(b)&&(b===a+1||
   a%1000>=100&&b%1000===1&&Math.floor(b/1000)===Math.floor(a/1000)+1);
+}
+function recordDate(row){
+ const p=Number(row?.p),year=validIssue(p)?Math.floor(p/1000):legacyYear;
+ const d=day(row?.d||row?.date,year);
+ return d&&Number(d.slice(0,4))===year?d:null;
+}
+function recordIssue(row){const d=recordDate(row);return d?issue(Number(row.p),d):null;}
+function recordLabel(row){const p=recordIssue(row);return p?label(recordKey(p)):label(row?.p);}
+function rangeLabel(rows){return rows?.length?recordLabel(rows[0])+'~'+recordLabel(rows.at(-1))+'期':'';}
+function recordsConsecutive(a,b){
+ const left=recordIssue(a),right=recordIssue(b),d1=recordDate(a),d2=recordDate(b);
+ if(!left||!right||!d1||!d2||d1>=d2||!isNextIssue(left,right))return false;
+ if(Math.floor(left/1000)===Math.floor(right/1000))return true;
+ return d1.slice(5)==='12-31'||(left===2026137&&d1==='2026-12-27'&&right===2027001&&d2==='2027-01-02');
+}
+// Read-only compatibility for the known daily Macau year rollover. Never infer year from a short date.
+function dailyRolloverRow(lot,row){
+ if(!['xa','la'].includes(lot)||Number(row?.p)!==366||row?.d!=='2027-01-01'||!validNumbers(row.n,row.t))return row;
+ return {...row,p:2027001};
 }
 function previousIssue(value,records){
  const n=Number(value);
@@ -72,6 +91,6 @@ function zodiacFor(n,date){
  const first=d<goatStart?6:7;
  return zodiacOrder[(first-(n-1)%12+12)%12];
 }
-const api={legacyYear,horseStart,goatStart,day,issue,recordKey,validIssue,label,stepDay,nextIssue,isNextIssue,previousIssue,periodOn,actionDay,validNumbers,zodiacFor};
+const api={legacyYear,horseStart,goatStart,day,issue,recordKey,validIssue,label,recordDate,recordIssue,recordLabel,rangeLabel,recordsConsecutive,dailyRolloverRow,stepDay,nextIssue,isNextIssue,previousIssue,periodOn,actionDay,validNumbers,zodiacFor};
 root.DrawCalendar160=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

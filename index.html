@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="10.1011.90">
+<meta name="app-version" content="10.1011.91">
 <script>window.APP_BUILD=Object.freeze({label:"v"+document.querySelector('meta[name="app-version"]').content,id:document.querySelector('meta[name="app-version"]').content.replace(/\./g,"")});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -321,11 +321,11 @@ textarea{border:1px solid #ddd;border-radius:5px;padding:6px;font-size:11px;widt
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="draw-calendar160.js?v=10101190"></script>
+<script src="draw-calendar160.js?v=10101191"></script>
 <script src="te-attribute-review179.js?v=10101179"></script>
 <script src="la-verified-fallback172.js?v=10101173"></script>
 <script src="score-combination172.js?v=10101173"></script>
-<script src="third-heat172.js?v=10101187"></script>
+<script src="third-heat172.js?v=10101191"></script>
 <script src="combination-ui172.js?v=10101186"></script>
 <script src="historical-evidence168.js?v=10101168"></script>
 <script src="money-audit169.js?v=10101173"></script>
@@ -763,7 +763,7 @@ function loadData(){
   try{var sw=localStorage.getItem('_score_weights');if(sw){var psw=JSON.parse(sw);Object.keys(SCORE_W).forEach(function(k){if(psw[k]!==undefined)SCORE_W[k]=psw[k];});}}catch(e){}
   // 同时读取主缓存和安全副本，保存中途失败时从两者合并缺期。
   const mainRows=readDrawCache156(cfg.dr_key),safeRows=readDrawCache156(cfg.dr_key+'_safe');
-  DR=[...new Map(safeRows.concat(mainRows).filter(r=>validCloudRecord(CUR_LOT,r)).map(r=>[r.p,r])).values()];
+  DR=[...new Map(canonicalReadRows160(CUR_LOT,safeRows.concat(mainRows)).filter(r=>validCloudRecord(CUR_LOT,r)).map(r=>[r.p,r])).values()];
   if(!DR.length)DR=getFallbackDR();
   // The 2026-10-06 files are the authoritative snapshot.  Remove stale local
   // rows inside that range, overwrite corrected rows, and preserve only records
@@ -927,9 +927,22 @@ function readDrawCache156(key){
   try{const rows=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(rows)?rows.filter(r=>r&&Number.isInteger(r.p)):[];}
   catch(e){return [];}
 }
+// Normalize only a date-explicit legacy daily rollover for in-memory read; this does not queue a cloud change.
+// Prefer a genuinely complete canonical record; don't overwrite it with a legacy record even on conflict.
+function canonicalReadRows160(lot,rows,existing=[]){
+ const distinct=new Map();
+ for(const raw of rows||[]){
+   const normalized=DrawCalendar160.dailyRolloverRow(lot,raw),alias=normalized!==raw;
+   if(!normalized||!validCloudRecord(lot,normalized))continue;
+   if(alias&&existing.some(r=>r.p===normalized.p&&validCloudRecord(lot,r)&&recordSignature(r)!==recordSignature(normalized)))continue;
+   const prev=distinct.get(normalized.p);
+   if(!prev||!alias||prev.alias)distinct.set(normalized.p,{row:normalized,alias});
+ }
+ return [...distinct.values()].map(x=>x.row);
+}
 function validCloudRecord(lot,r){
   const date=DrawCalendar160.day(r?.d);
-  return !!date&&Number.isInteger(r.p)&&_periodBelongsToLot(lot,r.p)&&
+  return !!date&&Number.isInteger(r.p)&&!(['xa','la'].includes(lot)&&r.p===366)&&_periodBelongsToLot(lot,r.p)&&
     Number(date.slice(0,4))===(r.p>1000?Math.floor(r.p/1000):2026)&&DrawCalendar160.validNumbers(r.n,r.t);
 }
 function authoritativeRows(lot){return lot==='xa'?INIT_DR_XA:lot==='la'?INIT_DR_LA:lot==='xgc'?NewHongKongData.records:lot==='gc'?INIT_DR_GC:[];}
@@ -1025,7 +1038,7 @@ function refreshFromServer(){
   return sb.from('lottery_records').select('lot_type,period,date,n1,n2,n3,n4,n5,n6,t').eq('lot_type',lot).order('period',{ascending:true}).then(function(res){
     if(lot!==CUR_LOT||s.writing||s.epoch!==epoch||s.request!==request)return;
     if(res.error||!Array.isArray(res.data))throw new Error((res.error||{}).message||'云端读取失败');
-    var server=res.data.filter(r=>r.lot_type===lot).map(cloudRecord160).filter(function(r){return validCloudRecord(lot,r);});
+    var server=canonicalReadRows160(lot,res.data.filter(r=>r.lot_type===lot).map(cloudRecord160),DR).filter(function(r){return validCloudRecord(lot,r);}).sort((a,b)=>a.p-b.p);
     var beforeDataSig=dataSetSignature(DR),mergedRows=cloudMerge(lot,DR,server),dataChanged=dataSetSignature(mergedRows)!==beforeDataSig;
     if(dataChanged){DR=mergedRows;cacheCloudRows(lot,DR);}
     LAST_SYNC_AT=Date.now();
@@ -1612,7 +1625,7 @@ function autoLogAiRecs(){
   try{
     var aiPred=aiOwnPrediction();
     if(aiPred&&aiPred.top20&&aiPred.top20.length>0){
-      var teTxt=lotLbl+'AI特码推荐('+NEXT+'期):'+aiPred.top20.slice(0,10).map(function(x){return String(x.n).padStart(2,'0');}).join(',');
+      var teTxt=lotLbl+'AI特码推荐('+periodLabel160(NEXT)+'期):'+aiPred.top20.slice(0,10).map(function(x){return String(x.n).padStart(2,'0');}).join(',');
       COPY_HISTORY.push({ts:ts,type:'aiRec',lot:CUR_LOT,cat:'特码',content:teTxt,period:period,targetPeriod:targetP,auto:true});
     }
   }catch(e){}
@@ -1621,7 +1634,7 @@ function autoLogAiRecs(){
     var aiSc3=scoreZheng({pick_z:[],excl_z:[],excl_n:[],excl_t:[],pick_pool:[]});
     if(aiSc3&&aiSc3.length>0){
       var aiTop6=aiSc3.slice(0,6).map(function(x){return x.n;}).sort(function(a,b){return a-b;});
-      var zm3Txt=lotLbl+'AI三中三推荐('+NEXT+'期):'+aiTop6.map(function(n){return String(n).padStart(2,'0');}).join(',');
+      var zm3Txt=lotLbl+'AI三中三推荐('+periodLabel160(NEXT)+'期):'+aiTop6.map(function(n){return String(n).padStart(2,'0');}).join(',');
       COPY_HISTORY.push({ts:ts,type:'aiRec',lot:CUR_LOT,cat:'三中三',content:zm3Txt,period:period,targetPeriod:targetP,auto:true});
     }
   }catch(e){}
@@ -1630,7 +1643,7 @@ function autoLogAiRecs(){
     var t15v=te15();
     var zSorted=ZODS.slice().sort(function(a,b){return t15v[b]-t15v[a];});
     var midZods=zSorted.slice(3,8); // 居中5个生肖
-    var lxTxt=lotLbl+'AI连肖推荐('+NEXT+'期):'+midZods.join('');
+    var lxTxt=lotLbl+'AI连肖推荐('+periodLabel160(NEXT)+'期):'+midZods.join('');
     COPY_HISTORY.push({ts:ts,type:'aiRec',lot:CUR_LOT,cat:'连肖',content:lxTxt,period:period,targetPeriod:targetP,auto:true});
   }catch(e){}
   // 4. 二中二AI推荐
@@ -1638,7 +1651,7 @@ function autoLogAiRecs(){
     var aiScZ2=scoreZheng({pick_z:[],excl_z:[],excl_n:[],excl_t:[],pick_pool:[]});
     if(aiScZ2&&aiScZ2.length>0){
       var aiTop2=aiScZ2.slice(0,2).map(function(x){return x.n;}).sort(function(a,b){return a-b;});
-      var z2Txt=lotLbl+'AI二中二推荐('+NEXT+'期):'+aiTop2.map(function(n){return String(n).padStart(2,'0');}).join(',');
+      var z2Txt=lotLbl+'AI二中二推荐('+periodLabel160(NEXT)+'期):'+aiTop2.map(function(n){return String(n).padStart(2,'0');}).join(',');
       COPY_HISTORY.push({ts:ts,type:'aiRec',lot:CUR_LOT,cat:'二中二',content:z2Txt,period:period,targetPeriod:targetP,auto:true});
     }
   }catch(e){}
@@ -1649,7 +1662,7 @@ function autoLogAiRecs(){
     if(aiScTC&&aiScTC.length>0&&aiTeSc.length>0){
       var tcZheng=aiScTC.slice(0,5).map(function(x){return x.n;}).sort(function(a,b){return a-b;});
       var tcTe=aiTeSc.filter(function(x){return !x.hardExcluded;}).slice(0,5).map(function(x){return x.n;});
-      var tcTxt=lotLbl+'AI特串推荐('+NEXT+'期):正码'+tcZheng.map(function(n){return String(n).padStart(2,'0');}).join(',')+'+特码'+tcTe.map(function(n){return String(n).padStart(2,'0');}).join('/');
+      var tcTxt=lotLbl+'AI特串推荐('+periodLabel160(NEXT)+'期):正码'+tcZheng.map(function(n){return String(n).padStart(2,'0');}).join(',')+'+特码'+tcTe.map(function(n){return String(n).padStart(2,'0');}).join('/');
       COPY_HISTORY.push({ts:ts,type:'aiRec',lot:CUR_LOT,cat:'特串',content:tcTxt,period:period,targetPeriod:targetP,auto:true});
     }
   }catch(e){}
@@ -1658,7 +1671,7 @@ function autoLogAiRecs(){
     var aiPredTx=aiOwnPrediction();
     if(aiPredTx&&aiPredTx.top3Zods&&aiPredTx.top3Zods.length>0){
       // TOP3 简版
-      var txTxt=lotLbl+'AI特肖推荐('+NEXT+'期):'+aiPredTx.top3Zods.join('');
+      var txTxt=lotLbl+'AI特肖推荐('+periodLabel160(NEXT)+'期):'+aiPredTx.top3Zods.join('');
       // 查重：同 lot+cat+content+targetPeriod 视为已存在
       var hasTx=false;
       for(var k=0;k<COPY_HISTORY.length;k++){
@@ -1670,7 +1683,7 @@ function autoLogAiRecs(){
         var scA=aiPredTx.zAvg[a]||0,scB=aiPredTx.zAvg[b]||0;return scB-scA;
       });
       var top12Z=allZSc.slice(0,12);
-      var txTxt12=lotLbl+'AI特肖12肖('+NEXT+'期):'+top12Z.join('');
+      var txTxt12=lotLbl+'AI特肖12肖('+periodLabel160(NEXT)+'期):'+top12Z.join('');
       var hasTx12=false;
       for(var k2=0;k2<COPY_HISTORY.length;k2++){
         if(COPY_HISTORY[k2].lot===CUR_LOT&&COPY_HISTORY[k2].cat==='特肖12'&&COPY_HISTORY[k2].content===txTxt12&&COPY_HISTORY[k2].targetPeriod===targetP){hasTx12=true;break;}
@@ -1873,7 +1886,7 @@ function renderCopyStatsFull(){
     var currentDrawn=hits.filter(function(h){return h.status==='✅命中'||h.status==='❌未命中';});
     var pendingHits=hits.filter(function(h){return h.status==='待开奖'||h.status==='已过期';});
     h+='<div class="card" style="border:2px solid #27ae60;background:#e8f5e9;margin-bottom:8px">'+
-      '<b style="color:#27ae60;font-size:12px">🎯 复制命中检查（'+lotLbl+'第'+LAST.p+'期开奖：'+LAST.n.join(',')+' + 特码'+LAST.t+'）</b>'+
+      '<b style="color:#27ae60;font-size:12px">🎯 复制命中检查（'+lotLbl+'第'+DrawCalendar160.recordLabel(LAST)+'期开奖：'+LAST.n.join(',')+' + 特码'+LAST.t+'）</b>'+
       '<span style="font-size:11px;color:#27ae60;margin-left:8px">当期核对：'+currentDrawn.length+'条，命中'+currentHits.length+'条 ('+Math.round(currentHits.length/Math.max(currentDrawn.length,1)*100)+'%) | 待开奖/已过期：'+pendingHits.length+'条</span>'+
       '<div style="margin-top:4px;font-size:11px">';
     // 只显示当期开奖的记录
@@ -2344,7 +2357,7 @@ function doSearch(){
         if(gwv(DR[i].t)===curWv)wvStreak++;else break;
       }
       results.push('<div style="padding:8px;background:rgba(192,57,43,.15);border-radius:6px;margin:4px 0">'+
-        '<b style="color:#e74c3c">📈 当前连续期数（第'+LAST.p+'期特码'+lastT+'）</b><br>'+
+        '<b style="color:#e74c3c">📈 当前连续期数（第'+DrawCalendar160.recordLabel(LAST)+'期特码'+lastT+'）</b><br>'+
         '<span style="color:#c9d1d9;font-size:11px">'+
         '大小：连续'+szStreak+'期'+curSz+(szStreak>=4?' ⚠️过热':'')+'<br>'+
         '单双：连续'+parStreak+'期'+curPar+(parStreak>=4?' ⚠️过热':'')+'<br>'+
@@ -3113,7 +3126,7 @@ function winRelease(applied){                                     // 退出窗�
 }
 function winLabelText(){                                          // 当前窗口的期号区间文字
   var off=winCurOff(),end=DR.length-(__winActive?0:off),s=Math.max(0,end-6),w=DR.slice(s,end);
-  return w.length?(w[0].p+'~'+w[w.length-1].p+'期'):'';
+  return DrawCalendar160.rangeLabel(w);
 }
 // 翻轮次：delta=+1 上一轮(期数-1)，-1 下一轮(期数+1)，0 回到当前。
 // ★ 关键：步长是 1 期（210-215 → 209-214），不是过去错误的 6 期。
@@ -3493,8 +3506,8 @@ function renderMathDecisionPanel(){
   var attrs=Object.keys(defs).map(function(k){var c={};teTop.forEach(function(x){var v=defs[k](x.n);c[v]=(c[v]||0)+1;});var best=Object.keys(c).sort(function(a,b){return c[b]-c[a];})[0];return k+'：'+best+'('+c[best]+'/6)';});
   var h42=calc42AttrHealth(),active=[],off=[];Object.keys(h42).forEach(function(k){var o=h42[k];if(o.te.kind!=='off'||o.zm.kind!=='off')active.push(k+'[特'+(o.te.kind==='off'?'停':o.te.kind==='hot'?'热延续':'冷回补')+'/正'+(o.zm.kind==='off'?'停':o.zm.kind==='hot'?'热延续':'冷回补')+']');else off.push(k);});
   function reasons(items,key){var r=[];items.slice(0,3).forEach(function(x){(x[key]||[]).filter(function(s){return s.indexOf('数学证据 ')===0;}).slice(-2).forEach(function(s){if(r.indexOf(s)<0)r.push(s);});});return r.slice(0,5).join('；')||'当前没有证据通过启用门槛';}
-  var last=DR[DR.length-1]||{},copy='第'+NEXT+'期 数学方案：特码 '+teTop.map(function(x){return fmt(x.n);}).join(' ')+'；三中三8码 '+zmTop.map(function(x){return fmt(x.n);}).join(' ')+'；五连肖 '+lxTop.map(function(x){return x.z;}).join(' ');
-  return '<div class="card" style="border:3px solid #1565c0;background:#f4f9ff"><div class="sec-title" style="color:#1565c0;border-bottom-color:#1565c0">🧮 当前数学方案 · 第'+NEXT+'期</div><p style="font-size:10px">基于截至 <b>'+String(last.p||'--')+'期 '+String(last.d||'')+'</b> 的当前数据实时重算。分数 = Σ[对数提升率 × 样本收缩]；少于30期、提升不足5%或与随机接近的规律自动停用。新开奖同步后，本面板会重新计算。</p><div class="grid2"><div><b>特码主筛 6码</b><p style="font-size:16px;color:#c62828">'+teTop.map(function(x){return fmt(x.n);}).join(' ')+'</p><small>'+attrs.join('　')+'</small><p style="font-size:10px">依据：'+reasons(teTop,'kp')+'</p></div><div><b>三中三复式 8码</b><p style="font-size:16px;color:#1565c0">'+zmTop.map(function(x){return fmt(x.n);}).join(' ')+'</p><small>含义：6个正码中命中任意3个即中；不限制生肖数量。当前8码中 '+zmEvidence+' 码有启用证据，其余按生肖/尾数分散补足复式数量。</small><p style="font-size:10px">依据：'+reasons(zmTop,'rs')+'</p></div><div><b>五连肖主选</b><p style="font-size:18px;color:#2e7d32">'+lxTop.map(function(x){return x.z;}).join(' ')+'</p><small>按7个开奖号码对应生肖去重判断；五连肖要求这5肖全部出现。</small><p style="font-size:10px">依据：'+reasons(lxTop,'rs')+'</p></div><div><b>弱证据观察 / 可用于缩小范围</b><p style="font-size:10px">特码后位：'+teWeak.map(function(x){return fmt(x.n);}).join(' ')+'<br>正码后位：'+zmWeak.map(function(x){return fmt(x.n);}).join(' ')+'</p><small>这些是数学分靠后项，不等于必不出；只有你主动点“排除”才会成为硬排除。</small></div></div><p><b>当前启用：</b>'+active.join('、')+'<br><b>当前停用：</b>'+off.join('、')+'</p><div style="padding:7px;background:#fff3e0;border-radius:6px;font-size:10px"><b>反庄家备选（独立，不混入主评分）：</b>若你判断庄家回避主证据，特码观察 '+teAlt.map(function(x){return fmt(x.n);}).join(' ')+'。这是情景备选，没有单独回测优势，因此不能替代上面的正常证据方案。</div><button class="btn btn-blue" style="margin-top:8px" onclick="copyAiRec(this,\''+copy+'\')">📋 复制当前数学方案</button></div>';
+  var last=DR[DR.length-1]||{},copy='第'+periodLabel160(NEXT)+'期 数学方案：特码 '+teTop.map(function(x){return fmt(x.n);}).join(' ')+'；三中三8码 '+zmTop.map(function(x){return fmt(x.n);}).join(' ')+'；五连肖 '+lxTop.map(function(x){return x.z;}).join(' ');
+  return '<div class="card" style="border:3px solid #1565c0;background:#f4f9ff"><div class="sec-title" style="color:#1565c0;border-bottom-color:#1565c0">🧮 当前数学方案 · 第'+periodLabel160(NEXT)+'期</div><p style="font-size:10px">基于截至 <b>'+String(last.p||'--')+'期 '+String(last.d||'')+'</b> 的当前数据实时重算。分数 = Σ[对数提升率 × 样本收缩]；少于30期、提升不足5%或与随机接近的规律自动停用。新开奖同步后，本面板会重新计算。</p><div class="grid2"><div><b>特码主筛 6码</b><p style="font-size:16px;color:#c62828">'+teTop.map(function(x){return fmt(x.n);}).join(' ')+'</p><small>'+attrs.join('　')+'</small><p style="font-size:10px">依据：'+reasons(teTop,'kp')+'</p></div><div><b>三中三复式 8码</b><p style="font-size:16px;color:#1565c0">'+zmTop.map(function(x){return fmt(x.n);}).join(' ')+'</p><small>含义：6个正码中命中任意3个即中；不限制生肖数量。当前8码中 '+zmEvidence+' 码有启用证据，其余按生肖/尾数分散补足复式数量。</small><p style="font-size:10px">依据：'+reasons(zmTop,'rs')+'</p></div><div><b>五连肖主选</b><p style="font-size:18px;color:#2e7d32">'+lxTop.map(function(x){return x.z;}).join(' ')+'</p><small>按7个开奖号码对应生肖去重判断；五连肖要求这5肖全部出现。</small><p style="font-size:10px">依据：'+reasons(lxTop,'rs')+'</p></div><div><b>弱证据观察 / 可用于缩小范围</b><p style="font-size:10px">特码后位：'+teWeak.map(function(x){return fmt(x.n);}).join(' ')+'<br>正码后位：'+zmWeak.map(function(x){return fmt(x.n);}).join(' ')+'</p><small>这些是数学分靠后项，不等于必不出；只有你主动点“排除”才会成为硬排除。</small></div></div><p><b>当前启用：</b>'+active.join('、')+'<br><b>当前停用：</b>'+off.join('、')+'</p><div style="padding:7px;background:#fff3e0;border-radius:6px;font-size:10px"><b>反庄家备选（独立，不混入主评分）：</b>若你判断庄家回避主证据，特码观察 '+teAlt.map(function(x){return fmt(x.n);}).join(' ')+'。这是情景备选，没有单独回测优势，因此不能替代上面的正常证据方案。</div><button class="btn btn-blue" style="margin-top:8px" onclick="copyAiRec(this,\''+copy+'\')">📋 复制当前数学方案</button></div>';
 }
 function render42RuleHealth(){
   var h42=calc42AttrHealth(),rows=[],active=0;
@@ -6581,18 +6594,18 @@ function teChiDiagnostics(){
   return Object.keys(defs).map(function(k){var fn=defs[k],vals=Array.from(new Set(A49.map(fn))),obs={},exp={},chi=0;vals.forEach(function(v){obs[v]=0;exp[v]=rows.length*A49.filter(function(n){return fn(n)===v;}).length/49;});rows.forEach(function(r){obs[fn(r.t)]++;});vals.forEach(function(v){if(exp[v]>0)chi+=Math.pow(obs[v]-exp[v],2)/exp[v];});var sig=chi>(crit[vals.length-1]||999);return k+' χ²='+chi.toFixed(2)+(sig?'（分布偏离）':'（未显著）');}).join('；');
 }
 function renderPlayActionPanel(kind){
-  var fmt=function(n){return String(n).padStart(2,'0');},last=DR[DR.length-1]||{},base='<div class="card" style="border:3px solid #0b7285;background:#f0fbff;margin-bottom:8px"><div class="sec-title" style="color:#0b7285;border-bottom-color:#0b7285">🧠 第'+NEXT+'期动态数学建议</div><div style="font-size:10px;color:#555">截至第'+(last.p||'--')+'期 '+(last.d||'')+'；每次云端新增、编辑或删除开奖后自动重算。低分项只是软排除参考，除非你亲自设为排除，否则不会成为硬限制。</div>';
+  var fmt=function(n){return String(n).padStart(2,'0');},last=DR[DR.length-1]||{},base='<div class="card" style="border:3px solid #0b7285;background:#f0fbff;margin-bottom:8px"><div class="sec-title" style="color:#0b7285;border-bottom-color:#0b7285">🧠 第'+periodLabel160(NEXT)+'期动态数学建议</div><div style="font-size:10px;color:#555">截至第'+(last.p||'--')+'期 '+(last.d||'')+'；每次云端新增、编辑或删除开奖后自动重算。低分项只是软排除参考，除非你亲自设为排除，否则不会成为硬限制。</div>';
   if(kind==='te'){
     var tm=calcTmOm(),t100=calcT100(),a=A49.map(function(n){return scoreTE_full(n,tm,t100);}).filter(function(x){return !x.hardExcluded;}).sort(function(a,b){return b.s-a.s||ScoreProjects.tie(a.n,DR.at(-1)?.p,CUR_LOT)-ScoreProjects.tie(b.n,DR.at(-1)?.p,CUR_LOT);}),top=a.slice(0,12),main=top.slice(0,6),low=a.slice().sort(function(a,b){return a.s-b.s||a.n-b.n;}).slice(0,10),defs={大小:gsz,单双:gpar,合数:ghe,家野:gfam,波色:gwv,五行:gwx},attrs=[];
     Object.keys(defs).forEach(function(k){var c={};main.forEach(function(x){var v=defs[k](x.n);c[v]=(c[v]||0)+1;});var v=Object.keys(c).sort(function(x,y){return c[y]-c[x];})[0];attrs.push(k+' '+v+'('+c[v]+'/6)');});
-    var copy='第'+NEXT+'期特码主6码 '+main.map(function(x){return fmt(x.n);}).join(' ')+'；扩展12码 '+top.map(function(x){return fmt(x.n);}).join(' ');
+    var copy='第'+periodLabel160(NEXT)+'期特码主6码 '+main.map(function(x){return fmt(x.n);}).join(' ')+'；扩展12码 '+top.map(function(x){return fmt(x.n);}).join(' ');
     return base+'<p><b>主筛6码：</b><span style="font-size:17px;color:#c62828"> '+main.map(function(x){return fmt(x.n);}).join(' ')+'</span><br><b>扩展12码：</b>'+top.map(function(x){return fmt(x.n);}).join(' ')+'</p><p><b>属性交集：</b>'+attrs.join('；')+'。可以先选一个通过回测的属性，再与主筛码取交集缩小范围。</p><p><b>软降分10码：</b>'+low.map(function(x){return fmt(x.n);}).join(' ')+'（不等于不会开）</p><p><b>近30期卡方诊断：</b>'+teChiDiagnostics()+'。卡方只说明历史分布偏离，不能单独预测下期；是否入分仍由逐期留出验证决定。</p><p><b>各生肖近60期常见特码：</b>'+commonZodiacNumbers('te')+'</p><button class="btn btn-blue" onclick="copyAiRec(this,\''+copy+'\')">📋 复制特码建议</button></div>';
   }
   if(kind==='z3'){
-    var a=scoreZheng(currentZ3Prefs()).filter(function(x){return x.s>-500;}).sort(function(a,b){return b.s-a.s||ScoreProjects.tie(a.n,DR.at(-1)?.p,CUR_LOT)-ScoreProjects.tie(b.n,DR.at(-1)?.p,CUR_LOT);}),p13=ScoreProjects.selectNormal(a.map(x=>x.n),13).map(n=>a.find(x=>x.n===n)),p8=p13.slice(0,8),hist=(UP.z3l_history||[]).filter(function(r){return r&&r.poolTop&&typeof r.poolCnt==='number';}),avg=hist.length?hist.reduce(function(s,r){return s+r.poolCnt;},0)/hist.length:0,h3=hist.filter(function(r){return r.poolCnt>=3;}).length,_zOpt={window:chooseStatExcludeWindow().n,lxSize:5,includeTe:true},bt=planBacktest(planClean(DR).rows,_zOpt),copy='第'+NEXT+'期三中三 8码 '+p8.map(function(x){return fmt(x.n);}).join(' ')+'；13码 '+p13.map(function(x){return fmt(x.n);}).join(' ');
+    var a=scoreZheng(currentZ3Prefs()).filter(function(x){return x.s>-500;}).sort(function(a,b){return b.s-a.s||ScoreProjects.tie(a.n,DR.at(-1)?.p,CUR_LOT)-ScoreProjects.tie(b.n,DR.at(-1)?.p,CUR_LOT);}),p13=ScoreProjects.selectNormal(a.map(x=>x.n),13).map(n=>a.find(x=>x.n===n)),p8=p13.slice(0,8),hist=(UP.z3l_history||[]).filter(function(r){return r&&r.poolTop&&typeof r.poolCnt==='number';}),avg=hist.length?hist.reduce(function(s,r){return s+r.poolCnt;},0)/hist.length:0,h3=hist.filter(function(r){return r.poolCnt>=3;}).length,_zOpt={window:chooseStatExcludeWindow().n,lxSize:5,includeTe:true},bt=planBacktest(planClean(DR).rows,_zOpt),copy='第'+periodLabel160(NEXT)+'期三中三 8码 '+p8.map(function(x){return fmt(x.n);}).join(' ')+'；13码 '+p13.map(function(x){return fmt(x.n);}).join(' ');
     return base+'<p><b>复式8码：</b><span style="font-size:17px;color:#1565c0"> '+p8.map(function(x){return fmt(x.n);}).join(' ')+'</span><br><b>复式13码：</b>'+p13.map(function(x){return fmt(x.n);}).join(' ')+'</p><p><b>怎么用：</b>13码是覆盖池，适合先保证范围；8码是进一步收窄，风险更高。所有号码都先经过你当前的生肖、尾数、属性和号码排除，数量不足时不会把被排除号码偷偷放回。</p><p><b>严格逐期验证（最近'+bt.total+'个目标期）：</b>8码至少中3个 '+bt.z8+'/'+bt.total+'（'+(bt.total?bt.z8/bt.total*100:0).toFixed(1)+'%），平均中 '+(bt.total?bt.z8Hits/bt.total:0).toFixed(2)+'码；13码至少中3个 '+bt.z13+'/'+bt.total+'（'+(bt.total?bt.z13/bt.total*100:0).toFixed(1)+'%），平均中 '+(bt.total?bt.z13Hits/bt.total:0).toFixed(2)+'码。随机基线分别为 '+(z3TheoryHit(8)*100).toFixed(2)+'% 和 '+(z3TheoryHit(13)*100).toFixed(2)+'%；低于或接近基线时只当覆盖方案，不称为规律。</p><p><b>已保存实盘复盘：</b>'+hist.length+'期，候选池平均命中 '+avg.toFixed(2)+'/6，命中≥3码 '+h3+'期（'+(hist.length?(h3/hist.length*100).toFixed(1):'0.0')+'%）。</p><p><b>各生肖近60期常见正码：</b>'+commonZodiacNumbers('zm')+'</p><button class="btn btn-blue" onclick="copyAiRec(this,\''+copy+'\')">📋 复制三中三建议</button></div>';
   }
-  var lxPlan=planReasonLx(DR,5,{window:30,dir:'hot'}),lxPoolPlan=planReasonLx(DR,7,{window:30,dir:'hot'}),top5=(lxPlan.best?lxPlan.best.zs:[]),pool7=(lxPoolPlan.best?lxPoolPlan.best.zs:[]),observe9=lxPlan.ranked.slice(0,9).map(function(x){return x.z;}),soft=lxPlan.ranked.slice(-3).reverse(),recent=DR.slice(-6),zc={},wx={金:0,木:0,水:0,火:0,土:0};ZODS.forEach(function(z){zc[z]=0;});recent.forEach(function(r){lxZodSet(r).forEach(function(z){zc[z]++;wx[zodWx(z)]++;});});var hist=(UP.lx5_history||[]),full=hist.filter(function(r){return r.mainCnt>=5;}).length,mid=hist.filter(function(r){return r.mainCnt>=3;}).length,copy='第'+NEXT+'期五连肖 '+top5.join('')+'；7肖复式池 '+pool7.join('');
+  var lxPlan=planReasonLx(DR,5,{window:30,dir:'hot'}),lxPoolPlan=planReasonLx(DR,7,{window:30,dir:'hot'}),top5=(lxPlan.best?lxPlan.best.zs:[]),pool7=(lxPoolPlan.best?lxPoolPlan.best.zs:[]),observe9=lxPlan.ranked.slice(0,9).map(function(x){return x.z;}),soft=lxPlan.ranked.slice(-3).reverse(),recent=DR.slice(-6),zc={},wx={金:0,木:0,水:0,火:0,土:0};ZODS.forEach(function(z){zc[z]=0;});recent.forEach(function(r){lxZodSet(r).forEach(function(z){zc[z]++;wx[zodWx(z)]++;});});var hist=(UP.lx5_history||[]),full=hist.filter(function(r){return r.mainCnt>=5;}).length,mid=hist.filter(function(r){return r.mainCnt>=3;}).length,copy='第'+periodLabel160(NEXT)+'期五连肖 '+top5.join('')+'；7肖复式池 '+pool7.join('');
   return base+'<p><b>五连肖主选：</b><span style="font-size:18px;color:#2e7d32"> '+top5.map(function(z){return EMJ[z]+z;}).join(' ')+'</span><br><b>7肖复式池：</b><span style="font-size:16px;color:#1565c0">'+pool7.map(function(z){return EMJ[z]+z;}).join(' ')+'</span>（可组成C(7,5)=21组五连肖）<br><b>9肖观察池（不计入主评分）：</b>'+observe9.map(function(z){return EMJ[z]+z;}).join(' ')+'</p><p><b>结构要求：</b>预计与上期'+lxPlan.model.prevCount+'个去重生肖重合约'+lxPlan.model.targetOverlap+'个；主选实际重合'+(lxPlan.best?lxPlan.best.overlap:'--')+'个，覆盖'+(lxPlan.best?lxPlan.best.wxCount:'--')+'种生肖五行。回归模型近'+lxPlan.model.valN+'期留出验证：单组5肖平均命中'+lxPlan.model.avgHits.toFixed(2)+'/5；7肖池平均命中'+lxPlan.model.pool7Avg.toFixed(2)+'/7、覆盖至少5肖 '+(lxPlan.model.pool7Hit5*100).toFixed(1)+'%。</p><p><b>软降分3肖：</b>'+soft.map(function(x){return EMJ[x.z]+x.z;}).join(' ')+'。特码生肖预测只影响特肖，仍可作为平肖出现，不会从连肖组合中硬删除。</p><p><b>近6期生肖出现次数：</b>'+ZODS.map(function(z){return z+zc[z];}).join(' ')+'；<b>生肖五行：</b>'+Object.keys(wx).map(function(k){return k+wx[k];}).join(' ')+'。九肖旧映射仅保留手工实验，样本和提升不足时完全不计分。</p><p><b>已保存实盘复盘：</b>'+hist.length+'期，主选五连全中 '+full+'期，中≥3肖 '+mid+'期。五连肖按7个开奖号的生肖去重后判断。</p><button class="btn btn-blue" onclick="copyAiRec(this,\''+copy+'\')">📋 复制连肖建议</button></div>';
 }
 function deleteRecord(idx){
@@ -7536,7 +7549,7 @@ function buildStatExcludeBlock(){
        '<b>期望</b>=窗口期数×该属性号码数÷49（精确口径，非简单1÷类别数）。<b>排序</b>=近6期热度优先→长期热度。<br>'+
        '<b>变化标记：</b><b style="color:#c0392b">🆕新增</b>=上期未达标本期达标 / <b style="color:#e67e22">↑升</b> <b style="color:#1a6baa">↓降</b>=较上期长期窗口次数变化 / <b style="color:#27ae60">持平</b>=无变化 / <b style="color:#c0392b">🔥</b>近6期升温 <b style="color:#1a6baa">❄️</b>近6期降温。'+
        '</div>'+
-       '<p>当前第'+NEXT+'期计算值；不使用本期排除项倒套上期结果。</p>'+
+       '<p>当前第'+periodLabel160(NEXT)+'期计算值；不使用本期排除项倒套上期结果。</p>'+
        '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">';
     meanExcludes.forEach(function(ex){
       var ak=ex.label.split('=')[0],av=ex.label.split('=')[1];
@@ -7620,7 +7633,7 @@ function buildStatExcludeBlock(){
     var last7T=Array.from(new Set([].concat(LAST.n,[LAST.t]).map(gtl)));
     var last7Nums=new Set([].concat(LAST.n,[LAST.t]));
     h+='<div class="card" style="border:2px solid #1a6baa;background:#e3f2fd;margin-top:6px">'+
-      '<b style="font-size:11px;color:#1a6baa">📈 特码来源分析（近'+srcStats.total+'期统计，预测第'+NEXT+'期参考）</b>'+
+      '<b style="font-size:11px;color:#1a6baa">📈 特码来源分析（近'+srcStats.total+'期统计，预测第'+periodLabel160(NEXT)+'期参考）</b>'+
       '<div style="font-size:9px;color:#555;margin:3px 0">统计历史特码来自上期哪些属性集合，用于预判下期特码可能来源</div>'+
       '<table style="width:100%;font-size:10px;margin-top:4px;border-collapse:collapse">'+
       '<tr style="background:#bbdefb"><th style="padding:3px;text-align:left">来源维度</th><th>命中次数</th><th>命中率</th><th>可视化</th><th style="text-align:left">下期参考</th></tr>';
@@ -7648,7 +7661,7 @@ function buildStatExcludeBlock(){
     if(fromNotPct>=50)topSrc.push('未出集合'+fromNotPct+'%');
     h+='<div style="margin-top:6px;padding:4px 8px;background:#fff;border-radius:4px;font-size:10px">'+
        '<b>📊 结论：</b>'+(topSrc.length>0?'特码倾向来源：'+topSrc.join('、')+'。':'特码来源分散，无明显倾向。')+
-       '<br><b>⚡ 下期('+NEXT+'期)建议：</b>优先关注上期7码生肖('+last7Z.slice(0,4).join('、')+'...)和尾数('+last7T.slice(0,4).join('、')+'...)中的号码'+
+       '<br><b>⚡ 下期('+periodLabel160(NEXT)+'期)建议：</b>优先关注上期7码生肖('+last7Z.slice(0,4).join('、')+'...)和尾数('+last7T.slice(0,4).join('、')+'...)中的号码'+
        (fromNotPct>fromAppPct?'，未出号码也值得关注':'，已出号码也值得关注')+'。</div>';
     // 来源分析饼图
     h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">'+
@@ -7700,7 +7713,7 @@ function buildStatExcludeBlock(){
     var zmFromPrev7Pct=Math.round(zmSrcStats.fromPrev7/zmSrcStats.total*100);
     var zmTotalCodes=zmSrcStats.total;
     h+='<div class="card" style="border:2px solid #e67e22;background:#fff8e1;margin-top:6px">'+
-      '<b style="font-size:11px;color:#e67e22">📈 正码来源占比分析（近'+zmSampleN+'期共'+zmTotalCodes+'个正码统计，预测第'+NEXT+'期参考）</b>'+
+      '<b style="font-size:11px;color:#e67e22">📈 正码来源占比分析（近'+zmSampleN+'期共'+zmTotalCodes+'个正码统计，预测第'+periodLabel160(NEXT)+'期参考）</b>'+
       '<div style="font-size:9px;color:#555;margin:3px 0">统计历史6个正码来自上期哪些属性集合，用于预判下期正码可能来源</div>'+
       '<table style="width:100%;font-size:10px;margin-top:4px;border-collapse:collapse">'+
       '<tr style="background:#ffe0b2"><th style="padding:3px;text-align:left">来源维度</th><th>命中次数</th><th>命中率</th><th>可视化</th><th style="text-align:left">下期参考</th></tr>';
@@ -7723,7 +7736,7 @@ function buildStatExcludeBlock(){
     if(zmFromNotPct>=50)zmTopSrc.push('未出集合'+zmFromNotPct+'%');
     h+='<div style="margin-top:6px;padding:4px 8px;background:#fff;border-radius:4px;font-size:10px">'+
        '<b>📊 结论：</b>'+(zmTopSrc.length>0?'正码倾向来源：'+zmTopSrc.join('、')+'。':'正码来源分散，无明显倾向。')+
-       '<br><b>⚡ 下期('+NEXT+'期)建议：</b>正码选号时'+
+       '<br><b>⚡ 下期('+periodLabel160(NEXT)+'期)建议：</b>正码选号时'+
        (zmSameZodPct>=50?'优先关注上期7码生肖(' : '可适当参考上期7码生肖(')+last7Z.slice(0,4).join('、')+'...)'+
        (zmFromNotPct>zmFromAppPct?'，未出号码占比高需关注':'，已出号码回补也值得关注')+'。</div>';
     // 正码来源分析图表
@@ -8290,7 +8303,7 @@ function renderTeAnalysis(){
 
 // ===== 生肖连续/断开统计（热力图法）=====
 function renderZodStreak(){
- if(!DR.length)return '';const end=DR.at(-1).p;const data=ZODS.map(z=>{const has=r=>r.n.concat(r.t).some(n=>gz(n)===z);let on=0,off=0;for(let i=DR.length-1;i>=0;i--){if(i<DR.length-1&&DR[i+1].p!==DR[i].p+1)break;if(has(DR[i]))on++;else break;}for(let i=DR.length-1;i>=0;i--){if(i<DR.length-1&&DR[i+1].p!==DR[i].p+1)break;if(!has(DR[i]))off++;else break;}return {z,on,off};});const max=Math.max(1,...data.map(x=>Math.max(x.on,x.off)));
+ if(!DR.length)return '';const end=DrawCalendar160.recordLabel(DR.at(-1));const data=ZODS.map(z=>{const has=r=>r.n.concat(r.t).some(n=>gz(n)===z);let on=0,off=0;for(let i=DR.length-1;i>=0;i--){if(i<DR.length-1&&!DrawCalendar160.recordsConsecutive(DR[i],DR[i+1]))break;if(has(DR[i]))on++;else break;}for(let i=DR.length-1;i>=0;i--){if(i<DR.length-1&&!DrawCalendar160.recordsConsecutive(DR[i],DR[i+1]))break;if(!has(DR[i]))off++;else break;}return {z,on,off};});const max=Math.max(1,...data.map(x=>Math.max(x.on,x.off)));
  return '<section id="zodiac-streak-bars" class="card"><h3>生肖连续出现／未出 · 截至第'+end+'期</h3><p class="muted">绿柱＝当前连续出现，橙柱＝当前连续未出；按6个正码＋1个特码去重统计，不跨缺期。数字为期数。</p><div class="streak-chart" role="img" aria-label="十二生肖连续出现和未出期数柱状图">'+data.map(x=>'<div class="streak-column"><div class="streak-values"><span class="good">'+x.on+'</span> / <span class="warn">'+x.off+'</span></div><div class="streak-pair"><span class="streak-on" style="height:'+Math.round(100*x.on/max)+'px" title="'+x.z+' 连出'+x.on+'期"></span><span class="streak-off" style="height:'+Math.round(100*x.off/max)+'px" title="'+x.z+' 未出'+x.off+'期"></span></div><b>'+x.z+'</b><div><button data-action="heatPickZod" data-zod="'+x.z+'" title="选用连肖">✓</button><button data-action="heatExclZod" data-zod="'+x.z+'" title="排除连肖">⊘</button></div></div>').join('')+'</div><p class="muted">连续出现或未出只是历史统计，不代表下一期必出或必不出。</p></section>';
 }
 
@@ -8359,7 +8372,7 @@ function renderReview(){
 
   // ===== 新增：第act.p期7码详情总结 + 下期预测建议 =====
   h+='<div class="card" style="border:2px solid #e74c3c;background:#fff5f5">'+
-     '<b style="font-size:12px;color:#c0392b">📈 第'+act.p+'期7码属性总结 → 预测第'+NEXT+'期特码属性</b>';
+     '<b style="font-size:12px;color:#c0392b">📈 第'+act.p+'期7码属性总结 → 预测第'+periodLabel160(NEXT)+'期特码属性</b>';
   // 当前期7码统计
   var act7=[].concat(act.n,[act.t]);
   var actSz={大:act7.filter(function(n){return gsz(n)==='大';}).length,小:act7.filter(function(n){return gsz(n)==='小';}).length};
@@ -8565,7 +8578,7 @@ function renderReview(){
   const zc6Max=zc6[zc6Sorted[0]],zc6Min=zc6[zc6Sorted[11]];
   h+='<div class="card" style="border:2px solid #8B008B">'+
      '<div class="sec-title">📊 近6期42码冷热/遗漏统计</div>'+
-     '<div style="font-size:9px;color:#555;margin-bottom:6px">近6期 '+D6.map(d=>d.p).join(',')+' 期：42个开奖号码槽位（6×7，含重复），实际去重'+APP.length+'码；未出现号码=49−去重号码数='+NOT.length+'码。当前遗漏=从最新一期向前连续未出现期数。</div>'+
+     '<div style="font-size:9px;color:#555;margin-bottom:6px">近'+D6.length+'期 '+D6.map(d=>DrawCalendar160.recordLabel(d)).join(',')+' 期：'+ALL42.length+'个开奖号码槽位（'+D6.length+'×7，含重复），实际去重'+APP.length+'码；未出现号码=49−去重号码数='+NOT.length+'码。当前遗漏=从最新一期向前连续未出现期数。</div>'+
      '<div style="overflow-x:auto"><table>'+
      '<tr><th>排名</th><th>生肖</th><th>家野</th><th>出现次数</th><th>号码</th><th>热度</th></tr>';
   zc6Sorted.forEach((z,i)=>{
@@ -8748,7 +8761,7 @@ function renderReview(){
   var nextChong=getDayChong(recordDay160(NEXT));
   h+='<div style="margin-bottom:6px;padding:6px;background:rgba(255,255,255,.05);border-radius:6px;border-left:3px solid #95a5a6">'+
      '<b style="color:#95a5a6;font-size:11px">⑦ 冲煞生肖排除：</b>'+
-     '<span style="font-size:10px;color:#aed6f1">下期('+NEXT+'期,'+pToDate(NEXT)+')为'+nextZod+'日冲'+nextChong+'。';
+     '<span style="font-size:10px;color:#aed6f1">下期('+periodLabel160(NEXT)+'期,'+pToDate(NEXT)+')为'+nextZod+'日冲'+nextChong+'。';
   h+='冲煞生肖'+nextChong+'相关号码可能被压制，特码/正码可适当排除'+nextChong+'肖。';
   h+='日支生肖'+nextZod+'本身也值得关注（日支与开奖生肖有对应关系）。';
   h+='</span></div>';
@@ -8886,7 +8899,7 @@ function renderReview(){
      act.n.filter(function(n){return !prev.n.includes(n)&&prev.n.map(gz).includes(gz(n));}).length+'个留肖。';
   var avgRpt2=calcAvgRepeat();
   h+='近6期平均重复'+avgRpt2.avg.toFixed(1)+'个号码/期。';
-  h+='下期('+NEXT+'期,'+pToDate(NEXT)+')'+nextZod+'日冲'+nextChong+'。';
+  h+='下期('+periodLabel160(NEXT)+'期,'+pToDate(NEXT)+')'+nextZod+'日冲'+nextChong+'。';
   // 下期预测建议
   h+='<br><b style="color:#ffd700">下期建议：</b>';
   // 大小反转
@@ -8903,7 +8916,7 @@ function renderReview(){
   var cpHits=checkCopyHits();
   if(cpHits.length>0){
     h+='<div style="margin-top:6px;padding:8px;background:rgba(39,174,96,.1);border-radius:6px;border-left:3px solid #27ae60">'+
-       '<b style="color:#27ae60;font-size:11px">🎯 复制命中检查（第'+LAST.p+'期开奖：'+LAST.n.join(',')+' + 特'+LAST.t+'）：</b><br>';
+       '<b style="color:#27ae60;font-size:11px">🎯 复制命中检查（第'+DrawCalendar160.recordLabel(LAST)+'期开奖：'+LAST.n.join(',')+' + 特'+LAST.t+'）：</b><br>';
     cpHits.forEach(function(hi){
       h+='<div style="margin:3px 0;padding:4px 6px;background:rgba(255,255,255,.1);border-radius:4px">'+
          '<span style="font-size:9px;color:#888">['+(hi.rec.cat||'其他')+']</span> ';
@@ -9199,7 +9212,7 @@ function renderStats42(){
   // 保证「未出号码」与「特码/三中三/五连肖推荐」永远来自同一个轮次窗口。
   var subN=winCurOff();
   var winDR=D6,winNOT=NOT,winAPP=APP;
-  var winLabel=winDR.length>0?(winDR[0].p+'~'+winDR[winDR.length-1].p+'期'):'';
+  var winLabel=DrawCalendar160.rangeLabel(winDR);
   const teZodN=Math.min(parseInt(UP.stats42_te_zod_n,10)||60,DR.length),TM2=calcTmOm(),zc6=mzc(ALL42),zc15=teZodWindow(teZodN),teZodOm=calcTeZodOm();
   const tailStreak=calcTailStreak();
   const zc6Sorted=ZODS.slice().sort((a,b)=>zc6[b]-zc6[a]);
@@ -9451,7 +9464,7 @@ function renderStats42(){
   // ===== 第二栏：近6期42码生肖次数统计 =====
   h+='<div class="card" style="border:2px solid #8B008B;margin-top:10px">'+
      '<div class="sec-title">🐉 近6期42码生肖次数统计</div>'+
-     '<div style="font-size:9px;color:#555;margin-bottom:6px">近6期 '+D6.map(d=>d.p).join(',')+' 期，共42个号码（含重复），去重已出'+APP.length+'个</div>'+
+     '<div style="font-size:9px;color:#555;margin-bottom:6px">近'+D6.length+'期 '+D6.map(d=>DrawCalendar160.recordLabel(d)).join(',')+' 期，共'+ALL42.length+'个号码（含重复），去重已出'+APP.length+'个</div>'+
      '<div style="overflow-x:auto"><table>'+
      '<tr><th>排名</th><th>生肖</th><th>家野</th><th>出现次数</th><th>已出号码</th><th>未出号码</th><th>热度</th></tr>';
   zc6Sorted.forEach((z,i)=>{
@@ -9546,7 +9559,7 @@ function renderPosAttr(){
     '5. <b>矛盾</b>：多个正码对同一属性推断方向不一致→该属性不稳定，降低权重。'+
     '</div>';
   h+='<div class="card" style="background:#fffacd;border:2px solid #e6c100">'+
-     '<b>'+LAST.p+'期正码→推断'+NEXT+'期特码</b><div style="overflow-x:auto"><table style="margin-top:6px">'+
+     '<b>'+DrawCalendar160.recordLabel(LAST)+'期正码→推断'+periodLabel160(NEXT)+'期特码</b><div style="overflow-x:auto"><table style="margin-top:6px">'+
      '<tr><th>位置</th><th>号码</th><th>肖</th><th>五行</th>';
   keys.forEach(a=>h+='<th>'+lbls[a]+'</th>');
   h+='</tr>';
@@ -9630,12 +9643,12 @@ function renderPosAttr(){
     return{a:a,lbl:lbls[a],cv:cv,rate:(rate*100).toFixed(0),pred:pred,conflict:conflict,votes:va,conf:(Math.abs(rate-0.5)*100).toFixed(0)};
   });
   var filtered=A49.filter(function(n){return preds.slice(0,4).every(function(p){return !fns[p.a]||fns[p.a](n)===p.pred;});});
-  h+='<div class="sec-title">📊 综合推断（'+NEXT+'期特码）</div><div class="grid2">';
+  h+='<div class="sec-title">📊 综合推断（'+periodLabel160(NEXT)+'期特码）</div><div class="grid2">';
   preds.forEach(p=>{
     const isH=parseFloat(p.rate)>=55,isL=parseFloat(p.rate)<=45;
     h+='<div class="card" style="border:2px solid '+(p.conflict?'#e67e22':isH?'#1e8449':'#aaa')+'">'+
        '<b>'+p.lbl+'</b><div style="font-size:10px;margin:4px 0">本期特码：'+tag(p.cv)+' <span style="color:'+(isH?'#1e8449':isL?'#c0392b':'#e67e22')+'">同→同：'+p.rate+'%</span></div>'+
-       '<div style="font-weight:bold;font-size:11px">'+(p.conflict?'⚠️矛盾':'→'+NEXT+'期推：'+tag(p.pred))+'</div>'+
+       '<div style="font-weight:bold;font-size:11px">'+(p.conflict?'⚠️矛盾':'→'+periodLabel160(NEXT)+'期推：'+tag(p.pred))+'</div>'+
        '<div style="font-size:9px;color:#666;margin-top:2px">投票：'+p.votes.map(v=>tag(v[0])+v[1]).join(' ')+'</div></div>';
   });
   h+='</div><div class="card" style="border:2px solid '+(filtered.length===0?'#c0392b':filtered.length<=5?'#e67e22':'#1e8449')+'">'+
@@ -10118,7 +10131,7 @@ function renderPosAttr(){
     summaryRows.push({attr:lbls[a],pred:topPred,votes:topCnt,total:effPreds.length,conf:topCnt>=4?'高':topCnt>=3?'中':topCnt>=2?'低':'无'});
   });
   var usefulSummary=summaryRows.filter(function(r){return r.pred!==null;});
-  h+='<div class="sec-title">📋 正特码综合汇总（下期'+NEXT+'期）</div>'+
+  h+='<div class="sec-title">📋 正特码综合汇总（下期'+periodLabel160(NEXT)+'期）</div>'+
      '<div style="overflow-x:auto"><table>'+
      '<tr><th>属性</th><th>本期出现</th><th>历史同→同</th><th>推荐下期</th><th>可靠度</th><th>依据</th></tr>';
   var TLkeys={sz:'大小',par:'单双',he:'合数',fam:'家野',wx:'五行',wv:'波色'};
@@ -10403,7 +10416,7 @@ function buildVerifiedFormulaBlock(){
   h+='<div style="font-size:10px;color:#888;margin-bottom:8px">上期特码='+te+'('+zod+', 尾'+tail+(group?', 组'+group:'')+')</div>';
   // 1.生肖→波色
   var zodWv=VF_ZOD_WV[zod],zodN=0,zodH=0;
-  for(var vi=1;vi<DR.length;vi++){if(DR[vi].p===DR[vi-1].p+1&&gz(DR[vi-1].t)===zod&&zodWv){zodN++;if(zodWv.indexOf(gwv(DR[vi].t))>=0)zodH++;}}
+  for(var vi=1;vi<DR.length;vi++){if(DrawCalendar160.recordsConsecutive(DR[vi-1],DR[vi])&&gz(DR[vi-1].t)===zod&&zodWv){zodN++;if(zodWv.indexOf(gwv(DR[vi].t))>=0)zodH++;}}
   var zodRate=zodN?Math.round(100*zodH/zodN):null;
   if(zodWv){
     var zodBase=Math.round(100*A49.filter(function(n){return zodWv.indexOf(gwv(n))>=0;}).length/49);
@@ -10721,7 +10734,7 @@ function buildVerifiedFormulaBlock(){
         var z2zlhColor=z2zLastHit.ok?'#27ae60':'#c0392b';
         h+=' <span style="font-size:10px;background:'+z2zlhBg+';color:'+z2zlhColor+';padding:2px 6px;border-radius:4px;font-weight:bold">'+z2zlhIcon+' ('+'第'+DR[DR.length-2].p+'期 '+z2zLastHit.fromZod+'→第'+DR[DR.length-1].p+'期 '+z2zLastHit.preds.join('/')+' 实际:'+z2zLastHit.actual+')</span>';
       }
-      h+='<br><span style="font-size:10px;color:#333">本期预测依据第'+LAST.p+'期特肖='+zod+' → 第'+NEXT+'期候选特肖: '+z2zPred.join('、')+'</span>';
+      h+='<br><span style="font-size:10px;color:#333">本期预测依据第'+DrawCalendar160.recordLabel(LAST)+'期特肖='+zod+' → 第'+periodLabel160(NEXT)+'期候选特肖: '+z2zPred.join('、')+'</span>';
       // 列出这些生肖对应的所有号码
       var z2zNums=[];
       z2zPred.forEach(function(z){z2zNums=z2zNums.concat(ZM[z]||[]);});
@@ -10740,7 +10753,7 @@ function buildVerifiedFormulaBlock(){
     }
   }
   if(typeof FormulaSignals!=='undefined')h+='</details>';
-  return h.replace(/上期(准|错|命中|未命中|未准|未触发)/g,'核对第'+LAST.p+'期：$1');
+  return h.replace(/上期(准|错|命中|未命中|未准|未触发)/g,'核对第'+DrawCalendar160.recordLabel(LAST)+'期：$1');
 }
 function applyVfExcl(type,val){
   if(!UP.te_excl_nums)UP.te_excl_nums=[];
@@ -10814,7 +10827,7 @@ function verifyDropOrderFormulas(){
   var maxMinKillZod={total:0,fail:0,details:[]};
   for(var i=0;i<DR.length-1;i++){
     var cur=DR[i],next=DR[i+1];
-    if(!cur||!next||next.p!==cur.p+1||!cur.n||cur.n.length<6)continue;
+    if(!cur||!next||!DrawCalendar160.recordsConsecutive(cur,next)||!cur.n||cur.n.length<6)continue;
     // 优先使用drop字段(落球顺序)，无则用n(手动录入的n也是落球顺序)
     var dropArr=cur.drop||cur.n;
     var ball6=dropArr[5]; // 第6个落球号码
@@ -11101,7 +11114,7 @@ function verifyZodToTeZod(){
   var result={total:0,hit:0,byZod:{}};
   for(var i=0;i<DR.length-1;i++){
     var cur=DR[i],next=DR[i+1];
-    if(!cur||!next||next.p!==cur.p+1||!cur.t||!next.t)continue;
+    if(!cur||!next||!DrawCalendar160.recordsConsecutive(cur,next)||!cur.t||!next.t)continue;
     var curZod=gz(cur.t),nextZod=gz(next.t);
     var preds=VF_ZOD_TO_TEZOD[curZod];
     if(!preds)continue;
@@ -11119,13 +11132,13 @@ function verifyZodToTeZod(){
 
 function renderBacktestSummary(bt){
  if(!bt)return '';var latest=bt.latest,prev=bt.prev;
- var h='<section class="card formula-summary"><h3>公式 · 当前预测与上期复盘</h3><div class="formula-target">当前依据 <b>'+latest.p+'期 特'+latest.t+' '+gz(latest.t)+'</b> → 预测 <b>'+(latest.p+1)+'期</b></div><p class="muted">下列准错核对 '+prev.p+'→'+latest.p+'期，绝不是'+(latest.p+1)+'期已命中。</p>';
+ var h='<section class="card formula-summary"><h3>公式 · 当前预测与上期复盘</h3><div class="formula-target">当前依据 <b>'+DrawCalendar160.recordLabel(latest)+'期 特'+latest.t+' '+gz(latest.t)+'</b> → 预测 <b>'+periodLabel160(nextRecordPeriod160(latest))+'期</b></div><p class="muted">下列准错核对 '+DrawCalendar160.recordLabel(prev)+'→'+DrawCalendar160.recordLabel(latest)+'期，绝不是'+periodLabel160(nextRecordPeriod160(latest))+'期已命中。</p>';
  bt.sections.forEach(function(sec){if(!sec.total)return;var family=typeof FormulaAudit!=='undefined'?FormulaAudit.family(sec.type):null;
  h+='<article class="formula-family"><b>'+sec.icon+' '+sec.name+'</b> <span class="'+(sec.hit===sec.total?'good':'bad')+'">上期整组'+(sec.hit===sec.total?'准':'错')+' · '+sec.hit+'/'+sec.total+'条准</span>';
  if(family&&family.stats.n)h+='<small class="muted"> 历史回算（非开奖前留存）'+(sec.type==='drop_order'?' · 两条分别统计见公式详情':family.group.n?' · 整组 '+family.group.h+'/'+family.group.n+'期全准':' · 暂无整组样本')+'</small>';
  else h+='<small class="muted"> 本栏仅展示该期核对，不把该期比例当历史准确率</small>';
- if(family&&family.current.length)h+='<details'+(family.current.length<=4?' open':'')+'><summary class="good">'+latest.p+'→'+(latest.p+1)+'期具体候选</summary>'+family.current.map(function(r){return '<div><small>'+r.label+'</small><div>'+(typeof CandidateDisplay!=='undefined'?CandidateDisplay.summary(r.pool):r.pool.join('、'))+'</div>'+(r.positional?'':PracticalActions.buttons(r.pool,r.game||'te','公式当前·'+r.label,r.action||'track'))+'</div>';}).join('')+'</details>';
- h+='<details><summary>复盘 '+prev.p+'→'+latest.p+'期 · 逐条准错</summary>'+(sec.items||[]).map(function(it){return '<p class="'+(it.hit?'good':'bad')+'">'+(it.hit?'✓ 准':'✗ 错')+' · '+it.trigger+' → '+it.pred+' · '+it.actual+'</p>';}).join('')+'</details></article>';
+ if(family&&family.current.length)h+='<details'+(family.current.length<=4?' open':'')+'><summary class="good">'+DrawCalendar160.recordLabel(latest)+'→'+periodLabel160(nextRecordPeriod160(latest))+'期具体候选</summary>'+family.current.map(function(r){return '<div><small>'+r.label+'</small><div>'+(typeof CandidateDisplay!=='undefined'?CandidateDisplay.summary(r.pool):r.pool.join('、'))+'</div>'+(r.positional?'':PracticalActions.buttons(r.pool,r.game||'te','公式当前·'+r.label,r.action||'track'))+'</div>';}).join('')+'</details>';
+ h+='<details><summary>复盘 '+DrawCalendar160.recordLabel(prev)+'→'+DrawCalendar160.recordLabel(latest)+'期 · 逐条准错</summary>'+(sec.items||[]).map(function(it){return '<p class="'+(it.hit?'good':'bad')+'">'+(it.hit?'✓ 准':'✗ 错')+' · '+it.trigger+' → '+it.pred+' · '+it.actual+'</p>';}).join('')+'</details></article>';
  });return h+'</section>';
 }
 // 复盘Tab中使用的回测区块（自动调用backtestAllFormulas）
@@ -11376,7 +11389,7 @@ function calcThreeFormulaStats(){
   var stats={group:{name:'全年固定公式',total:0,hit:0,items:[]},meihua:{name:'梅花易数',total:0,hit:0,items:[]},filter:{name:'三减二加',total:0,hit:0,steps:{one:{name:'一减-5期已出',total:0,hit:0},two:{name:'二减-排上期7码',total:0,hit:0},three:{name:'三减-排近热',total:0,hit:0},add1:{name:'一加-邻号同尾',total:0,hit:0},add2:{name:'二加-重复号',total:0,hit:0}},items:[]},intersection:[]};
   if(!DR||DR.length<7)return stats;
   for(var i=5;i<DR.length-1;i++){
-    var base=DR[i],next=DR[i+1],actual=next.t;if(next.p!==base.p+1)continue;
+    var base=DR[i],next=DR[i+1],actual=next.t;if(!DrawCalendar160.recordsConsecutive(base,next))continue;
     // 1. 全年固定公式：base.t所属组 -> next.t是否在公式号池
     var g=null;for(var gg in VF_GROUPS){if((VF_GROUPS[gg]||[]).indexOf(base.t)>=0){g=gg;break;}}
     if(g&&VF_GROUP_NEXT[g]){
@@ -11530,14 +11543,14 @@ function renderTE(){
   const warns=checkAttrAccuracy();
   const reversals=checkStreakReversal();
 
-  let h='<div class="sec-title">🔍 特码预测（第'+NEXT+'期）</div>'+renderPlayActionPanel('te');
+  let h='<div class="sec-title">🔍 特码预测（第'+periodLabel160(NEXT)+'期）</div>'+renderPlayActionPanel('te');
   h+=window.TeAttributeReview179?.panel({lot:CUR_LOT,targetPeriod:NEXT,targetDate:recordDay160(NEXT),rows:DR,windowMode:__winActive||WIN_OFF>0,preDraw:UP.forum_betting_latest98})||'';
   if(warns.length>0)h+='<div class="concl-warn">⚠️ 预测逻辑被推翻提醒：<br>'+warns.map(w=>'• '+w).join('<br>')+'</div>';
   // 【v10.0803.02】上期预测复盘提醒（开奖录入后常驻显示：当时预测排名第几、是否命中TOP3/TOP10）
   if(UP.te_pred_result&&UP.te_pred_result.period===LAST.p){
     var lpr=UP.te_pred_result;
     h+='<div class="card" style="background:'+(lpr.hitTop3?'#fff8e1':'#fdf2f2')+';border:2px solid '+(lpr.hitTop3?'#ff9800':'#c0392b')+';margin-bottom:8px">'+
-       '<b style="color:'+(lpr.hitTop3?'#e65100':'#c0392b')+'">🔮 上期预测复盘（第'+LAST.p+'期）：</b>'+
+       '<b style="color:'+(lpr.hitTop3?'#e65100':'#c0392b')+'">🔮 上期预测复盘（第'+DrawCalendar160.recordLabel(LAST)+'期）：</b>'+
        '特码'+String(lpr.teNum).padStart(2,'0')+'('+gz(lpr.teNum)+')预测时评分排名 <b style="color:'+(lpr.rank<=3?'#d32f2f':'#e67e22')+'">第'+lpr.rank+'/49位</b>'+
        (lpr.hitTop3?' <span style="color:#d32f2f;font-weight:bold;font-size:13px">🔥 命中预测TOP3！</span>':lpr.hitTop10?' <span style="color:#1e8449;font-weight:bold">✅ 命中预测TOP10</span>':' <span style="color:#c0392b">⚠️ 排名靠后，模型待优化</span>')+
        '<span style="font-size:9px;color:#888">（预测评分'+(lpr.teScore!==undefined?lpr.teScore:'-')+'）</span></div>';
@@ -11744,7 +11757,7 @@ function renderTE(){
 
   // 属性预测（增强版：多信号加权）
   h+='<div class="card" style="background:#1a1a2e;color:#fff">'+
-     '<div style="font-weight:bold;color:#ffd700;margin-bottom:4px">🔮 '+NEXT+'期特码属性预测（多信号加权模型）</div>'+
+     '<div style="font-weight:bold;color:#ffd700;margin-bottom:4px">🔮 '+periodLabel160(NEXT)+'期特码属性预测（多信号加权模型）</div>'+
      '<div style="font-size:9px;color:#aed6f1;margin-bottom:6px">📊 四信号加权：转移概率(30%) + 近10期频率(20%) + 连续反转(30%) + 边际频率(20%)</div>'+
      '<div style="font-size:10px;margin-bottom:6px">本期特码 '+ball(lastT,18)+' '+gz(lastT)+'：'+nattrs(lastT)+'</div>';
   // Enhanced 4-attribute prediction cards
@@ -12078,7 +12091,7 @@ function renderLX(){
   const ptTop=ptforce.length>0?ptforce.map(z=>ptPool.find(x=>x.z===z)).filter(Boolean):ptPool.slice(0,1);
 
   const sameCnt=items=>cur7Z.filter(z=>items.map(x=>x.z).includes(z)).length;
-  let h='<div class="sec-title">🔗 连肖（五连/四连/三连/二连/平特一肖，预测第'+NEXT+'期）</div>'+
+  let h='<div class="sec-title">🔗 连肖（五连/四连/三连/二连/平特一肖，预测第'+periodLabel160(NEXT)+'期）</div>'+
      '<div id="score-overview-lx171" class="card" style="background:#edf7f4;border:2px solid #31917e;font-size:12px;line-height:1.7"><b style="color:#166b60;font-size:15px">连肖评分 · 本期组合与单肖</b><br>'+(lx5.length===5?lx5.map(z=>EMJ[z.z]+z.z+' '+Number(z.s).toFixed(1)+'分').join('　')+'<br>组合得分 '+scoreLXCombo(lx5,zSc).s.toFixed(1)+' · 与上期同肖 '+sameCnt(lx5)+'个':'严格条件下无可用五肖组合')+'<br>九肖排列：'+((UP.lx9_seq1_period===NEXT&&(UP.lx9_seq1||[]).length===9)?UP.lx9_seq1.join('、'):'本期尚未确认九肖来源')+'<br><small>评分是排序，不是命中概率；连肖只按七球去重后完整组合核对。</small><div style="background:white;border-radius:6px;padding:6px;margin-top:6px"><b>当前有效单肖得分（按当前筛选排序）</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px">'+zSc.map(x=>'<span style="padding:4px;background:'+(exclLX.includes(x.z)?'#f6e5e5':'#e4effa')+';color:'+(exclLX.includes(x.z)?'#a64b32':'#245892')+'">'+EMJ[x.z]+x.z+' '+(exclLX.includes(x.z)||x.s<-500?'已排除':Number(x.s).toFixed(2)+'分')+'</span>').join('')+'</div></div><details><summary style="color:#245892;font-weight:700">查看每个生肖的真实计分项目</summary>'+ScoreProjects.table(zSc,'lx')+'</details></div>'+renderPlayActionPanel('lx')+(window.NormalEvidence121?.panel('lx',zSc.filter(x=>!exclLX.includes(x.z)).map(x=>x.z))||'');
 
   if(window.CombinationUI172)h+=CombinationUI172.panel(combo172,lx5.map(x=>x.z));
@@ -12108,7 +12121,7 @@ function renderLX(){
       '<div class="sec-title" style="color:#6a5acd;border-bottom-color:#6a5acd">🔮 传统生肖五行历史对照分析</div>'+
       '<div style="font-size:10px;color:#555;margin-bottom:6px">传统生肖五行：水=鼠猪，火=蛇马，金=猴鸡，木=虎兔，土=牛龙羊狗</div>';
     // 上期五行分布
-    h+='<div style="margin-bottom:6px"><b style="font-size:11px">上期（第'+LAST.p+'期）7码生肖五行分布：</b><div style="display:flex;gap:4px;margin-top:4px">';
+    h+='<div style="margin-bottom:6px"><b style="font-size:11px">上期（第'+DrawCalendar160.recordLabel(LAST)+'期）7码生肖五行分布：</b><div style="display:flex;gap:4px;margin-top:4px">';
     wxList.forEach(function(w){
       var cnt=prevWx[w];
       var isMissing=cnt===0,isMax=maxWx2.indexOf(w)>=0&&cnt>0;
@@ -12750,7 +12763,7 @@ function renderLX(){
     // ①序列位置分析：哪些位置被①对应期开奖生肖覆盖（若①仍指向NEXT则显示"待开奖"）
     var hasBase0=lx9_seq0.length>=9;
     h+='<div style="background:#fff;border:2px solid #00bcd4;border-radius:8px;padding:10px;margin-bottom:8px">'+
-       '<b style="color:#00bcd4">📊 位置匹配分析（②对应'+seq2Draw.p+'期开奖生肖：'+seq2DrawZ.map(function(z){return EMJ[z]+z;}).join(' ')+' | 最新'+LAST.p+'期开奖：'+all7z.map(function(z){return EMJ[z]+z;}).join(' ')+'）</b>'+
+       '<b style="color:#00bcd4">📊 位置匹配分析（②对应'+seq2Draw.p+'期开奖生肖：'+seq2DrawZ.map(function(z){return EMJ[z]+z;}).join(' ')+' | 最新'+DrawCalendar160.recordLabel(LAST)+'期开奖：'+all7z.map(function(z){return EMJ[z]+z;}).join(' ')+'）</b>'+
        '<div style="font-size:9px;color:#666;margin:4px 0">说明：②序列对应'+seq2Draw.p+'期的九肖，用该期开奖生肖→映射到②找命中位置→再映射到①得候选。'+(seq1Draw?'①序列对应'+seq1Draw.p+'期，已开奖，可验证命中。':'①序列对应#'+(UP.lx9_seq1_period||'NEXT')+'期（尚未开奖），命中状态为"待开奖"。')+'</div>'+
        '<table style="width:100%;margin-top:6px;font-size:10px;border-collapse:collapse">'+
        '<tr style="background:#e0f7fa"><th style="padding:4px;border:1px solid #b2ebf2">位置</th><th style="padding:4px;border:1px solid #b2ebf2">①序列'+(seq1Draw?'（'+seq1Draw.p+'期）':'（预测期）')+'</th><th style="padding:4px;border:1px solid #b2ebf2">②序列（'+seq2Draw.p+'期）</th>'+(hasBase0?'<th style="padding:4px;border:1px solid #b2ebf2">③基线</th>':'')+'<th style="padding:4px;border:1px solid #b2ebf2">①命中'+(seq1Draw?seq1Draw.p:'?')+'</th><th style="padding:4px;border:1px solid #b2ebf2">②命中'+seq2Draw.p+'</th><th style="padding:4px;border:1px solid #b2ebf2">位置推测</th></tr>';
@@ -13501,7 +13514,7 @@ function renderHotCold(){
   }catch(e){ZM6_CNT={};ZM6_APP=[];}
   var ZM6_NOT=A49.filter(function(n){return ZM6_APP.indexOf(n)<0;});
   // 正码当前遗漏已在函数顶部计算，供所有面板使用。
-  var ZM6_WIN=(DR.length>0?(DR[Math.max(0,DR.length-6)].p+'~'+DR[DR.length-1].p+'期'):'无数据');
+  var ZM6_WIN=(DR.length>0?(DrawCalendar160.rangeLabel(DR.slice(-6))):'无数据');
   // 已出/未出徽章
   function _zmBadge(n){
     var c=ZM6_CNT[n]||0;
@@ -15633,7 +15646,7 @@ function renderZ3(){
     }
   }catch(e){console.error('#554 zhengFormulaEngine panel error:',e);}
 
-  h+='<div class="card" style="background:#fff3cd;border:2px solid #e67e22"><b>📊 '+LAST.p+'期正码五行分布（预测'+NEXT+'期参考）：</b>'+
+  h+='<div class="card" style="background:#fff3cd;border:2px solid #e67e22"><b>📊 '+DrawCalendar160.recordLabel(LAST)+'期正码五行分布（预测'+periodLabel160(NEXT)+'期参考）：</b>'+
      ["金","木","水","火","土"].map(w=>{const c=wxC[w]||0,isZ=c===0,isM=w===maxWx;return '<span style="display:inline-block;margin:2px 4px;padding:2px 8px;border-radius:5px;font-weight:bold;background:'+(isZ?'#1e8449':isM?'#c0392b':'#eee')+';color:'+(isZ||isM?'#fff':'#333')+'">'+w+'×'+c+(isZ?' ⭐缺':isM?' 最多':'')+'</span>';}).join('')+
      '<div style="margin-top:4px">缺席五行候选：'+zeroWx.flatMap(w=>WX[w].filter(n=>!lastN.includes(n))).sort((a,b)=>a-b).slice(0,12).map(n=>ball(n,18)).join('')+'</div>'+
      concl('缺席：'+(zeroWx.join('、')||'无')+'；最多：'+maxWx+'('+wxC[maxWx]+'个)。仅统计，不因上期数量自动降权。')+'</div>';
@@ -15645,7 +15658,7 @@ function renderZ3(){
       var bt=stP.backtest||{};
       var structActive=UP.zm3_struct&&UP.zm3_struct.active;
       h+='<div class="card" style="border:2px solid #8e44ad;background:#f9f0ff;margin-top:6px">'+
-         '<div class="sec-title" style="color:#8e44ad;border-bottom-color:#8e44ad">🎯 '+LAST.p+'期正码结构预测 → '+NEXT+'期（先定结构，再选号码）</div>'+
+         '<div class="sec-title" style="color:#8e44ad;border-bottom-color:#8e44ad">🎯 '+DrawCalendar160.recordLabel(LAST)+'期正码结构预测 → '+periodLabel160(NEXT)+'期（先定结构，再选号码）</div>'+
          '<div style="font-size:9px;color:#888;margin-bottom:4px">四信号加权（转移+近10期频率+连续反转+基线）预测下期6正码结构；回测=近20期命中率（±1容错）。</div>';
       // 二值维度：大小/单双/家野
       [['sz',stP.dims.sz],['par',stP.dims.par],['fam',stP.dims.fam]].forEach(function(pair){
@@ -18937,7 +18950,7 @@ function renderPlan(){
   h+='<div class="card">数据检查：有效 '+rows.length+' 期；无效记录 '+clean.invalid+' 条；合并重复 '+clean.duplicates+' 条；期号冲突排除 '+clean.conflicts+' 条。';
   if(rows.length<10)return h+'至少需要10期有效记录才能生成方案。</div>';
   var modes=planChooseModes(rows,o),p=planBuild(rows,o,modes),last=rows[rows.length-1],bt=planBacktest(rows,o);
-  h+='本次使用第 '+p.sample[0].p+'—'+last.p+' 期，共 '+p.sample.length+' 期。'+(p.sample.length<o.window?'样本不足所选期数，使用全部有效记录。':'')+'<br>候选对应第 '+NEXT+' 期；记录截至 '+String(last.d||'未填写').replace(/[<>&"']/g,'')+'。请先确认记录已更新，期号范围不代表记录连续。</div>';
+  h+='本次使用第 '+p.sample[0].p+'—'+last.p+' 期，共 '+p.sample.length+' 期。'+(p.sample.length<o.window?'样本不足所选期数，使用全部有效记录。':'')+'<br>候选对应第 '+periodLabel160(NEXT)+' 期；记录截至 '+String(last.d||'未填写').replace(/[<>&"']/g,'')+'。请先确认记录已更新，期号范围不代表记录连续。</div>';
   h+=renderValidatedGuidance();
   h+=renderMathDecisionPanel();
   function modeLabel(m){return (m.dir==='hot'?'追热':'防热取冷')+'·近'+m.window+'期';}
@@ -19014,11 +19027,11 @@ function render(){
   if(recordDay160(NEXT)>=DrawCalendar160.goatStart)statWarnings.push('羊年开奖记录按开奖日期显示生肖，号码五行待核对。');
   if(DR.length>=10&&DR.length<30)statWarnings.push('💡 当前'+DR.length+'期数据，统计规律有一定参考价值但稳定性不足，极端值判断可能不准。');
   if(PREV&&LAST.t===PREV.t)statWarnings.push('⚠️ 上期特码与上上期相同（'+LAST.t+'），"同特码不连出"规律可能不适用。');
-  if(PREV&&sameDraw(PREV,LAST))statWarnings.push('⚠️ 第'+PREV.p+'期与第'+LAST.p+'期7个号码完全相同，疑似重复录入，请到记录页核对。');
+  if(PREV&&sameDraw(PREV,LAST))statWarnings.push('⚠️ 第'+PREV.p+'期与第'+DrawCalendar160.recordLabel(LAST)+'期7个号码完全相同，疑似重复录入，请到记录页核对。');
   var _recordIssues=recordDataIssues();
   if(_recordIssues.wrongDates.length)statWarnings.push('⚠️ 有'+_recordIssues.wrongDates.length+'期日期与期号基准不符，可在记录页点“校正期号/日期”。');
   var _nextDue=parseRecordDate(recordDay160(NEXT));
-  if(_nextDue&&_nextDue<new Date(today.getFullYear(),today.getMonth(),today.getDate()))statWarnings.push('⚠️ 数据滞后：第'+NEXT+'期按开奖日应为'+pToDate(NEXT)+'，但尚未录入。当前推荐只能使用截至第'+LAST.p+'期的数据。');
+  if(_nextDue&&_nextDue<new Date(today.getFullYear(),today.getMonth(),today.getDate()))statWarnings.push('⚠️ 数据滞后：第'+periodLabel160(NEXT)+'期按开奖日应为'+pToDate(NEXT)+'，但尚未录入。当前推荐只能使用截至第'+DrawCalendar160.recordLabel(LAST)+'期的数据。');
   // 检查是否有空集风险
   if((UP.zm3_pick_zods||[]).length>0&&(UP.zm3_excl_zods||[]).length>0){
     var overlapZods=(UP.zm3_pick_zods||[]).filter(function(z){return (UP.zm3_excl_zods||[]).indexOf(z)>=0;});
@@ -19468,13 +19481,13 @@ if(_authed){
 <script src="reference-system.js?v=10101169"></script>
 <script src="prediction-review.js?v=10101160"></script>
 <script src="candidate-display.js?v=10101179"></script>
-<script src="practical-actions.js?v=10101187"></script>
+<script src="practical-actions.js?v=10101191"></script>
 <script src="practice-evidence.js?v=10101120"></script>
 <script src="exact-combos.js?v=10101120"></script>
 <script src="evidence-model80.js?v=10101124"></script>
 <script src="practice-engine.js?v=10101124"></script>
-<script src="accuracy142.js?v=10101160"></script>
-<script src="formula-audit.js?v=10101142"></script>
+<script src="accuracy142.js?v=10101191"></script>
+<script src="formula-audit.js?v=10101191"></script>
 <script src="formula-signals.js?v=10101120"></script>
 <script src="practice-ui.js?v=10101120"></script>
 <script src="discovery-engine.js?v=10101120"></script>
@@ -19486,7 +19499,7 @@ if(_authed){
 <script src="file-rules-ui.js?v=10101120"></script>
 <script src="range-audit.js?v=10101120"></script>
 <script src="range-audit-ui.js?v=10101120"></script>
-<script src="image-formula-audit.js?v=10101120"></script>
+<script src="image-formula-audit.js?v=10101191"></script>
 <script src="image-formula-audit-ui.js?v=10101120"></script>
 <script src="traditional-audit.js?v=10101120"></script>
 <script src="traditional-audit-ui.js?v=10101120"></script>
@@ -19497,9 +19510,9 @@ if(_authed){
 <script src="image-material-audit-ui165.js?v=10101165"></script>
 <script src="four-source166.js?v=10101187"></script>
 <script src="source-archive174.js?v=10101188"></script>
-<script src="same-attribute180.js?v=10101190"></script>
-<script src="extra-source181.js?v=10101190"></script>
-<script src="four-source-ui166.js?v=10101190"></script>
+<script src="same-attribute180.js?v=10101191"></script>
+<script src="extra-source181.js?v=10101191"></script>
+<script src="four-source-ui166.js?v=10101191"></script>
 <script src="image-batch.js?v=10101120"></script>
 <script src="source-intersection.js?v=10101120"></script>
 <script src="source-slots.js?v=10101120"></script>
@@ -19521,7 +19534,7 @@ if(_authed){
 <script src="random-control.js?v=10101120"></script>
 <script src="external-material-ui.js?v=10101120"></script>
 <script src="actual-random-ui.js?v=10101140"></script>
-<script src="frequent-combos.js?v=10101120"></script><script src="frequent-combos-ui.js?v=10101120"></script><script src="simulation-draw-actions.js?v=10101120"></script><script src="random-journal-ui.js?v=10101120"></script><script src="source-groups.js?v=10101120"></script><script src="source-journal.js?v=10101189"></script><script src="prediction-sources-ui.js?v=10101190"></script><script src="manual-intersection-ui.js?v=10101143"></script><script src="evidence-overview.js?v=10101120"></script>
+<script src="frequent-combos.js?v=10101120"></script><script src="frequent-combos-ui.js?v=10101120"></script><script src="simulation-draw-actions.js?v=10101120"></script><script src="random-journal-ui.js?v=10101120"></script><script src="source-groups.js?v=10101120"></script><script src="source-journal.js?v=10101189"></script><script src="prediction-sources-ui.js?v=10101191"></script><script src="manual-intersection-ui.js?v=10101143"></script><script src="evidence-overview.js?v=10101120"></script>
 <script src="nine-source-ui.js?v=10101120"></script>
 <script src="candidate-materials-ui.js?v=10101120"></script><script src="image-entry-ui.js?v=10101120"></script>
 <script src="practice-evidence-ui.js?v=10101120"></script>
@@ -19532,10 +19545,10 @@ if(_authed){
 <script src="backup-transfer.js?v=10101166"></script>
 <script src="data-quality-ui.js?v=10101120"></script>
 <script src="private-sync.js?v=10101157"></script>
-<script src="constraint-tracker.js?v=10101120"></script>
+<script src="constraint-tracker.js?v=10101191"></script>
 <script src="exact-combos-ui.js?v=10101137"></script>
 <script src="random-triples69.js?v=10101146"></script>
-<script src="draw-frequency69.js?v=10101120"></script>
+<script src="draw-frequency69.js?v=10101191"></script>
 <script src="zodiac-single70.js?v=10101120"></script>
 <script src="betting-analysis71.js?v=10101160"></script>
 <script src="betting-attributes72.js?v=10101120"></script>
